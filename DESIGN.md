@@ -51,7 +51,13 @@ game: the tracks, the visuals and the names are all its own.
   up the lane on a perfect, and a popping judgement. Notes leave light trails. Combo milestones (10, 25, 50, 75, 100 ...) flash the screen, shake it and throw up a big
   "50 COMBO!".
 - **Colours mean places**: the four groups of white keys are cyan, lime, gold and pink everywhere (zones,
-  notes, key lights), black notes are violet, knob turns amber. Each track picks its sky and corona hues
+  notes, key lights), knob turns amber.
+- **Black against white, at a glance** (David's playtest, 2026-12-07: the black-key notes didn't stand apart).
+  White-key notes are bright pills in their group's colour. Black-key notes are dark like the keys: ink
+  gems with a white rim and a white halo, a little larger, with a minimum size so they read far up the
+  highway. In exact mode each black key also has its own dark slot down the highway, so the floor looks like
+  the keyboard from above, and the black keys' stripes light white. In zone mode a black note is a dark bar
+  across, rimmed in white and dotted like a row of keys. Each track picks its sky and corona hues
   (`theme` in its song file).
 
 ## Difficulty and lanes

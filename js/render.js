@@ -16,7 +16,9 @@ import { shade, isLight, hexA, hslToHex } from './color.js';
 import { SCENES } from './scenes.js';
 
 const ZONE = ['#2ee6ff', '#6bff5e', '#ffd23f', '#ff4fb0'];     // white keys 1-4, 5-8, 9-12, 13-16
-const BLACK = '#b56bff', KNOB_C = '#ff9a2e', GOLD = '#fff3a0';
+// White-key notes are light and coloured (their group's colour); black-key notes are dark, like the keys: ink
+// with a white rim and white light. Light against dark tells the two rows apart at a glance, whatever the colours.
+const BLACK = '#f2eeff', INK = '#120e1c', KNOB_C = '#ff9a2e', GOLD = '#fff3a0';
 const J_COLOR = { perfect: '#fff3a0', good: '#7ff0ff', ok: '#c7a6ff', miss: '#ff5d7a' };
 const J_WORD = { perfect: 'PERFECT', good: 'GOOD', ok: 'OK', miss: 'MISS' };
 const BTN_NAMES = ['FX', 'SEL', 'ENV', 'LFO', 'EDIT', 'GLO', 'HOME', 'SAVE', 'ARP', 'SEQ', 'PLAY', 'REC'];
@@ -183,11 +185,22 @@ export class Renderer {
           g.fillStyle = hexA(ZONE[i >> 2], 0.05 + 0.03 * f + (since < 180 ? 0.3 * (1 - since / 180) : 0));
           g.fill();
         }
+        // the black keys' own lanes: dark slots with fine white edges, landing on the back row
+        g.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 11; i++) {
+          const x0 = this.bx(i) - k.pitch * 0.3, x1 = this.bx(i) + k.pitch * 0.3;
+          this.strip(x0, x1, k.byc, zNear, look * 1.05);
+          const sg = g.createLinearGradient(0, this.vy, 0, this.joinY);
+          sg.addColorStop(0, 'rgba(6,4,12,0.15)'); sg.addColorStop(1, 'rgba(6,4,12,0.72)');
+          g.fillStyle = sg; g.fill();
+          g.strokeStyle = 'rgba(255,255,255,0.22)'; g.lineWidth = 1; g.stroke();
+        }
+        g.globalCompositeOperation = 'lighter';
         for (let i = 0; i < 11; i++) {
           const since = now - game.keyHits.black[i];
           if (since > 180) continue;
           this.strip(this.bx(i) - k.pitch * 0.3, this.bx(i) + k.pitch * 0.3, k.byc, zNear, look * 1.05);
-          g.fillStyle = hexA(BLACK, 0.3 * (1 - since / 180)); g.fill();
+          g.fillStyle = hexA(BLACK, 0.35 * (1 - since / 180)); g.fill();
         }
       }
       // beat lines rushing in, in the track's colour; bar lines brighter
@@ -462,8 +475,10 @@ export class Renderer {
       if (n.kind === 'turn') { this.drawTurn(n, b, spb, now); continue; }
       const col = missed ? '#5a5a66' : this.noteColor(n);
       const { xb, wb, hy } = this.noteGeom(n, k);
-      const p = this.P(xb, hy, z), ww = wb * p.f;
-      const hh = (n.row === 'black' && this.zones ? k.bh * 0.3 : k.kw * 0.42) * p.f;
+      const p = this.P(xb, hy, z), black = n.row === 'black';
+      // (a minimum size, so far notes still read; black gems a little larger than their key, and taller)
+      const ww = Math.max(black && !this.zones ? 12 : 8, (black && !this.zones ? k.pitch * 0.62 : wb) * p.f);
+      const hh = Math.max(black ? 9 : 6, (black ? (this.zones ? k.bh * 0.36 : k.pitch * 0.5) : k.kw * 0.42) * p.f);
       const a = missed ? Math.max(0, 0.6 + z * 2) : 1;
       if (!missed) {
         this.add(() => {
@@ -473,20 +488,33 @@ export class Renderer {
           tg.addColorStop(0, hexA(col, 0)); tg.addColorStop(1, hexA(col, 0.5));
           g.fillStyle = tg; g.beginPath();
           g.moveTo(pt.x - tw / 2, pt.y); g.lineTo(pt.x + tw / 2, pt.y); g.lineTo(p.x + ww * 0.3, p.y); g.lineTo(p.x - ww * 0.3, p.y); g.fill();
-          this.glow(p.x, p.y, Math.max(ww, hh) * 0.8, col, 0.65);
+          this.glow(p.x, p.y, Math.max(ww, hh) * (black ? 1.5 : 0.8), col, black ? 0.9 : 0.65);
         });
       }
       g.globalAlpha = a;
-      if (n.row === 'black' && !this.zones) {         // a gem
-        g.fillStyle = col; g.beginPath();
-        g.moveTo(p.x, p.y - hh * 0.9); g.lineTo(p.x + ww / 2, p.y); g.lineTo(p.x, p.y + hh * 0.9); g.lineTo(p.x - ww / 2, p.y);
-        g.closePath(); g.fill();
-        g.fillStyle = 'rgba(255,255,255,0.8)'; g.beginPath();
-        g.moveTo(p.x, p.y - hh * 0.6); g.lineTo(p.x + ww * 0.18, p.y - hh * 0.1); g.lineTo(p.x - ww * 0.18, p.y - hh * 0.1); g.fill();
-      } else {
-        roundRect(g, p.x - ww / 2, p.y - hh / 2, ww, hh, hh / 2); g.fillStyle = col; g.fill();
+      const rim = black ? Math.max(2.2, 3.5 * p.f) : Math.max(1.5, 3 * p.f);
+      if (n.row === 'black' && !this.zones) {         // a dark gem, rimmed in white
+        g.beginPath();
+        g.moveTo(p.x, p.y - hh * 1.05); g.lineTo(p.x + ww / 2, p.y); g.lineTo(p.x, p.y + hh * 1.05); g.lineTo(p.x - ww / 2, p.y);
+        g.closePath(); g.fillStyle = missed ? '#3a3a44' : INK; g.fill();
+        g.strokeStyle = missed ? '#777' : '#ffffff'; g.lineWidth = rim; g.stroke();
+        g.fillStyle = 'rgba(255,255,255,0.85)'; g.beginPath();
+        g.arc(p.x, p.y, Math.max(1.5, hh * 0.22), 0, Math.PI * 2); g.fill();
+      } else if (n.row === 'black') {                   // zones: a dark bar across, rimmed in white, dotted like a key row
+        roundRect(g, p.x - ww / 2, p.y - hh / 2, ww, hh, hh / 2);
+        g.fillStyle = missed ? '#3a3a44' : INK; g.fill();
+        g.strokeStyle = missed ? '#777' : '#ffffff'; g.lineWidth = rim; g.stroke();
+        g.fillStyle = 'rgba(255,255,255,0.9)';
+        for (let d = 0; d < 11; d++) {
+          const dx = p.x - ww / 2 + ((d + 0.5) / 11) * ww;
+          g.beginPath(); g.arc(dx, p.y, Math.max(1.2, hh * 0.18), 0, Math.PI * 2); g.fill();
+        }
+      } else {                                          // a bright pill in its group's colour
+        roundRect(g, p.x - ww / 2, p.y - hh / 2, ww, hh, hh / 2);
+        g.fillStyle = missed ? col : shade(col, 0.45); g.fill();
+        g.strokeStyle = col; g.lineWidth = rim; g.stroke();
         roundRect(g, p.x - ww / 2 + hh * 0.3, p.y - hh / 2 + hh * 0.15, ww - hh * 0.6, hh * 0.28, hh * 0.14);
-        g.fillStyle = 'rgba(255,255,255,0.75)'; g.fill();
+        g.fillStyle = 'rgba(255,255,255,0.85)'; g.fill();
       }
       g.globalAlpha = 1;
     }
