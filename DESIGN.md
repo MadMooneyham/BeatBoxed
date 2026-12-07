@@ -239,6 +239,7 @@ graphics. It isn't built yet; the base game is shaped so it won't need a rewrite
 ## Later
 
 - More tracks, one per planned genre.
-- The controller firmware tried on a real FM-1, and its screen given more to show (the track's name, its scene's colours).
+- The controller's screen given more to show (the track's name, its scene's colours). (The firmware itself
+  installed and played well on David's FM-1, 2026-12-07.)
 - The song creator: MIDI in, custom animated backgrounds and graphics (see "Ready for the creator").
 - Difficulty levels written into the charts.

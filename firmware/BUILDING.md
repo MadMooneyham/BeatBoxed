@@ -51,4 +51,4 @@ firmware back.
   (no audio). `fw/src/app/controller.c`: the controller and its screen. `fw/src/app/beatboxed.h`: its MIDI.
 - `PROTOCOL.md`: the MIDI it speaks.
 
-Not tested on an FM-1 yet: the build passes its checks, and the game was tested against a simulated controller.
+Tested on David's FM-1 (2026-12-07): it installs from the game page, and the game plays well with it.
