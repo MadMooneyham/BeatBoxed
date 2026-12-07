@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BeatBoxed</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <h1>BeatBoxed</h1>
+    <div id="midi-status" class="pill">MIDI: not connected</div>
+    <div id="midi-last" class="dim"></div>
+  </header>
+
+  <main id="menu">
+    <section>
+      <h2>Tracks</h2>
+      <div id="tracks"></div>
+      <label class="row"><input type="checkbox" id="easy"> Easy: fewer notes to hit (the rest play by themselves)</label>
+    </section>
+
+    <section>
+      <h2>Setup</h2>
+      <div class="row">
+        <button id="btn-midi">Connect FM-1 (MIDI)</button>
+        <button id="btn-learn">Key learn</button>
+        <button id="btn-calib">Latency tap test</button>
+      </div>
+      <div id="learn-status" class="dim"></div>
+      <div id="calib-status" class="dim"></div>
+      <div class="row">
+        <label>MIDI channel <select id="channel"></select></label>
+        <label>Knobs <select id="knobmode">
+          <option value="rel">CC RELATIVE (recommended)</option>
+          <option value="abs">CC ABSOLUTE</option>
+        </select></label>
+        <label>Note speed <input type="range" id="speed" min="0.8" max="3" step="0.1"></label>
+      </div>
+      <details>
+        <summary>How to set up the FM-1 (Penumbra 1.14)</summary>
+        <ol>
+          <li>Plug the FM-1 into the computer over USB and open this page in Chrome or Edge.</li>
+          <li>On the FM-1: SYSTEM &gt; MIDI CHANNEL on (1 as made), MIDI NOTES OUT on,
+            KNOBS set to CC RELATIVE. Stay on HOME while playing (the knobs only send their CCs there).</li>
+          <li>Turn the FM-1's own sound down or leave its output unplugged: the browser plays everything.</li>
+          <li>Press <b>Key learn</b> and play the sixteen white keys once, left to right.</li>
+          <li>Do the <b>Latency tap test</b> once with the speakers or headphones you'll play on.</li>
+        </ol>
+        <p>No FM-1? Play with the keyboard: <b>D F J K</b> for the four white-key lanes, <b>Space</b> for the
+          black-key lane, <b>← →</b> or the mouse wheel for knob turns.</p>
+      </details>
+    </section>
+  </main>
+
+  <div id="overlay" hidden>
+    <div class="card" id="overlay-card"></div>
+  </div>
+
+  <canvas id="stage" hidden></canvas>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

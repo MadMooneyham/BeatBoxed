@@ -1,0 +1,104 @@
+// Plays a compiled song's layers ahead of time on the audio clock, and opens or closes each layer on
+// bar lines from the fullness meter. A core layer never closes: the music never falls silent.
+
+const LOOKAHEAD = 0.15;   // seconds scheduled ahead
+const HYST = 0.06;        // a layer leaves only when fullness falls this far below where it entered
+
+export class Sequencer {
+  constructor(engine, song, getFullness) {
+    this.e = engine; this.song = song; this.getFullness = getFullness;
+    this.layers = song.layers.map((l) => {
+      const bus = engine.bus(l.bus);
+      const gate = engine.ctx.createGain();
+      const swell = engine.ctx.createGain();      // the continuous part of fullness (shape)
+      swell.gain.value = 0.7;
+      gate.connect(swell).connect(bus.input);
+      const on = !!l.core;
+      gate.gain.value = on ? 1 : 0;
+      return { def: l, gate, swell, on, liveUntil: on ? Infinity : -1, next: 0 };
+    });
+    this.lead = engine.bus({ reverb: 0.3, delay: 0.2, ...song.def.lead.bus, direct: true });
+    this.autoNext = 0;
+    this.nextBar = 0;
+    if (song.def.delay) engine.setDelay(song.def.delay.beats, song.bpm, song.def.delay.feedback);
+  }
+
+  start(t0) {
+    this.t0 = t0;
+    this.timer = setInterval(() => this.tick(), 25);
+    this.tick();
+  }
+  stop() {
+    clearInterval(this.timer);
+    const now = this.e.ctx.currentTime;
+    for (const l of this.layers) { l.gate.gain.cancelScheduledValues(now); l.gate.gain.setTargetAtTime(0, now, 0.3); }
+  }
+
+  time(beat) { return this.t0 + beat * this.song.spb; }
+
+  /** Every frame: fullness shapes the sound continuously, between the bar-line layer changes. The music
+   *  opens up (Engine.setFullness), and each layer swells from 70% at its threshold to full 0.25 above it. */
+  shape(f) {
+    this.e.setFullness(f);
+    for (const l of this.layers) {
+      const from = l.def.core ? 0 : l.def.enter;
+      const swell = 0.7 + 0.3 * Math.min(1, Math.max(0, (f - from) / 0.25));
+      l.swell.gain.setTargetAtTime(swell, this.e.ctx.currentTime, 0.3);
+    }
+  }
+
+  /** Which layers are playing (or fading in), for the screen. */
+  states() { return this.layers.map((l) => ({ name: l.def.name, core: !!l.def.core, enter: l.def.enter ?? 0, on: l.on })); }
+
+  tick() {
+    const { ctx } = this.e, song = this.song, horizon = ctx.currentTime + LOOKAHEAD;
+
+    // Bar lines inside the horizon: decide who plays this bar.
+    while (this.nextBar < song.bars.length && this.time(song.bars[this.nextBar].startBeat) < horizon) {
+      const bar = song.bars[this.nextBar++], t = this.time(bar.startBeat), f = this.getFullness();
+      for (const l of this.layers) {
+        if (l.def.core) continue;
+        const want = l.on ? f >= l.def.enter - HYST : f >= l.def.enter;
+        if (want === l.on) continue;
+        l.on = want;
+        const g = l.gate.gain;
+        g.cancelScheduledValues(t);
+        g.setValueAtTime(want ? 0 : 1, t);
+        const fade = (want ? l.def.fadeIn ?? 1 : l.def.fadeOut ?? 2) * song.spb;
+        g.linearRampToValueAtTime(want ? 1 : 0, t + fade);
+        l.liveUntil = want ? Infinity : t + fade;
+      }
+    }
+
+    // Each layer's notes, while it plays or fades.
+    for (const l of this.layers) {
+      const ev = l.def.events;
+      while (l.next < ev.length && this.time(ev[l.next].beat) < horizon) {
+        const e = ev[l.next++], t = this.time(e.beat);
+        if (t < ctx.currentTime - 0.02 || t > l.liveUntil) continue;
+        if (l.def.part === 'drums') {
+          const k = l.def.kit?.[e.voice] ?? { inst: e.voice };
+          this.e.play(k.inst ?? e.voice, l.gate, t, 0, 0.1, e.vel * (k.gain ?? 1), { ...k.opts, open: e.open });
+        } else {
+          this.e.play(l.def.inst, l.gate, t, e.note, e.dur * song.spb, e.vel, l.def.opts ?? {});
+        }
+      }
+    }
+
+    // Easy mode: the melody notes left out of the chart play by themselves.
+    const auto = song.auto;
+    while (this.autoNext < auto.length && this.time(auto[this.autoNext].beat) < horizon) {
+      const n = auto[this.autoNext++];
+      this.playLead(n, this.time(n.beat), 0.7);
+    }
+  }
+
+  /** The melody voice: what a hit (or Easy's auto notes) plays. At full fullness an octave sparkles above. */
+  playLead(n, t, vel = 1) {
+    const L = this.song.def.lead;
+    const dur = Math.max(0.12, n.dur * this.song.spb * 0.95);
+    this.e.play(L.inst, this.lead.input, t, n.pitch + (L.octave ?? 0) * 12, dur, vel, L.opts ?? {});
+    if (this.getFullness() >= 0.85 && L.sparkle !== false)
+      this.e.play('bell', this.lead.input, t, n.pitch + 12, dur, vel * 0.35, { decay: 1.4, index: 1.2, ratio: 2 });
+  }
+}

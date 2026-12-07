@@ -1,0 +1,213 @@
+// The page: the track list, setup (MIDI, key learn, the tap test), and playing a track.
+
+import { Engine } from './audio.js';
+import { Input } from './input.js';
+import { compile } from './song.js';
+import { Game } from './game.js';
+import { Renderer } from './render.js';
+import songs from '../songs/index.js';
+
+const $ = (id) => document.getElementById(id);
+const store = {
+  get: (k, d) => { const v = localStorage.getItem(`beatboxed.${k}`); return v == null ? d : JSON.parse(v); },
+  set: (k, v) => localStorage.setItem(`beatboxed.${k}`, JSON.stringify(v)),
+};
+
+let engine = null;
+const getEngine = () => {
+  if (!engine) {
+    engine = window.bbEngine = new Engine();
+    engine.ctx.onerror = () => overlay(`<h3>The sound stopped</h3><p>The audio device reported an error (unplugged, or
+      switched?). Reload the page to start the sound again.</p><button onclick="location.reload()">Reload</button>`);
+  }
+  engine.ctx.resume();
+  return engine;
+};
+const input = new Input();
+input.channel = store.get('channel', 1);
+input.knobMode = store.get('knobmode', 'rel');
+const renderer = new Renderer($('stage'));
+let game = null, raf = 0;
+
+// ------------------------------------------------------------------ menu ---
+function drawTracks() {
+  $('tracks').innerHTML = '';
+  for (const s of songs) {
+    const b = document.createElement('button');
+    b.className = 'track';
+    const best = store.get(`best.${s.id}`, null);
+    b.innerHTML = `<span class="genre">${s.genre} · ${s.bpm} BPM</span><b>${s.title}</b>
+      <div class="vibe">${s.vibe}</div>${best ? `<div class="best">best ${best.score.toLocaleString()} · fullest ${Math.round(best.peak * 100)}%</div>` : ''}`;
+    b.onclick = () => play(s);
+    $('tracks').append(b);
+  }
+}
+
+for (let c = 1; c <= 15; c++) $('channel').append(new Option(`${c} (black keys on ${c + 1})`, c));
+$('channel').value = input.channel;
+$('channel').onchange = () => { input.channel = +$('channel').value; store.set('channel', input.channel); };
+$('knobmode').value = input.knobMode;
+$('knobmode').onchange = () => { input.knobMode = $('knobmode').value; store.set('knobmode', input.knobMode); };
+$('speed').value = store.get('speed', 1.4);
+$('speed').oninput = () => store.set('speed', +$('speed').value);
+$('easy').checked = store.get('easy', false);
+$('easy').onchange = () => store.set('easy', $('easy').checked);
+
+function showStatus() {
+  $('learn-status').textContent = input.keymap ? 'Keys learned.' : 'Keys not learned yet: press Key learn after connecting the FM-1.';
+  const off = store.get('offset', null);
+  $('calib-status').textContent = off == null ? 'Latency not tested yet (0 ms assumed).' : `Latency offset: ${off} ms.`;
+}
+
+async function connect() {
+  const ok = await input.connectMidi();
+  const pill = $('midi-status');
+  if (!ok) { pill.textContent = input.midiError; return; }
+  const show = (devs) => {
+    pill.textContent = devs.length ? `MIDI: ${devs.join(', ')}` : 'MIDI: no devices (plug in the FM-1)';
+    pill.classList.toggle('ok', devs.length > 0);
+  };
+  input.onDevices = show; show(input.devices);
+  input.onRaw = (m) => { $('midi-last').textContent = m; };
+}
+$('btn-midi').onclick = connect;
+connect();   // Chrome asks once; after that it connects by itself
+
+// ------------------------------------------------------------- overlays ---
+function overlay(html) {
+  $('overlay-card').innerHTML = html;
+  $('overlay').hidden = !html;
+}
+
+$('btn-learn').onclick = async () => {
+  if (!input.midi) await connect();
+  overlay(`<h3>Key learn</h3><p>Play the sixteen white keys once each, left to right.</p>
+    <div class="keys">${'<span></span>'.repeat(16)}</div><button id="learn-cancel">Cancel</button>`);
+  $('learn-cancel').onclick = () => { input.cancelLearn(); overlay(''); };
+  const map = await input.learnKeys((i) => {
+    document.querySelectorAll('.keys span').forEach((s, k) => s.classList.toggle('done', k < i));
+  });
+  overlay(map ? '<h3>Got them</h3><p>All sixteen keys learned.</p><button id="ok">OK</button>' : '');
+  if (map) $('ok').onclick = () => overlay('');
+  showStatus();
+};
+
+// The tap test: clicks at 100 BPM; tap along on any key, lane or knob. The median of how far the taps land
+// from the clicks (as heard) is the offset taken off every hit in the game.
+$('btn-calib').onclick = () => {
+  const e = getEngine(), bpm = 100, spb = 60 / bpm, count = 4, taps = 16;
+  const t0 = e.ctx.currentTime + 0.6, clicks = [];
+  const bus = e.bus({ reverb: 0, direct: true });
+  for (let i = 0; i < count + taps; i++) {
+    const t = t0 + i * spb;
+    e.play('click', bus.input, t, i < count ? 96 : 84, 0.05, i < count ? 0.6 : 0.8);
+    if (i >= count) clicks.push(t);
+  }
+  overlay(`<h3>Latency tap test</h3><p>Four clicks to count in, then tap along with the clicks
+    (a key on the FM-1, or Space), 16 times.</p><div class="beat-dot" id="dot"></div><div id="tapn" class="dim">0 taps</div>
+    <button id="calib-cancel">Cancel</button>`);
+  const offs = [];
+  let done = false;
+  const dotTimer = setInterval(() => {
+    const now = e.heardAt(performance.now()), k = (now - t0) / spb;
+    $('dot')?.classList.toggle('on', k >= 0 && k - Math.floor(k) < 0.15);
+    if (now > clicks.at(-1) + 1 && !done) finish();
+  }, 16);
+  const off = input.on((ev) => {
+    const h = e.heardAt(ev.t);
+    let best = 1e9;
+    for (const c of clicks) if (Math.abs(h - c) < Math.abs(best)) best = h - c;
+    if (Math.abs(best) < 0.3) offs.push(best);
+    if ($('tapn')) $('tapn').textContent = `${offs.length} taps`;
+  });
+  const stop = () => { clearInterval(dotTimer); off(); };
+  $('calib-cancel').onclick = () => { done = true; stop(); overlay(''); };
+  function finish() {
+    done = true; stop();
+    if (offs.length < 6) { overlay('<h3>Not enough taps</h3><p>Try again and tap along with every click.</p><button id="ok">OK</button>'); }
+    else {
+      offs.sort((a, b) => a - b);
+      const ms = Math.round(offs[Math.floor(offs.length / 2)] * 1000);
+      store.set('offset', ms);
+      overlay(`<h3>Done</h3><div class="big">${ms > 0 ? '+' : ''}${ms} ms</div>
+        <p class="dim">Your taps land this far after the clicks you hear; the game allows for it.</p><button id="ok">OK</button>`);
+    }
+    $('ok').onclick = () => overlay('');
+    showStatus();
+  }
+};
+
+// ------------------------------------------------------------------ play ---
+function play(def) {
+  const e = getEngine();
+  const song = compile(def, { easy: $('easy').checked });
+  $('menu').hidden = true; document.querySelector('header').hidden = true;
+  $('stage').hidden = false;
+  renderer.resize();
+  renderer.lookSec = 2.5 / (+$('speed').value || 1.4);
+  input.wheelOn = true;
+  game = new Game(e, song, { offsetMs: store.get('offset', 0), onEnd: (r) => results(def, r) });
+  window.bbGame = game;   // (for poking at from the console)
+  game.start();
+  const frame = () => {
+    if (!game) return;
+    const now = performance.now();
+    if (AUTOPLAY) autoplay(game, now);
+    game.update(now);
+    renderer.draw(game, now);
+    raf = requestAnimationFrame(frame);
+  };
+  raf = requestAnimationFrame(frame);
+}
+
+// Debug: ?autoplay plays the chart by itself (?autoplay=0.6 hits only 60% of the notes, to hear fullness fall).
+const AUTOPLAY = new URLSearchParams(location.search).get('autoplay');
+function autoplay(g, now) {
+  const b = g.beatAt(now, true), rate = parseFloat(AUTOPLAY) || 1;
+  for (const n of g.song.chart) {
+    if (n.beat > b) break;
+    if (n.judged || n.auto) continue;
+    const at = now - (b - n.beat) * g.song.spb * 1000;   // stamped at the note's own time, as MIDI events are
+    if (n.kind === 'tap') { n.auto = true; if (Math.random() < rate) g.press(n.lane, at); }
+    else {
+      n.lastAuto ??= n.beat - 0.25;
+      while (n.lastAuto + 0.25 <= Math.min(b, n.end - 0.01)) {
+        n.lastAuto += 0.25;
+        if (Math.random() < rate) g.turn(n.dir, now - (b - n.lastAuto) * g.song.spb * 1000);
+      }
+    }
+  }
+}
+
+function quit() {
+  if (!game) return;
+  game.stop(); game = null;
+  cancelAnimationFrame(raf);
+  input.wheelOn = false;
+  $('stage').hidden = true; $('menu').hidden = false; document.querySelector('header').hidden = false;
+  overlay('');
+  drawTracks();
+}
+
+function results(def, r) {
+  const best = store.get(`best.${def.id}`, null);
+  if (!best || r.score > best.score) store.set(`best.${def.id}`, { score: r.score, peak: Math.max(r.peak, best?.peak ?? 0) });
+  const word = r.accuracy >= 0.9 ? 'Radiant' : r.accuracy >= 0.75 ? 'Glowing' : r.accuracy >= 0.55 ? 'Bright' : 'Warm';
+  overlay(`<h3>${def.title}</h3><div class="big">${word}</div>
+    <p>${r.score.toLocaleString()} points · fullest ${Math.round(r.peak * 100)}% · best combo ${r.maxCombo}</p>
+    <p class="dim">perfect ${r.counts.perfect} · good ${r.counts.good} · ok ${r.counts.ok} · missed ${r.counts.miss}</p>
+    <div class="row" style="justify-content:center"><button class="primary" id="again">Play again</button><button id="back">Tracks</button></div>`);
+  $('again').onclick = () => { quit(); play(def); };
+  $('back').onclick = quit;
+}
+
+input.on((ev) => {
+  if (!game) return;
+  if (ev.kind === 'lane') game.press(ev.lane, ev.t);
+  else if (ev.kind === 'turn') game.turn(ev.dir, ev.t);
+});
+input.onOtherKey = (e) => { if (e.code === 'Escape') quit(); };
+window.addEventListener('resize', () => game && renderer.resize());
+
+drawTracks();
+showStatus();
