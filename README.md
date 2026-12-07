@@ -52,11 +52,15 @@ you play from the keyboard.
 - `js/song.js`, `js/theory.js`: turn a song file into a timeline and a chart
 - `js/input.js`: Web MIDI from Penumbra, plus the keyboard fallback
 - `js/render.js`: the picture (the eclipse, the highway, the drawn FM-1, the sparkle)
-- `js/fm1-colors.js`: the FM-1's seven finishes
+- `js/fm1-colors.js`: the FM-1's seven finishes; `js/color.js`: colour helpers
+- `js/scenes.js`: the backgrounds behind the highway (eclipse, aurora), one per song
+- `js/library.js`: every playable song (built-in tracks and levels dropped onto the menu), and level checking
 - `songs/`: the tracks. `songs/index.js` lists them
 - `tools/check-songs.mjs`: `node tools/check-songs.mjs` compiles every track and prints any warnings
 
 Pick your FM-1's finish on the menu (the seven it is sold in), and the drawn one matches.
+
+A level file (`.json`, see DESIGN.md "Ready for the creator") dropped onto the menu joins the track list.
 
 Debugging: `?autoplay` plays the chart by itself, `?autoplay=0.5` hits about half the notes, `?from=36`
 starts a track at bar 36, and `?dpr=1` draws at one pixel per CSS pixel (for screenshots).

@@ -11,7 +11,9 @@
 // the lights; the eclipse's rays follow the music's own spectrum.
 
 import { BLACK_AFTER } from './song.js';
-import { FM1_COLORS, shade, isLight } from './fm1-colors.js';
+import { FM1_COLORS } from './fm1-colors.js';
+import { shade, isLight, hexA, hslToHex } from './color.js';
+import { SCENES } from './scenes.js';
 
 const ZONE = ['#2ee6ff', '#6bff5e', '#ffd23f', '#ff4fb0'];     // white keys 1-4, 5-8, 9-12, 13-16
 const BLACK = '#b56bff', KNOB_C = '#ff9a2e', GOLD = '#fff3a0';
@@ -31,20 +33,12 @@ export class Renderer {
     this.particles = [];
     this.banners = [];
     this.seenFlash = 0;
-    this.stars = Array.from({ length: 260 }, () => this.newStar(Math.random()));
-    this.clouds = Array.from({ length: 7 }, (_, i) => ({
-      x: Math.random(), y: 0.05 + Math.random() * 0.4, r: 0.18 + Math.random() * 0.22,
-      vx: (Math.random() - 0.5) * 0.004, hue: i % 3,
-    }));
+    this.scene = null; this.sceneName = '';
     this.last = performance.now();
     this.setColor('black');
   }
 
   setColor(id) { this.pal = FM1_COLORS[id] ?? FM1_COLORS.black; }
-
-  newStar(z = 1) {
-    return { x: (Math.random() - 0.5) * 2.4, y: (Math.random() - 0.5) * 1.4 - 0.25, z: 0.05 + z, hue: Math.random() };
-  }
 
   resize() {
     const force = +new URLSearchParams(location.search).get('dpr');   // (?dpr=1: for screenshots)
@@ -139,75 +133,11 @@ export class Renderer {
   }
 
   // --------------------------------------------------------------------------------- the sky ---
+  /** Everything behind the highway: the song's scene (scenes.js). */
   drawSky(th, f, pulse, dt, b, now) {
-    const { g, w: W, h: H, vx, vy } = this;
-    const [h1, h2] = th.hues, hc = th.corona;
-    const sky = g.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, `hsl(${h1}, 70%, ${5 + f * 9}%)`);
-    sky.addColorStop(0.4, `hsl(${(h1 + h2) / 2}, 80%, ${9 + f * 14}%)`);
-    sky.addColorStop(1, `hsl(${h2}, 85%, ${6 + f * 12}%)`);
-    g.fillStyle = sky; g.fillRect(-10, -10, W + 20, H + 20);
-
-    this.add(() => {
-      // nebula clouds drifting, brighter as the music fills
-      for (const c of this.clouds) {
-        c.x += c.vx * dt; if (c.x < -0.3) c.x = 1.3; if (c.x > 1.3) c.x = -0.3;
-        const hue = [h1, h2, hc][c.hue];
-        this.glow(c.x * W, c.y * H, c.r * W * (1 + 0.05 * pulse), `hsl(${hue}, 90%, 45%)`, 0.16 + 0.28 * f);
-      }
-      // a horizon glow
-      const hz = g.createLinearGradient(0, vy - H * 0.06, 0, vy + H * 0.12);
-      hz.addColorStop(0, 'rgba(0,0,0,0)'); hz.addColorStop(0.5, `hsla(${hc}, 100%, 60%, ${0.12 + 0.25 * f})`); hz.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = hz; g.fillRect(0, vy - H * 0.06, W, H * 0.18);
-
-      // searchlight beams sweeping up from below, switching on as fullness rises
-      const beams = Math.max(0, Math.min(4, Math.floor((f - 0.25) * 8)));
-      for (let i = 0; i < beams; i++) {
-        const side = i % 2 ? 1 : -1, bx = side < 0 ? W * (0.05 + i * 0.06) : W * (0.95 - (i - 1) * 0.06);
-        const ang = -Math.PI / 2 + side * (0.35 + 0.3 * Math.sin(now / (1700 + i * 300) + i));
-        const len = H * 1.1, wdt = 0.07;
-        const col = ZONE[i % 4];
-        const gr = g.createLinearGradient(bx, H * 0.75, bx + Math.cos(ang) * len, H * 0.75 + Math.sin(ang) * len);
-        gr.addColorStop(0, hexA(col, 0.22 + 0.25 * pulse)); gr.addColorStop(1, hexA(col, 0));
-        g.fillStyle = gr; g.beginPath(); g.moveTo(bx, H * 0.75);
-        g.lineTo(bx + Math.cos(ang - wdt) * len, H * 0.75 + Math.sin(ang - wdt) * len);
-        g.lineTo(bx + Math.cos(ang + wdt) * len, H * 0.75 + Math.sin(ang + wdt) * len); g.fill();
-      }
-
-      // stars, streaming out of the eclipse; faster as the music fills
-      const speed = 0.12 + f * 0.9 + pulse * 0.25 * f;
-      for (const s of this.stars) {
-        const z0 = s.z;
-        s.z -= speed * dt * 0.6;
-        if (s.z <= 0.05) Object.assign(s, this.newStar(1));
-        const sx = vx + (s.x / s.z) * W * 0.25, sy = vy + (s.y / s.z) * H * 0.25;
-        const px = vx + (s.x / z0) * W * 0.25, py = vy + (s.y / z0) * H * 0.25;
-        if (sx < -20 || sx > W + 20 || sy < -20 || sy > H) { Object.assign(s, this.newStar(1)); continue; }
-        g.strokeStyle = `hsla(${s.hue < 0.5 ? h1 : h2}, 100%, ${75 + s.hue * 20}%, ${Math.min(1, (1.1 - s.z) * 1.2)})`;
-        g.lineWidth = Math.max(0.6, 2.2 - s.z * 2);
-        g.beginPath(); g.moveTo(px, py); g.lineTo(sx, sy); g.stroke();
-      }
-
-      // the eclipse: corona growing with fullness; rays that are the music's spectrum
-      const R = H * 0.055, cy = vy - H * 0.01, rot = now / 12000;
-      this.glow(vx, cy, R * (2.4 + 3.4 * f) * (1 + 0.12 * pulse), `hsl(${hc}, 100%, 62%)`, 0.55 + 0.45 * f);
-      this.glow(vx, cy, R * (1.5 + f) * (1 + 0.08 * pulse), `hsl(${hc + 30}, 100%, 78%)`, 0.85);
-      const rays = 64, spec = this.spec;
-      for (let i = 0; i < rays; i++) {
-        const mirror = i < rays / 2 ? i : rays - 1 - i;                  // symmetric: lows at the top
-        const bin = spec ? spec[Math.min(spec.length - 1, Math.floor(Math.pow(mirror / (rays / 2), 1.6) * spec.length * 0.7))] / 255 : 0.3;
-        const a = rot - Math.PI / 2 + (i / rays) * Math.PI * 2;
-        const len = R * (1.12 + bin * (0.9 + 2.6 * f));
-        g.strokeStyle = `hsla(${hc + (mirror / rays) * 160}, 100%, ${62 + bin * 25}%, ${0.35 + 0.6 * bin})`;
-        g.lineWidth = Math.max(2, R * 0.07);
-        g.beginPath(); g.moveTo(vx + Math.cos(a) * R * 1.05, cy + Math.sin(a) * R * 1.05);
-        g.lineTo(vx + Math.cos(a) * len, cy + Math.sin(a) * len); g.stroke();
-      }
-    });
-    const R = H * 0.055, cy = vy - H * 0.01;
-    g.fillStyle = '#05040b'; g.beginPath(); g.arc(vx, cy, R, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = `hsla(${hc + 30}, 100%, 88%, ${0.7 + 0.3 * pulse})`; g.lineWidth = 2;
-    g.beginPath(); g.arc(vx, cy, R, 0, Math.PI * 2); g.stroke();
+    const name = SCENES[th.scene] ? th.scene : 'eclipse';
+    if (name !== this.sceneName) { this.scene = new SCENES[name](this); this.sceneName = name; }
+    this.scene.draw({ th, f, pulse, dt, now, spec: this.spec });
     void b;
   }
 
@@ -739,24 +669,4 @@ export function roundRect(g, x, y, w, h, r) {
   g.beginPath();
   g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
   g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
-}
-
-function hexA(c, a) {
-  if (!c.startsWith('#')) c = hslToHex(c);
-  const n = parseInt(c.slice(1), 16);
-  return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${Math.max(0, Math.min(1, a))})`;
-}
-
-/** "hsl(h, s%, l%)" -> "#rrggbb" (the glow sprites and hexA want hex). */
-function hslToHex(s) {
-  const m = /hsla?\(\s*([-\d.]+)\s*,\s*([\d.]+)%\s*,\s*([\d.]+)%/.exec(s);
-  if (!m) return '#ffffff';
-  const h = (((+m[1] % 360) + 360) % 360) / 360, sat = +m[2] / 100, l = +m[3] / 100;
-  const q = l < 0.5 ? l * (1 + sat) : l + sat - l * sat, p = 2 * l - q;
-  const ch = (t) => {
-    t = (t + 1) % 1;
-    const v = t < 1 / 6 ? p + (q - p) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p;
-    return Math.round(v * 255).toString(16).padStart(2, '0');
-  };
-  return `#${ch(h + 1 / 3)}${ch(h)}${ch(h - 1 / 3)}`;
 }

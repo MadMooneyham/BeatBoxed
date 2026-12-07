@@ -25,6 +25,10 @@ select, input[type=range] { background: #1b1830; color: var(--fg); border: 1px s
 .levels button span { color: var(--dim); font-size: 12px; }
 .levels button.on { border-color: var(--mint); background: linear-gradient(160deg, #1f3b44, #241a46); box-shadow: 0 0 18px rgba(159, 255, 224, 0.25); }
 .track { transition: transform 0.12s, box-shadow 0.12s; border: 1px solid #3a2f6e; }
+.track { position: relative; }
+.track.user { border-color: #2f7d6c; }
+.track .remove { position: absolute; top: 6px; right: 10px; color: var(--dim); font-size: 18px; line-height: 1; padding: 2px 6px; border-radius: 6px; }
+.track .remove:hover { color: #ff7a8a; background: #2a1830; }
 .track:hover { transform: translateY(-2px); box-shadow: 0 6px 28px rgba(122, 92, 255, 0.35); }
 .finishes { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
 .finish { padding: 8px; display: grid; gap: 6px; justify-items: center; font-size: 12px; }

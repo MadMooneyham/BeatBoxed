@@ -1,13 +1,14 @@
 // Tidepool Lanterns: ambient. Lanterns on still water at dusk, D major, 80 BPM.
 
 export default {
+  format: 1,
   id: 'tidepool-lanterns',
   title: 'Tidepool Lanterns',
   genre: 'Ambient',
   vibe: 'Still water, slow light, room to breathe',
   bpm: 80,
   key: 'D major',
-  theme: { hues: [175, 45], corona: 40 },
+  theme: { scene: 'aurora', hues: [175, 45], corona: 40 },
   delay: { beats: 1.5, feedback: 0.5 },
   lead: { inst: 'flute', opts: { a: 0.04, r: 0.9 }, bus: { reverb: 0.6, delay: 0.35 } },
 

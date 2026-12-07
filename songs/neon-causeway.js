@@ -2,13 +2,14 @@
 // Format: see DESIGN.md "Song files".
 
 export default {
+  format: 1,
   id: 'neon-causeway',
   title: 'Neon Causeway',
   genre: 'Synthwave',
   vibe: 'Night drive, chrome and sodium lights',
   bpm: 104,
   key: 'A minor',
-  theme: { hues: [300, 190], corona: 320 },   // the sky's colours and the eclipse's glow (HSL hues)
+  theme: { scene: 'eclipse', hues: [300, 190], corona: 320 },   // the scene, its colours (HSL hues)
   delay: { beats: 0.75, feedback: 0.42 },
   lead: { inst: 'lead', opts: { cutoff: 3000, vibrato: 14 }, bus: { reverb: 0.35, delay: 0.3 } },
 

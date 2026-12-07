@@ -133,9 +133,9 @@ A track is one file in `songs/`, listed in `songs/index.js`. Copy an existing tr
 
 ```js
 export default {
-  id, title, genre, vibe, bpm,
+  format: 1, id, title, genre, vibe, bpm,
   key: 'A minor',                                 // the scale the chart's notes are laid on the keys by
-  theme: { hues: [300, 190], corona: 320 },       // sky and eclipse colours (HSL hues)
+  theme: { scene: 'eclipse', hues: [300, 190], corona: 320 },   // the scene and its colours (HSL hues)
   delay: { beats: 0.75, feedback: 0.4 },         // the shared delay's time, in beats
   lead: { inst: 'lead', opts: {...}, bus: {...} }, // the voice the player's hits play
   layers: [ ... ],
@@ -155,6 +155,8 @@ export default {
   `,` down. `.` rests, `-` holds, and `!` accents. `octave` sets where the root sits.
 - `drums`: `{ voice: 'x...x...' }`, where `x` is normal, `X` loud, `g` a ghost and `o` an open hat. `kit` maps
   each voice to an instrument, a gain and opts.
+- `notes`: a list of notes, played as written: `notes: [{ beat, note, dur, vel }]`, beats from the song's start.
+  This is what a MIDI track becomes.
 
 A `pattern` can also be `{ default: ..., <section>: ... }` to change per section. A section's `mute: [...]`
 holds a layer out of that section whatever the fullness.
@@ -172,6 +174,13 @@ holds a layer out of that section whatever the fullness.
 | `~` | The turn goes on |
 | `\|` | A bar mark, for reading only |
 
+A section can give `bars: 8` instead of `chords` when no layer needs chords (only `drums` and `notes`
+layers). A song can skip `form` and `sections` altogether and give `bars: 64`: one long section.
+
+**The chart as a list**: `chart: { notes: [{ beat, pitch, dur, black }], turns: [{ beat, end, dir }] }`,
+beats from the song's start, adds to (or replaces) the section melodies. This is what a MIDI melody track
+becomes.
+
 **Which key a note lands on** comes from its pitch and the song's `key` (see "Difficulty and lanes").
 `node tools/check-songs.mjs` prints how a chart spreads over the zones and keys, and warns when a melody spans
 more than the 16 white keys.
@@ -180,11 +189,31 @@ more than the 16 white keys.
 lead, flute, chip (pulse/triangle), riser. Planned genres: synthwave and ambient (done), then techno, lo-fi,
 drum & bass, chiptune and downtempo.
 
+## Ready for the creator (later)
+
+David's plan: a song creator where players drop in a MIDI file and set custom animated backgrounds and
+graphics. It isn't built yet; the base game is shaped so it won't need a rewrite:
+
+- **Songs are pure data** (`format: 1`, no functions anywhere), so a level can be saved, shared and loaded as
+  JSON. `compile()` reads built-in tracks and levels the same way. Bump `FORMAT` in `song.js` when the format
+  changes, and keep reading the older ones.
+- **MIDI-shaped input already works**: `notes` layers (a MIDI track as backing), the `chart` list (a MIDI
+  melody as the chart), and songs with `bars` instead of chords. A MIDI import is a converter into these.
+- **One library** (`js/library.js`): built-in tracks plus the player's levels, kept in this browser.
+  Dropping a level file (`.json`) on the menu adds it, and it shows as "your level" with a remove button.
+- **Safety**: a level is read with `JSON.parse`, never run as a script, so someone else's level can't run code.
+  `validate()` checks it (id, title, tempo, a core layer, known parts, instruments and scene, and that it
+  compiles to a chart of at most 15 minutes), and the menu escapes its text.
+- **Scenes are pluggable** (`js/scenes.js`): everything behind the highway is a scene a song picks
+  (`theme.scene`), coloured by `theme.hues` and `theme.corona`, given fullness, the beat and the music's
+  spectrum. There are two, `eclipse` and `aurora`. Custom backgrounds become more scenes, or one scene that
+  reads the level's own pictures and parameters.
+
 ## Tracks
 
 - **Neon Causeway**, synthwave, A minor, 104 BPM, 2:00. Core: saw pad and a hi-hat clock. Then octave bass,
   four-on-the-floor drums, a sixteenth-note arp, high bells, and open hats with claps.
-- **Tidepool Lanterns**, ambient, D major, 80 BPM, 2:12. Core: a slow triangle drone pad. Then a sine sub, a
+- **Tidepool Lanterns**, ambient, D major, 80 BPM, 2:12, the aurora scene. Core: a slow triangle drone pad. Then a sine sub, a
   soft kick with shaker, FM bells, a glass pad and fireflies (high bell pings).
 
 ## Later
@@ -193,4 +222,5 @@ drum & bass, chiptune and downtempo.
 - The FM-1's key lights as extra color: lighting the next note, flashing on hits. Never needed to play. This
   could come from a small game firmware, driven by the browser over SysEx (Penumbra's `backup.c` framing is a
   model).
-- Difficulty levels written into the charts, and a chart editor in the browser.
+- The song creator: MIDI in, custom animated backgrounds and graphics (see "Ready for the creator").
+- Difficulty levels written into the charts.

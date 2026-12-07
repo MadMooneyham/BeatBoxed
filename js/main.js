@@ -6,7 +6,7 @@ import { compile, LEVELS } from './song.js';
 import { Game } from './game.js';
 import { Renderer } from './render.js';
 import { FM1_COLORS } from './fm1-colors.js';
-import songs from '../songs/index.js';
+import { allSongs, importLevel, removeLevel } from './library.js';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -31,18 +31,43 @@ const renderer = new Renderer($('stage'));
 let game = null, raf = 0;
 
 // ------------------------------------------------------------------ menu ---
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);   // (levels are other people's text)
+
 function drawTracks() {
   $('tracks').innerHTML = '';
-  for (const s of songs) {
+  for (const s of allSongs()) {
     const b = document.createElement('button');
-    b.className = 'track';
+    b.className = 'track' + (s.origin === 'user' ? ' user' : '');
     const best = store.get(`best.${s.id}.${level}`, null);
-    b.innerHTML = `<span class="genre">${s.genre} · ${s.bpm} BPM</span><b>${s.title}</b>
-      <div class="vibe">${s.vibe}</div>${best ? `<div class="best">best ${best.score.toLocaleString()} · fullest ${Math.round(best.peak * 100)}%</div>` : ''}`;
+    b.innerHTML = `<span class="genre">${esc(s.genre || 'Level')} · ${esc(s.bpm)} BPM${s.origin === 'user' ? ' · your level' : ''}</span>
+      <b>${esc(s.title)}</b><div class="vibe">${esc(s.vibe)}</div>
+      ${best ? `<div class="best">best ${best.score.toLocaleString()} · fullest ${Math.round(best.peak * 100)}%</div>` : ''}`;
     b.onclick = () => play(s);
+    if (s.origin === 'user') {
+      const x = document.createElement('span');
+      x.className = 'remove'; x.textContent = '×'; x.title = 'Remove this level';
+      x.onclick = (e) => { e.stopPropagation(); if (confirm(`Remove "${s.title}"?`)) { removeLevel(s.id); drawTracks(); } };
+      b.append(x);
+    }
     $('tracks').append(b);
   }
 }
+
+// A level file (JSON) dropped on the page joins the track list. (The creator, later, makes them.)
+window.addEventListener('dragover', (e) => { if (!game) e.preventDefault(); });
+window.addEventListener('drop', async (e) => {
+  if (game) return;
+  e.preventDefault();
+  const file = e.dataTransfer?.files?.[0];
+  if (!file) return;
+  if (file.size > 2e6) { overlay('<h3>Too big</h3><p>A level file is at most 2 MB.</p><button id="ok">OK</button>'); $('ok').onclick = () => overlay(''); return; }
+  const bad = importLevel(await file.text());
+  overlay(bad.length
+    ? `<h3>That level didn't load</h3><p>${bad.map(esc).join('<br>')}</p><button id="ok">OK</button>`
+    : '<h3>Level added</h3><p>It is in the track list now.</p><button id="ok">OK</button>');
+  $('ok').onclick = () => overlay('');
+  drawTracks();
+});
 
 for (let c = 1; c <= 15; c++) $('channel').append(new Option(`${c} (black keys on ${c + 1})`, c));
 $('channel').value = input.channel;
@@ -225,7 +250,7 @@ function results(def, r) {
   const best = store.get(`best.${def.id}.${level}`, null);
   if (!best || r.score > best.score) store.set(`best.${def.id}.${level}`, { score: r.score, peak: Math.max(r.peak, best?.peak ?? 0) });
   const word = r.accuracy >= 0.9 ? 'Radiant' : r.accuracy >= 0.75 ? 'Glowing' : r.accuracy >= 0.55 ? 'Bright' : 'Warm';
-  overlay(`<h3>${def.title}</h3><div class="big">${word}</div>
+  overlay(`<h3>${esc(def.title)}</h3><div class="big">${word}</div>
     <p>${r.score.toLocaleString()} points · fullest ${Math.round(r.peak * 100)}% · best combo ${r.maxCombo}</p>
     <p class="dim">perfect ${r.counts.perfect} · good ${r.counts.good} · ok ${r.counts.ok} · missed ${r.counts.miss}</p>
     <div class="row" style="justify-content:center"><button class="primary" id="again">Play again</button><button id="back">Tracks</button></div>`);

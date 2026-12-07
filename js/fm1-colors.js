@@ -37,15 +37,4 @@ export const FM1_COLORS = {
   },
 };
 
-/** Lighter (amt > 0) or darker (amt < 0) by a fraction, for bevels and shading. */
-export function shade(hex, amt) {
-  const n = parseInt(hex.slice(1), 16);
-  const ch = (v) => Math.round(Math.max(0, Math.min(255, amt > 0 ? v + (255 - v) * amt : v * (1 + amt))));
-  return '#' + [n >> 16, (n >> 8) & 255, n & 255].map((v) => ch(v).toString(16).padStart(2, '0')).join('');
-}
-
-/** Is this a light colour (dark text and shadows on it)? */
-export const isLight = (hex) => {
-  const n = parseInt(hex.slice(1), 16);
-  return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 150;
-};
+export { shade, isLight } from './color.js';

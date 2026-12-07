@@ -44,6 +44,10 @@ function voice(chord, center) {
   }).sort((a, b) => a - b);
 }
 
+/** The song format's version. Song files are pure data (no functions), so a level can be saved, shared and
+ *  loaded as JSON. Bump this when the format changes, and keep reading the older ones. */
+export const FORMAT = 1;
+
 export function compile(def, { level = 'normal' } = {}) {
   const easy = !!LEVELS[level]?.thin;
   const warn = (m) => console.warn(`[${def.id}] ${m}`);
@@ -53,18 +57,26 @@ export function compile(def, { level = 'normal' } = {}) {
   const auto = [];   // melody notes played for the player (Easy mode thins the chart)
   let beat = 0;
 
-  for (const secName of def.form) {
-    const sec = def.sections[secName];
+  // A song without a form (an imported MIDI file, say) is one section of `bars` bars.
+  const form = def.form ?? ['all'];
+  const sections = def.form ? def.sections : { all: { bars: def.bars ?? 0 } };
+  for (const secName of form) {
+    const sec = sections[secName];
     if (!sec) throw new Error(`Song ${def.id}: no section "${secName}"`);
-    const chordToks = tokens(sec.chords);
+    // chords: one a bar, and they set the length; or just `bars` when nothing needs chords (note-list layers)
     let prev = null;
-    const chords = chordToks.map((c) => (prev = c === '%' ? prev : parseChord(c)));
+    const chords = sec.chords
+      ? tokens(sec.chords).map((c) => (prev = c === '%' ? prev : parseChord(c)))
+      : new Array(sec.bars ?? 0).fill(null);
     const secStart = beat, nBars = chords.length, secBeats = nBars * 4;
     chords.forEach((chord, i) => bars.push({ index: bars.length, startBeat: secStart + i * 4, chord, section: secName }));
 
     // --- the layers
     for (const layer of layers) {
       if (sec.mute?.includes(layer.name)) continue;
+      if ((layer.part === 'chords' || layer.part === 'line') && !sec.chords) {
+        warn(`section ${secName} has no chords for layer ${layer.name}`); continue;
+      }
       const pat = patternFor(layer, secName);
       if (layer.part === 'chords') {
         const rhythm = steps(pat ?? 'x');
@@ -133,6 +145,19 @@ export function compile(def, { level = 'normal' } = {}) {
     beat += secBeats;
   }
 
+  // Note lists, in beats from the song's start: what a MIDI file becomes (the creator, later).
+  //   layer { part: 'notes', notes: [{ beat, note, dur, vel }] }      a backing track, played as written
+  //   def.chart { notes: [{ beat, pitch, dur, black }], turns: [{ beat, end, dir }] }   the chart, added to
+  //   any section melodies
+  for (const layer of layers) {
+    if (layer.part !== 'notes') continue;
+    for (const e of layer.notes ?? []) layer.events.push({ beat: e.beat, note: e.note, dur: e.dur ?? 0.5, vel: e.vel ?? 0.8 });
+    layer.events.sort((a, b) => a.beat - b.beat);
+  }
+  for (const n of def.chart?.notes ?? []) chart.push({ beat: n.beat, pitch: n.pitch, dur: n.dur ?? 0.5, kind: 'tap', accent: !!n.black });
+  for (const t of def.chart?.turns ?? []) chart.push({ beat: t.beat, end: t.end, kind: 'turn', dir: t.dir < 0 ? -1 : 1 });
+  chart.sort((a, b) => a.beat - b.beat);
+
   // Keys: each melody note lands on a real FM-1 key. White notes go by scale step (one white key a step, like
   // Penumbra's own white keys), the melody's range centred on the sixteen keys, so a phrase that climbs moves
   // right. A black note ('*') takes the black key nearest where its pitch would sit. Zones (the easier
@@ -140,7 +165,7 @@ export function compile(def, { level = 'normal' } = {}) {
   const step = scaleSteps(def.key ?? 'C major');
   const taps = chart.filter((n) => n.kind === 'tap');
   const steps0 = taps.filter((n) => !n.accent).map((n) => step(n.pitch));
-  const lo = Math.min(...steps0), hi = Math.max(...steps0);
+  const lo = steps0.length ? Math.min(...steps0) : 0, hi = steps0.length ? Math.max(...steps0) : 0;
   if (hi - lo > 15) warn(`melody spans ${hi - lo + 1} scale steps; the FM-1 has 16 white keys (the ends are squeezed)`);
   const pad = Math.max(0, Math.floor((15 - (hi - lo)) / 2));
   const whiteAt = (p) => step(p) - lo + pad;
