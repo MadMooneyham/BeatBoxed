@@ -16,17 +16,21 @@ no build step and no samples: every sound is synthesized in the browser.
 
 Open **http://localhost:8010** in Chrome or Edge (Web MIDI needs one of those, and localhost). Pick a track.
 
-## The FM-1 (Penumbra 1.14)
+## The FM-1: the BeatBoxed controller firmware
+
+The game plays with an FM-1 running BeatBoxed's own controller firmware (`firmware/`). It makes the FM-1 a plain,
+silent controller: every key a fixed note, every knob a turn, every button a button, lights for the notes coming
+and the combo on its screen.
 
 1. Plug the FM-1 in over USB. The first time, the browser asks to allow MIDI.
-2. On the FM-1, in SYSTEM: **MIDI CHANNEL** on (1 as made), **MIDI NOTES OUT** on, and **KNOBS** set to
-   **CC RELATIVE**. Stay on HOME while playing, because the knobs only send their CCs there.
-3. Turn the FM-1's own sound down or leave its output unplugged. The browser plays everything.
-4. Press **Key learn** and play the sixteen white keys once each, left to right. (Penumbra sends the white
-   keys in the scene's key, so the game has to learn which note is which key. Do it again after changing the
-   scene or pressing OCT- / OCT+; the game warns when the key has moved.) The game keeps Penumbra on its
-   scene while you play by setting ALIVE's TRAVELS to BY HAND (a setup checkbox turns this off).
-5. Do the **Latency tap test** once, with the speakers or headphones you'll play on.
+2. Press **Install the controller firmware** (Setup) once. It replaces the firmware on your FM-1. Going back is
+   up to you: install your previous firmware with its own installer (Penumbra's web installer can also put
+   M-VAVE's own firmware back).
+3. Do the **Latency tap test** once, with the speakers or headphones you'll play on.
+
+On the FM-1, **PLAY** starts a track, **HOME** leaves it, and **MASTER** is the game's volume. The MIDI it speaks
+is in [firmware/PROTOCOL.md](firmware/PROTOCOL.md), and how to build it in
+[firmware/BUILDING.md](firmware/BUILDING.md).
 
 The screen shows the whole FM-1, and the notes land on its keys: what you see is what you press.
 
@@ -46,12 +50,16 @@ you play from the keyboard.
 ## Files
 
 - `index.html`, `css/`: the page
-- `js/main.js`: menus, key learn, the tap test, starting a track
+- `js/main.js`: menus, installing the controller firmware, the tap test, starting a track, the FM-1's lights
 - `js/game.js`: the clock, judging, fullness, score
 - `js/sequencer.js`: plays the layers on the audio clock and opens or closes them from fullness
 - `js/audio.js`: the synth engine (instruments, reverb, delay, the fullness tone)
 - `js/song.js`, `js/theory.js`: turn a song file into a timeline and a chart
-- `js/input.js`: Web MIDI from Penumbra, plus the keyboard fallback
+- `js/input.js`: Web MIDI from the controller firmware (and its lights and screen back), plus the keyboard fallback
+- `js/vendor/`: the FM-1 web installer (Felucca's, as Penumbra uses it)
+- `firmware/`: the FM-1 controller firmware (C, built with JieLi's toolchain); `firmware/beatboxed-fm1.fwsc` is
+  the package the page installs
+- `LICENSE`, `LICENSING.md`: GPL-3.0-only, and where the code comes from
 - `js/render.js`: the picture (the eclipse, the highway, the drawn FM-1, the sparkle)
 - `js/fm1-colors.js`: the FM-1's seven finishes; `js/color.js`: colour helpers
 - `js/scenes.js`: the backgrounds behind the highway (eclipse, aurora), one per song

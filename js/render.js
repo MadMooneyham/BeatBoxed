@@ -658,7 +658,7 @@ export class Renderer {
     g.fillText(`PERFECT ${c.perfect}   GOOD ${c.good}   OK ${c.ok}   MISS ${c.miss}`, 24, 64);
     g.fillText(`${game.song.def.title} · ${game.song.level.toUpperCase()} · Esc to leave`, 24, 82);
     const wn = game.warning, wAge = wn ? performance.now() - wn.at : 1e9;
-    if (wAge < 6000) {                           // a warning (the FM-1's key changed, keys not learned)
+    if (wAge < 6000) {                           // a warning for the player (Game.warn)
       g.font = '700 15px system-ui'; g.textAlign = 'center';
       const tw = g.measureText(wn.text).width + 36, y = H * 0.14;
       g.globalAlpha = wAge > 5000 ? (6000 - wAge) / 1000 : 1;

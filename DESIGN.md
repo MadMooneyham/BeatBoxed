@@ -10,9 +10,9 @@ game: the tracks, the visuals and the names are all its own.
 
 - **Fun to play comes first.** Generous windows, no penalty for stray presses, and never silence.
 - **Fullness is the sound**, not an indicator. The meter only shows what you're hearing.
-- **The browser does the game.** Sound, picture, timing and scoring all run in the browser. The FM-1 is the
-  controller, and playing never needs a look at its screen. Later, its key lights may add color (the next note
-  lit, for example), but only as extras.
+- **The browser does the game.** Sound, picture, timing and scoring all run in the browser. The FM-1, on
+  BeatBoxed's controller firmware, is the controller; its key lights (the next note) and its screen add colour,
+  but playing never needs a look at it.
 - **Synthesized, original music.** No samples. Each track is built in layers so fullness has something to
   add and take away.
 - **The screen is the FM-1.** Nobody should have to translate a picture into a controller layout mid-game, so
@@ -112,39 +112,40 @@ One number from 0 to 1 that moves slowly.
 - **Easy** keeps the notes on the beat that are at least a beat apart, plus every turn. The notes it leaves
   out play by themselves, so the melody stays whole.
 
-## The FM-1 as controller (Penumbra 1.14)
+## The FM-1: the BeatBoxed controller firmware
 
-What Penumbra sends (from its `firmware/src/app/ui.c` and `engine.c`, and MANUAL.md section 9):
+The game plays with the FM-1 running BeatBoxed's own controller firmware (`firmware/`), and with nothing else (and
+the computer keyboard). David's decision, 2026-12-07, after playtesting on Penumbra.
 
-- **White keys**: notes on MIDI CHANNEL *N*, sent the way VOX plays them, in the scene's key and scale and at
-  the white keys' octave. Which note a key sends depends on the scene, which is why there's **Key learn**:
-  you play the sixteen keys left to right once, and the map is stored. These notes only go out with MIDI
-  NOTES OUT on, always at velocity 100.
-- **The key moves with Penumbra's scene.** A journey travels by itself (every 16 bars as made), and each
-  scene can have its own key, so a learned map goes stale mid-track. David's playtest (2026-12-07) found
-  presses counting for the wrong zone because of it. Now:
-  - when a track starts (and before Key learn), the game sends CC 63 = 0 on MIDI CHANNEL: ALIVE's TRAVELS to
-    BY HAND, so the scene and its key stay put. A setup checkbox turns this off; the setting stays on the
-    FM-1 afterwards. (A scene with its own STAYS still moves on.)
-  - a note the map doesn't know is never guessed into a zone quietly: the game warns on screen ("your FM-1
-    changed key ... Key learn") and makes its best guess. OCT- / OCT+ count as a key change: the sixteen keys
-    span more than two octaves, so a shifted note is often another key's own and can't be undone note by note.
-  - with the FM-1 connected and no keys learned, Key learn comes before the first track. (Before, the game
-    stretched the notes it had seen over the keys, which also moved zones around.)
-  - The zones themselves are fixed groups of keys (1-4, 5-8, 9-12, 13-16); the trouble was only ever in
-    telling which key was pressed. The real fix would be on Penumbra's side: an option to send the white
-    keys as fixed notes, the way the black keys already are (36-46 on *N*+1).
-- **Black keys**: notes 36 to 46 on channel *N*+1, black 1 to 11, whatever the scene.
-- **Knobs**: with SYSTEM > KNOBS set to CC RELATIVE or CC ABSOLUTE, HOME's seven knobs send CC 74 to 80 on
-  *N*. RELATIVE (64 ± n) is the one to use. ABSOLUTE stops sending at 0 and 127, so a knob turned against
-  its end goes quiet.
-- **The keys**: 16 white keys in a row along the front, 11 black keys in a row behind them (two rows of pills,
-  not a piano layout). See "Difficulty and lanes" for what each level asks of them.
-- **Charts never ask for a turn within a beat of a key note.** While a white key is held, Penumbra uses the
-  knobs to bend VOX, and while a black key is held it treats that as a hold. Either way the knobs stop sending
-  their CCs. `song.js` warns when a chart breaks this rule.
-- Penumbra's own sound still answers the keys (VOX on the white keys, drones latching on black keys 1 to 5).
-  Turn the FM-1 down while playing.
+**Why not Penumbra.** Penumbra sends its white keys as VOX plays them: in the scene's key and scale, at the
+white keys' octave. A journey travels by itself (every 16 bars as made) and each scene can have its own key, so
+which note a key sent kept changing, and presses landed in the wrong zone. Key learn, holding the scene over
+MIDI and warnings were workarounds; a firmware of our own removes the cause. (Penumbra's knobs also only send
+on HOME with nothing held, and its own sound answers the keys.)
+
+**What the controller is.** Penumbra's platform (Felucca's hardware layer, USB, the update loader and the
+installer protocol, the screen, the panel calibration), unchanged but for the USB name, with a small app:
+
+- every key a fixed note (53-79, F3-G5, chromatic, as the keys are laid out), every knob a relative CC, MASTER
+  a CC, every button a CC, always: no pages, no holds, no sound;
+- the game sends back the keys' lights (dim as a note comes, lit just before) and the buttons', and what the
+  screen shows: a ring that fills with the music, the combo, the last judgement; idle, the name and how to
+  connect. All of it is extra colour: playing never needs a look at the FM-1;
+- it names itself "BeatBoxed FM-1" over USB. The game finds it by that name, and every FM-1 web installer still
+  finds it by "FM-1";
+- package identity `FM-1_760` (Penumbra 73, Ombak 74, Tsukimi 75, BeatBoxed 76).
+
+The MIDI in full: `firmware/PROTOCOL.md`. Building and installing: `firmware/BUILDING.md`.
+
+**Installing.** The game page serves the package (`firmware/beatboxed-fm1.fwsc`) to Felucca's web installer
+(`js/vendor/`, as Penumbra's installer uses it): Setup, "Install the controller firmware". Going back to the
+firmware a player had before is their own job, with that firmware's installer; a backup-and-return round trip
+was considered and dropped, because the FM-1's update protocol can't read the installed firmware back.
+
+**On the FM-1 itself**: PLAY starts a track (the last one, or the first) from the menu or the results, HOME
+leaves a track, MASTER is the game's volume.
+
+Charts still keep knob turns a beat clear of key notes (`song.js` warns): the hand needs the time to move.
 
 ## Song files
 
@@ -238,8 +239,6 @@ graphics. It isn't built yet; the base game is shaped so it won't need a rewrite
 ## Later
 
 - More tracks, one per planned genre.
-- The FM-1's key lights as extra color: lighting the next note, flashing on hits. Never needed to play. This
-  could come from a small game firmware, driven by the browser over SysEx (Penumbra's `backup.c` framing is a
-  model).
+- The controller firmware tried on a real FM-1, and its screen given more to show (the track's name, its scene's colours).
 - The song creator: MIDI in, custom animated backgrounds and graphics (see "Ready for the creator").
 - Difficulty levels written into the charts.

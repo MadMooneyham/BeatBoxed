@@ -27,33 +27,25 @@
 
     <section>
       <h2>Setup</h2>
+      <div id="fw-status" class="dim"></div>
       <div class="row">
-        <button id="btn-midi">Connect FM-1 (MIDI)</button>
-        <button id="btn-learn">Key learn</button>
+        <button id="btn-install">Install the controller firmware</button>
         <button id="btn-calib">Latency tap test</button>
-      </div>
-      <div id="learn-status" class="dim"></div>
-      <div id="calib-status" class="dim"></div>
-      <div class="row">
-        <label>MIDI channel <select id="channel"></select></label>
-        <label>Knobs <select id="knobmode">
-          <option value="rel">CC RELATIVE (recommended)</option>
-          <option value="abs">CC ABSOLUTE</option>
-        </select></label>
         <label>Note speed <input type="range" id="speed" min="0.8" max="3" step="0.1"></label>
       </div>
-      <label class="row"><input type="checkbox" id="holdscene"> Keep Penumbra on its scene while playing (sets
-        ALIVE's TRAVELS to BY HAND over MIDI; the white keys change with the scene's key)</label>
+      <div id="calib-status" class="dim"></div>
       <details>
-        <summary>How to set up the FM-1 (Penumbra 1.14)</summary>
+        <summary>How to set up the FM-1</summary>
         <ol>
           <li>Plug the FM-1 into the computer over USB and open this page in Chrome or Edge.</li>
-          <li>On the FM-1: SYSTEM &gt; MIDI CHANNEL on (1 as made), MIDI NOTES OUT on,
-            KNOBS set to CC RELATIVE. Stay on HOME while playing (the knobs only send their CCs there).</li>
-          <li>Turn the FM-1's own sound down or leave its output unplugged: the browser plays everything.</li>
-          <li>Press <b>Key learn</b> and play the sixteen white keys once, left to right.</li>
+          <li>Press <b>Install the controller firmware</b> once: the FM-1 becomes a BeatBoxed controller (it makes no
+            sound of its own; the browser plays everything). To go back to the firmware you had, use that firmware's
+            own installer (Penumbra's web installer can also put M-VAVE's own firmware back).</li>
           <li>Do the <b>Latency tap test</b> once with the speakers or headphones you'll play on.</li>
         </ol>
+        <p>On the FM-1: <b>PLAY</b> starts a track (the last one), <b>HOME</b> leaves it, <b>MASTER</b> is the
+          game's volume. The keys light up for the notes coming, and its screen shows your combo and how full the
+          music is.</p>
         <p>No FM-1? The computer keyboard is laid out like Penumbra's web emulator: white keys 1–8 on
           <b>Q</b>–<b>I</b>, 9–16 on <b>A</b>–<b>K</b>, black keys on <b>1</b>–<b>0</b> and <b>-</b>, and
           <b>← →</b> or the mouse wheel turn a knob.</p>
