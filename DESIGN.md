@@ -118,9 +118,22 @@ What Penumbra sends (from its `firmware/src/app/ui.c` and `engine.c`, and MANUAL
 
 - **White keys**: notes on MIDI CHANNEL *N*, sent the way VOX plays them, in the scene's key and scale and at
   the white keys' octave. Which note a key sends depends on the scene, which is why there's **Key learn**:
-  you play the sixteen keys left to right once, and the map is stored. A note the map doesn't know (after a
-  scene or octave change) goes to the nearest learned note. These notes only go out with MIDI NOTES OUT on,
-  always at velocity 100.
+  you play the sixteen keys left to right once, and the map is stored. These notes only go out with MIDI
+  NOTES OUT on, always at velocity 100.
+- **The key moves with Penumbra's scene.** A journey travels by itself (every 16 bars as made), and each
+  scene can have its own key, so a learned map goes stale mid-track. David's playtest (2026-12-07) found
+  presses counting for the wrong zone because of it. Now:
+  - when a track starts (and before Key learn), the game sends CC 63 = 0 on MIDI CHANNEL: ALIVE's TRAVELS to
+    BY HAND, so the scene and its key stay put. A setup checkbox turns this off; the setting stays on the
+    FM-1 afterwards. (A scene with its own STAYS still moves on.)
+  - a note the map doesn't know is never guessed into a zone quietly: the game warns on screen ("your FM-1
+    changed key ... Key learn") and makes its best guess. OCT- / OCT+ count as a key change: the sixteen keys
+    span more than two octaves, so a shifted note is often another key's own and can't be undone note by note.
+  - with the FM-1 connected and no keys learned, Key learn comes before the first track. (Before, the game
+    stretched the notes it had seen over the keys, which also moved zones around.)
+  - The zones themselves are fixed groups of keys (1-4, 5-8, 9-12, 13-16); the trouble was only ever in
+    telling which key was pressed. The real fix would be on Penumbra's side: an option to send the white
+    keys as fixed notes, the way the black keys already are (36-46 on *N*+1).
 - **Black keys**: notes 36 to 46 on channel *N*+1, black 1 to 11, whatever the scene.
 - **Knobs**: with SYSTEM > KNOBS set to CC RELATIVE or CC ABSOLUTE, HOME's seven knobs send CC 74 to 80 on
   *N*. RELATIVE (64 ± n) is the one to use. ABSOLUTE stops sending at 0 and 127, so a knob turned against

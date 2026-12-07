@@ -61,6 +61,13 @@ export class Game {
     if (this.flashes.length > 16) this.flashes.shift();
   }
 
+  /** A message for the player, shown on screen for a few seconds (the same one isn't repeated meanwhile). */
+  warn(text) {
+    const now = performance.now();
+    if (this.warning?.text === text && now - this.warning.at < 6000) return;
+    this.warning = { text, at: now };
+  }
+
   /** Does a press of (row, index) play note n at this difficulty? 0: no, 1: yes, 2: yes but capped at good. */
   matches(n, row, index) {
     if (n.row !== row) return 0;

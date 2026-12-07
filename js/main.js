@@ -24,7 +24,7 @@ const getEngine = () => {
   engine.ctx.resume();
   return engine;
 };
-const input = new Input();
+const input = window.bbInput = new Input();   // (window.*: for poking at from the console)
 input.channel = store.get('channel', 1);
 input.knobMode = store.get('knobmode', 'rel');
 const renderer = new Renderer($('stage'));
@@ -132,18 +132,30 @@ function overlay(html) {
   $('overlay').hidden = !html;
 }
 
-$('btn-learn').onclick = async () => {
+/** Key learn: the sixteen white keys, left to right. Resolves with the map, or null if cancelled. */
+async function learnKeys(why = '') {
   if (!input.midi) await connect();
-  overlay(`<h3>Key learn</h3><p>Play the sixteen white keys once each, left to right.</p>
+  if (store.get('holdScene', true)) input.holdScene();      // (learn on the scene the game will stay on)
+  overlay(`<h3>Key learn</h3>${why ? `<p class="dim">${why}</p>` : ''}<p>Play the sixteen white keys once each, left to right.</p>
     <div class="keys">${'<span></span>'.repeat(16)}</div><button id="learn-cancel">Cancel</button>`);
   $('learn-cancel').onclick = () => { input.cancelLearn(); overlay(''); };
   const map = await input.learnKeys((i) => {
     document.querySelectorAll('.keys span').forEach((s, k) => s.classList.toggle('done', k < i));
   });
+  showStatus();
+  return map;
+}
+$('btn-learn').onclick = async () => {
+  const map = await learnKeys();
   overlay(map ? '<h3>Got them</h3><p>All sixteen keys learned.</p><button id="ok">OK</button>' : '');
   if (map) $('ok').onclick = () => overlay('');
-  showStatus();
 };
+
+// Penumbra's white keys play in its scene's key, so the learned keys only hold while that key does.
+$('holdscene').checked = store.get('holdScene', true);
+$('holdscene').onchange = () => store.set('holdScene', $('holdscene').checked);
+input.onStale = () => game?.warn('Your FM-1 changed key (a scene change, or OCT), so keys may be off. Esc, then Key learn.');
+input.onNeedLearn = () => game?.warn('Keys not learned yet: white keys need Key learn first (Esc, then Key learn).');
 
 // The tap test: clicks at 100 BPM; tap along on any key, lane or knob. The median of how far the taps land
 // from the clicks (as heard) is the offset taken off every hit in the game.
@@ -191,8 +203,16 @@ $('btn-calib').onclick = () => {
 };
 
 // ------------------------------------------------------------------ play ---
-function play(def) {
+async function play(def) {
   const e = getEngine();
+  // With the FM-1 connected, the white keys must be learned first (no guessing which key is which), and
+  // Penumbra asked to stay on its scene so its key, and so the learned keys, hold for the whole track.
+  if (input.devices.length && !input.keymap) {
+    const map = await learnKeys('The game needs to know your white keys before the first track.');
+    overlay('');
+    if (!map) return;
+  }
+  if (input.devices.length && store.get('holdScene', true)) input.holdScene();
   const song = compile(def, { level });
   $('menu').hidden = true; document.querySelector('header').hidden = true;
   $('stage').hidden = false;

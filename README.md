@@ -24,7 +24,8 @@ Open **http://localhost:8010** in Chrome or Edge (Web MIDI needs one of those, a
 3. Turn the FM-1's own sound down or leave its output unplugged. The browser plays everything.
 4. Press **Key learn** and play the sixteen white keys once each, left to right. (Penumbra sends the white
    keys in the scene's key, so the game has to learn which note is which key. Do it again after changing the
-   scene or the octave.)
+   scene or pressing OCT- / OCT+; the game warns when the key has moved.) The game keeps Penumbra on its
+   scene while you play by setting ALIVE's TRAVELS to BY HAND (a setup checkbox turns this off).
 5. Do the **Latency tap test** once, with the speakers or headphones you'll play on.
 
 The screen shows the whole FM-1, and the notes land on its keys: what you see is what you press.

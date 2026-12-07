@@ -23,7 +23,6 @@ export class Input {
     this.listeners = new Set();
     this.channel = 1;                 // Penumbra's MIDI CHANNEL
     this.keymap = JSON.parse(localStorage.getItem(STORE) || 'null');   // { note: whiteIndex }
-    this.seenLo = 999; this.seenHi = -1;
     this.absLast = {};
     this.devices = [];
     this.lastMsg = '';
@@ -70,7 +69,8 @@ export class Input {
         this.emit({ kind: 'key', row: 'black', index: d1 - 36, t, src: 'midi' });
       } else if (ch === N) {
         if (this.learning) { this.learning(d1); return; }
-        this.emit({ kind: 'key', row: 'white', index: this.whiteIndex(d1), t, src: 'midi' });
+        const w = this.whiteIndex(d1);
+        if (w >= 0) this.emit({ kind: 'key', row: 'white', index: w, t, src: 'midi' });
       }
     } else if (ty === 0xb0 && ch === N) {
       const k = KNOB_CCS.indexOf(d1);
@@ -89,19 +89,32 @@ export class Input {
     }
   }
 
-  /** A white key's note -> its index 0..15 (left to right).
-   *  (Not learned yet: the notes seen so far are spread over the keys. Good enough for zones, not for exact.) */
+  /** A white key's note -> its index 0..15 (left to right), or -1 when it can't be known.
+   *  The learned map is exact. A note it doesn't know means Penumbra's key changed (a scene travelled, or
+   *  OCT- / OCT+): say so (onStale) rather than quietly hit the wrong zone. (An octave can't be undone note by
+   *  note: the sixteen keys span more than two octaves, so a shifted note is often another key's own.) */
   whiteIndex(note) {
-    if (this.keymap && note in this.keymap) return this.keymap[note];
-    if (this.keymap) {                 // a scene or octave change: the nearest learned note
-      let best = 0, bd = 1e9;
-      for (const [n, w] of Object.entries(this.keymap)) { const d = Math.abs(n - note); if (d < bd) { bd = d; best = w; } }
-      return best;
+    if (!this.keymap) { this.onNeedLearn?.(); return -1; }
+    if (note in this.keymap) return this.keymap[note];
+    this.onStale?.();
+    let best = 0, bd = 1e9;            // a best guess, so the press still does something
+    for (const [n, w] of Object.entries(this.keymap)) { const d = Math.abs(n - note); if (d < bd) { bd = d; best = w; } }
+    return best;
+  }
+
+  /** Ask Penumbra to stay on its scene: ALIVE's TRAVELS (CC 63) to 0, BY HAND, on MIDI CHANNEL. Penumbra's key
+   *  changes with its scene, and the learned keys only hold while the key does. Sent to the FM-1's output (the
+   *  outputs named like the inputs). Returns how many outputs it went to. */
+  holdScene() {
+    if (!this.midi) return 0;
+    const names = new Set(this.devices);
+    let n = 0;
+    for (const out of this.midi.outputs.values()) {
+      if (!names.has(out.name)) continue;
+      out.send([0xb0 | ((this.channel - 1) & 15), 63, 0]);
+      n++;
     }
-    // Not learned yet: spread the notes seen so far over the keyboard.
-    this.seenLo = Math.min(this.seenLo, note); this.seenHi = Math.max(this.seenHi, note);
-    if (this.seenHi - this.seenLo < 6) return 7;
-    return Math.round(((note - this.seenLo) / (this.seenHi - this.seenLo)) * 15);
+    return n;
   }
 
   /** KEY LEARN: press the white keys left to right. onStep(i) after each, resolves with the map. */

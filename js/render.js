@@ -657,6 +657,16 @@ export class Renderer {
     const c = game.counts;
     g.fillText(`PERFECT ${c.perfect}   GOOD ${c.good}   OK ${c.ok}   MISS ${c.miss}`, 24, 64);
     g.fillText(`${game.song.def.title} · ${game.song.level.toUpperCase()} · Esc to leave`, 24, 82);
+    const wn = game.warning, wAge = wn ? performance.now() - wn.at : 1e9;
+    if (wAge < 6000) {                           // a warning (the FM-1's key changed, keys not learned)
+      g.font = '700 15px system-ui'; g.textAlign = 'center';
+      const tw = g.measureText(wn.text).width + 36, y = H * 0.14;
+      g.globalAlpha = wAge > 5000 ? (6000 - wAge) / 1000 : 1;
+      roundRect(g, W / 2 - tw / 2, y - 20, tw, 32, 10); g.fillStyle = 'rgba(70, 10, 24, 0.92)'; g.fill();
+      g.strokeStyle = '#ff5d7a'; g.lineWidth = 2; g.stroke();
+      g.fillStyle = '#ffe3e8'; g.fillText(wn.text, W / 2, y + 1);
+      g.globalAlpha = 1;
+    }
     if (game.combo >= 10) {
       const s = 1 + pulse * 0.08;
       g.textAlign = 'center';
