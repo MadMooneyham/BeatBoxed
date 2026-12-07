@@ -19,6 +19,7 @@ export class Sequencer {
     });
     this.lead = engine.bus({ reverb: 0.3, delay: 0.2, ...song.def.lead.bus, direct: true });
     this.autoNext = 0;
+    this.changes = [];
     this.nextBar = 0;
     if (song.def.delay) engine.setDelay(song.def.delay.beats, song.bpm, song.def.delay.feedback);
   }
@@ -55,7 +56,7 @@ export class Sequencer {
 
     // Bar lines inside the horizon: decide who plays this bar.
     while (this.nextBar < song.bars.length && this.time(song.bars[this.nextBar].startBeat) < horizon) {
-      const bar = song.bars[this.nextBar++], t = this.time(bar.startBeat), f = this.getFullness();
+      const bar = song.bars[this.nextBar++], t = Math.max(ctx.currentTime, this.time(bar.startBeat)), f = this.getFullness();
       for (const l of this.layers) {
         if (l.def.core) continue;
         const want = l.on ? f >= l.def.enter - HYST : f >= l.def.enter;
@@ -67,6 +68,7 @@ export class Sequencer {
         const fade = (want ? l.def.fadeIn ?? 1 : l.def.fadeOut ?? 2) * song.spb;
         g.linearRampToValueAtTime(want ? 1 : 0, t + fade);
         l.liveUntil = want ? Infinity : t + fade;
+        this.changes.push({ name: l.def.name, on: want, t });   // for the screen, shown when heard
       }
     }
 

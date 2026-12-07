@@ -27,13 +27,20 @@ Open **http://localhost:8010** in Chrome or Edge (Web MIDI needs one of those, a
    scene or the octave.)
 5. Do the **Latency tap test** once, with the speakers or headphones you'll play on.
 
-| Lane | FM-1 | Computer keyboard |
-| --- | --- | --- |
-| 1-4 | White keys 1-4, 5-8, 9-12, 13-16 (any key in the group) | D F J K |
-| Black | Any black key | Space |
-| Knob | Any knob turned, ↻ or ↺ | ← → or the mouse wheel |
+The screen shows the whole FM-1, and the notes land on its keys: what you see is what you press.
 
-**Easy** (on the track list) keeps only the notes on the beat, about a beat apart. The rest play by themselves.
+| Difficulty | Plays |
+| --- | --- |
+| Easy | Zones (any white key in the lit group of four, any black key for a black note), only the main notes. The rest play by themselves |
+| Normal | Zones, every note |
+| Hard | The real keys. A neighbouring key still counts (up to "good") |
+| Expert | The real keys, exactly |
+
+Knob turns (the amber bands with ↻ / ↺): turn any knob.
+
+No FM-1? The computer keyboard is laid out like Penumbra's web emulator: white keys 1-8 on Q-I, 9-16 on A-K,
+black keys 1-11 on 1-0 and -, and ← → or the mouse wheel for the knobs. The drawn keys show their letters once
+you play from the keyboard.
 
 ## Files
 
@@ -44,10 +51,11 @@ Open **http://localhost:8010** in Chrome or Edge (Web MIDI needs one of those, a
 - `js/audio.js`: the synth engine (instruments, reverb, delay, the fullness tone)
 - `js/song.js`, `js/theory.js`: turn a song file into a timeline and a chart
 - `js/input.js`: Web MIDI from Penumbra, plus the keyboard fallback
-- `js/render.js`: the highway and the meter
+- `js/render.js`: the picture (the eclipse, the highway, the drawn FM-1, the sparkle)
 - `songs/`: the tracks. `songs/index.js` lists them
 - `tools/check-songs.mjs`: `node tools/check-songs.mjs` compiles every track and prints any warnings
 
-Debugging: `?autoplay` plays the chart by itself, and `?autoplay=0.5` hits about half the notes.
+Debugging: `?autoplay` plays the chart by itself, `?autoplay=0.5` hits about half the notes, and `?from=36`
+starts a track at bar 36.
 
 See [DESIGN.md](DESIGN.md) for the decisions and the song file format.

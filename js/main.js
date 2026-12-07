@@ -2,7 +2,7 @@
 
 import { Engine } from './audio.js';
 import { Input } from './input.js';
-import { compile } from './song.js';
+import { compile, LEVELS } from './song.js';
 import { Game } from './game.js';
 import { Renderer } from './render.js';
 import songs from '../songs/index.js';
@@ -35,7 +35,7 @@ function drawTracks() {
   for (const s of songs) {
     const b = document.createElement('button');
     b.className = 'track';
-    const best = store.get(`best.${s.id}`, null);
+    const best = store.get(`best.${s.id}.${level}`, null);
     b.innerHTML = `<span class="genre">${s.genre} · ${s.bpm} BPM</span><b>${s.title}</b>
       <div class="vibe">${s.vibe}</div>${best ? `<div class="best">best ${best.score.toLocaleString()} · fullest ${Math.round(best.peak * 100)}%</div>` : ''}`;
     b.onclick = () => play(s);
@@ -50,8 +50,18 @@ $('knobmode').value = input.knobMode;
 $('knobmode').onchange = () => { input.knobMode = $('knobmode').value; store.set('knobmode', input.knobMode); };
 $('speed').value = store.get('speed', 1.4);
 $('speed').oninput = () => store.set('speed', +$('speed').value);
-$('easy').checked = store.get('easy', false);
-$('easy').onchange = () => store.set('easy', $('easy').checked);
+let level = store.get('level', 'normal');
+function drawLevels() {
+  $('levels').innerHTML = '';
+  for (const [id, L] of Object.entries(LEVELS)) {
+    const b = document.createElement('button');
+    b.className = id === level ? 'on' : '';
+    b.innerHTML = `<b>${L.name}</b><span>${L.about}</span>`;
+    b.onclick = () => { level = id; store.set('level', id); drawLevels(); drawTracks(); };
+    $('levels').append(b);
+  }
+}
+drawLevels();
 
 function showStatus() {
   $('learn-status').textContent = input.keymap ? 'Keys learned.' : 'Keys not learned yet: press Key learn after connecting the FM-1.';
@@ -140,7 +150,7 @@ $('btn-calib').onclick = () => {
 // ------------------------------------------------------------------ play ---
 function play(def) {
   const e = getEngine();
-  const song = compile(def, { easy: $('easy').checked });
+  const song = compile(def, { level });
   $('menu').hidden = true; document.querySelector('header').hidden = true;
   $('stage').hidden = false;
   renderer.resize();
@@ -148,7 +158,7 @@ function play(def) {
   input.wheelOn = true;
   game = new Game(e, song, { offsetMs: store.get('offset', 0), onEnd: (r) => results(def, r) });
   window.bbGame = game;   // (for poking at from the console)
-  game.start();
+  game.start(+new URLSearchParams(location.search).get('from') || 0);   // ?from=<bar>: start partway in
   const frame = () => {
     if (!game) return;
     const now = performance.now();
@@ -161,6 +171,7 @@ function play(def) {
 }
 
 // Debug: ?autoplay plays the chart by itself (?autoplay=0.6 hits only 60% of the notes, to hear fullness fall).
+// ?from=<bar> starts a track partway in.
 const AUTOPLAY = new URLSearchParams(location.search).get('autoplay');
 function autoplay(g, now) {
   const b = g.beatAt(now, true), rate = parseFloat(AUTOPLAY) || 1;
@@ -168,7 +179,10 @@ function autoplay(g, now) {
     if (n.beat > b) break;
     if (n.judged || n.auto) continue;
     const at = now - (b - n.beat) * g.song.spb * 1000;   // stamped at the note's own time, as MIDI events are
-    if (n.kind === 'tap') { n.auto = true; if (Math.random() < rate) g.press(n.lane, at); }
+    if (n.kind === 'tap') {
+      n.auto = true;
+      if (Math.random() < rate) g.press(n.row, g.song.match === 'zones' && n.row === 'white' ? n.zone * 4 + ((n.key + 1) % 4) : n.key, at);
+    }
     else {
       n.lastAuto ??= n.beat - 0.25;
       while (n.lastAuto + 0.25 <= Math.min(b, n.end - 0.01)) {
@@ -190,8 +204,8 @@ function quit() {
 }
 
 function results(def, r) {
-  const best = store.get(`best.${def.id}`, null);
-  if (!best || r.score > best.score) store.set(`best.${def.id}`, { score: r.score, peak: Math.max(r.peak, best?.peak ?? 0) });
+  const best = store.get(`best.${def.id}.${level}`, null);
+  if (!best || r.score > best.score) store.set(`best.${def.id}.${level}`, { score: r.score, peak: Math.max(r.peak, best?.peak ?? 0) });
   const word = r.accuracy >= 0.9 ? 'Radiant' : r.accuracy >= 0.75 ? 'Glowing' : r.accuracy >= 0.55 ? 'Bright' : 'Warm';
   overlay(`<h3>${def.title}</h3><div class="big">${word}</div>
     <p>${r.score.toLocaleString()} points · fullest ${Math.round(r.peak * 100)}% · best combo ${r.maxCombo}</p>
@@ -203,8 +217,9 @@ function results(def, r) {
 
 input.on((ev) => {
   if (!game) return;
-  if (ev.kind === 'lane') game.press(ev.lane, ev.t);
-  else if (ev.kind === 'turn') game.turn(ev.dir, ev.t);
+  game.lastSrc = ev.src;
+  if (ev.kind === 'key') game.press(ev.row, ev.index, ev.t);
+  else if (ev.kind === 'turn') game.turn(ev.dir, ev.t, ev.knob ?? 0);
 });
 input.onOtherKey = (e) => { if (e.code === 'Escape') quit(); };
 window.addEventListener('resize', () => game && renderer.resize());

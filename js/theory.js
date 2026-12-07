@@ -63,5 +63,24 @@ export function degree(tok, chord) {
   return s + oct;
 }
 
+const MODES = {
+  major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10], dorian: [0, 2, 3, 5, 7, 9, 10],
+  mixolydian: [0, 2, 4, 5, 7, 9, 10], lydian: [0, 2, 4, 6, 7, 9, 11], phrygian: [0, 1, 3, 5, 7, 8, 10],
+};
+
+/** "A minor" -> a function from a MIDI note to its scale step (C4 major: C4 = 35, D4 = 36 ...).
+ *  A note outside the scale counts as the scale tone below it. */
+export function scaleSteps(key) {
+  const [tonic, mode = 'major'] = key.split(/\s+/);
+  const root = noteNum(`${tonic}4`) % 12, iv = MODES[mode];
+  if (!iv) throw new Error(`Unknown mode in key "${key}"`);
+  return (m) => {
+    const rel = m - root, oct = Math.floor(rel / 12), pc = ((rel % 12) + 12) % 12;
+    let i = iv.length - 1;
+    while (iv[i] > pc) i--;
+    return oct * 7 + i;
+  };
+}
+
 /** Split a pattern/melody string into tokens; "|" bar marks are allowed for readability and ignored. */
 export const tokens = (s) => s.trim().split(/\s+/).filter((t) => t && t !== '|');

@@ -6,11 +6,16 @@
 //   black keys  notes 36..46 on channel N+1, black 1..11 left to right, whatever the scene.
 //   knobs       with SYSTEM > KNOBS on CC RELATIVE (or ABSOLUTE), HOME's seven knobs send CC 74..80 on N.
 //
-// Out of this come two kinds of event for the game: { kind: 'lane', lane, t } and { kind: 'turn', dir, t },
-// with t in performance.now() milliseconds.
+// Out of this come two kinds of event for the game: { kind: 'key', row: 'white' | 'black', index, t } and
+// { kind: 'turn', dir, knob, t }, with t in performance.now() milliseconds.
+//
+// The computer keyboard is laid out as in Penumbra's web emulator: white keys 1-8 on Q-I, 9-16 on A-K,
+// black keys 1-11 on 1-0 and -, and the arrows (or the mouse wheel) turn a knob.
 
 const KNOB_CCS = [74, 75, 76, 77, 78, 79, 80];
-const KEYS = { KeyD: 0, KeyF: 1, KeyJ: 2, KeyK: 3, Space: 4 };
+const KEYS = {};
+'KeyQ KeyW KeyE KeyR KeyT KeyY KeyU KeyI KeyA KeyS KeyD KeyF KeyG KeyH KeyJ KeyK'.split(' ').forEach((c, i) => { KEYS[c] = ['white', i]; });
+'Digit1 Digit2 Digit3 Digit4 Digit5 Digit6 Digit7 Digit8 Digit9 Digit0 Minus'.split(' ').forEach((c, i) => { KEYS[c] = ['black', i]; });
 const STORE = 'beatboxed.keymap';
 
 export class Input {
@@ -26,7 +31,7 @@ export class Input {
     window.addEventListener('keydown', (e) => this.onKey(e));
     window.addEventListener('wheel', (e) => {
       if (!this.wheelOn) return;
-      this.emit({ kind: 'turn', dir: e.deltaY < 0 ? 1 : -1, t: performance.now(), src: 'wheel' });
+      this.emit({ kind: 'turn', dir: e.deltaY < 0 ? 1 : -1, knob: 0, t: performance.now(), src: 'wheel' });
     }, { passive: true });
   }
 
@@ -62,11 +67,10 @@ export class Input {
     if (ty === 0x90 && d2 > 0) {
       if (ch === B && d1 >= 36 && d1 <= 46) {
         if (this.learning) return;
-        this.emit({ kind: 'lane', lane: 4, t, src: 'midi', key: `black ${d1 - 35}` });
+        this.emit({ kind: 'key', row: 'black', index: d1 - 36, t, src: 'midi' });
       } else if (ch === N) {
         if (this.learning) { this.learning(d1); return; }
-        const w = this.whiteIndex(d1);
-        this.emit({ kind: 'lane', lane: Math.min(3, w >> 2), t, src: 'midi', key: `white ${w + 1}` });
+        this.emit({ kind: 'key', row: 'white', index: this.whiteIndex(d1), t, src: 'midi' });
       }
     } else if (ty === 0xb0 && ch === N) {
       const k = KNOB_CCS.indexOf(d1);
@@ -85,7 +89,8 @@ export class Input {
     }
   }
 
-  /** A white key's note -> its index 0..15 (left to right). */
+  /** A white key's note -> its index 0..15 (left to right).
+   *  (Not learned yet: the notes seen so far are spread over the keys. Good enough for zones, not for exact.) */
   whiteIndex(note) {
     if (this.keymap && note in this.keymap) return this.keymap[note];
     if (this.keymap) {                 // a scene or octave change: the nearest learned note
@@ -123,12 +128,12 @@ export class Input {
     if (e.repeat && e.code !== 'ArrowLeft' && e.code !== 'ArrowRight') return;
     if (e.target?.tagName === 'INPUT' || e.target?.tagName === 'SELECT') return;
     const t = e.timeStamp || performance.now();
-    if (e.code in KEYS) {
+    if (e.code in KEYS && !e.ctrlKey && !e.metaKey && !e.altKey) {
       e.preventDefault();
-      this.emit({ kind: 'lane', lane: KEYS[e.code], t, src: 'key', key: e.code });
+      this.emit({ kind: 'key', row: KEYS[e.code][0], index: KEYS[e.code][1], t, src: 'key' });
     } else if (e.code === 'ArrowRight' || e.code === 'ArrowLeft') {
       e.preventDefault();
-      this.emit({ kind: 'turn', dir: e.code === 'ArrowRight' ? 1 : -1, t, src: 'key' });
+      this.emit({ kind: 'turn', dir: e.code === 'ArrowRight' ? 1 : -1, knob: 0, t, src: 'key' });
     } else {
       this.onOtherKey?.(e);
     }

@@ -15,6 +15,50 @@ game: the tracks, the visuals and the names are all its own.
   lit, for example), but only as extras.
 - **Synthesized, original music.** No samples. Each track is built in layers so fullness has something to
   add and take away.
+- **The screen is the FM-1.** Nobody should have to translate a picture into a controller layout mid-game, so
+  the whole FM-1 is drawn and the notes land on its own keys.
+- **Colorful and flashy.** "Maximum dopamine with this little toy" (David).
+
+## The picture
+
+- **The whole FM-1** at the bottom of the screen. Its keybed is drawn as on the instrument, after Penumbra's
+  `web/emu`: 16 white pill keys along the front and 11 black ones in a row behind. Black key *k* sits between
+  white keys `BLACK_AFTER[k]` and the next one.
+- **Distorted so the lanes stay clear.** On the real FM-1 the top panel (the screen, the knobs, the buttons)
+  sits behind the keys, right where the highway has to come in. So the panel is split into two wings leaning
+  along the highway's edges. The left wing holds the screen, MASTER, SELECT, PRESETS, ALGORITHM and OCT-/OCT+;
+  the right wing holds K1-K4 and the 2 x 6 buttons. Everything stays on its own side, as on the instrument.
+- **The highway** comes out of an eclipse on the horizon (Lunar Eclipse Forge) and lands on the keybed in
+  perspective. White notes land on the front row, black notes on the back row, and knob turns come down as
+  amber bands across the whole width, since any knob counts.
+- **The drawn FM-1 plays along.** Keys light up before their notes arrive and flash when pressed. The drawn
+  screen shows the combo, fullness as a ring and the layers playing. The knobs glow and spin with your turns,
+  and the buttons run a light chase on the eighth notes that grows with fullness (all twelve in rainbow at
+  0.86 and up).
+- **Fullness shows everywhere**: the corona grows and its rays lengthen, the stars stream faster, the sky
+  brightens and the body's rim light gets stronger. A layer coming in flies in as a banner ("+ DRUMS").
+- **Hits sparkle**: particle bursts in the note's colour (gold flecks for perfect), a shock ring, and a
+  popping judgement. Combo milestones (10, 25, 50, 75, 100 ...) flash the screen, shake it and throw up a big
+  "50 COMBO!".
+- **Colours mean places**: the four groups of white keys are cyan, lime, gold and pink everywhere (zones,
+  notes, key lights), black notes are violet, knob turns amber. Each track picks its sky and corona hues
+  (`theme` in its song file).
+
+## Difficulty and lanes
+
+| Level | Chart | A press counts when it is |
+| --- | --- | --- |
+| Easy | The notes on the beat, about a beat apart; the rest play by themselves | any white key in the note's zone (any black key for a black note) |
+| Normal | Every note | the same as Easy |
+| Hard | Every note | the exact key, or its neighbour in the same row (capped at "good") |
+| Expert | Every note | the exact key |
+
+- **Exact keys** come from the melody: one white key per scale step (as Penumbra's own white keys go), with the
+  melody's range centred on the 16 keys, so a climbing phrase moves right. A black note (`*` in a chart) takes
+  the black key nearest where its pitch would sit. The song's `key` (for example "A minor") sets the scale.
+- **Zones** are the white keys in fours (1-4, 5-8, 9-12, 13-16). Melodies sit mostly mid-keyboard, which would
+  leave the outer zones idle, so on the zone levels each pitch gets its zone by how often it's played,
+  keeping low-to-high order. That means a zone note doesn't always fall in the zone that holds its exact key.
 
 ## Fullness
 
@@ -46,7 +90,7 @@ One number from 0 to 1 that moves slowly.
   the key went down, not when a frame got round to them.
 - **Latency tap test**: clicks at 100 BPM, four to count in and sixteen to tap along to. The median distance
   between the taps and the heard clicks is stored (localStorage) and taken off every hit.
-- **Turn notes** (the knob lane) are ribbons with ↻ or ↺ along them. The span is cut into half-beat slices,
+- **Turn notes** are amber bands across the highway with ↻ or ↺ along them. The span is cut into half-beat slices,
   and a slice counts when any knob ticks in it: 70% of the slices is perfect, 45% good, 20% ok. Turning the
   wrong way still counts at 70%. While you turn, a filtered noise riser follows your hand.
 - **Easy** keeps the notes on the beat that are at least a beat apart, plus every turn. The notes it leaves
@@ -65,8 +109,8 @@ What Penumbra sends (from its `firmware/src/app/ui.c` and `engine.c`, and MANUAL
 - **Knobs**: with SYSTEM > KNOBS set to CC RELATIVE or CC ABSOLUTE, HOME's seven knobs send CC 74 to 80 on
   *N*. RELATIVE (64 ± n) is the one to use. ABSOLUTE stops sending at 0 and 127, so a knob turned against
   its end goes quiet.
-- **Lanes**: the 27 keys run C to D, two octaves and a note (16 white, 11 black). Lanes 1 to 4 are the white
-  keys in groups of four (any key in the group hits). Lane 5 is any black key. Lane 6 is any knob.
+- **The keys**: 16 white keys in a row along the front, 11 black keys in a row behind them (two rows of pills,
+  not a piano layout). See "Difficulty and lanes" for what each level asks of them.
 - **Charts never ask for a turn within a beat of a key note.** While a white key is held, Penumbra uses the
   knobs to bend VOX, and while a black key is held it treats that as a hold. Either way the knobs stop sending
   their CCs. `song.js` warns when a chart breaks this rule.
@@ -80,6 +124,8 @@ A track is one file in `songs/`, listed in `songs/index.js`. Copy an existing tr
 ```js
 export default {
   id, title, genre, vibe, bpm,
+  key: 'A minor',                                 // the scale the chart's notes are laid on the keys by
+  theme: { hues: [300, 190], corona: 320 },       // sky and eclipse colours (HSL hues)
   delay: { beats: 0.75, feedback: 0.4 },         // the shared delay's time, in beats
   lead: { inst: 'lead', opts: {...}, bus: {...} }, // the voice the player's hits play
   layers: [ ... ],
@@ -108,7 +154,7 @@ holds a layer out of that section whatever the fullness.
 
 | Token | Means |
 | --- | --- |
-| `E5`, `C#4`, `Bb3` | A note to hit (a white-key lane) |
+| `E5`, `C#4`, `Bb3` | A note to hit on the white keys |
 | `*A5` | A note to hit on the black keys (accents) |
 | `-` | The note before goes on sounding (it doesn't need holding) |
 | `.` | Rest |
@@ -116,9 +162,9 @@ holds a layer out of that section whatever the fullness.
 | `~` | The turn goes on |
 | `\|` | A bar mark, for reading only |
 
-**White-key lanes come from pitch**, low to high, so a phrase that climbs moves right along the keyboard. Each
-pitch keeps one lane, and the cut points fall where the notes split into four equal parts, so all four lanes
-get used.
+**Which key a note lands on** comes from its pitch and the song's `key` (see "Difficulty and lanes").
+`node tools/check-songs.mjs` prints how a chart spreads over the zones and keys, and warns when a melody spans
+more than the 16 white keys.
 
 **Instruments** (`js/audio.js`): kick, snare, clap, hat, shaker, tick, pad, bass, sub, pluck, bell (2-op FM),
 lead, flute, chip (pulse/triangle), riser. Planned genres: synthwave and ambient (done), then techno, lo-fi,

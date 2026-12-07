@@ -1,10 +1,22 @@
 // Compiles a song file (songs/*.js, see DESIGN.md "Song files") into a timeline:
 // bars with their chords, every layer's events in beats, and the chart the player plays.
 
-import { noteNum, parseChord, degree, tokens } from './theory.js';
+import { noteNum, parseChord, degree, tokens, scaleSteps } from './theory.js';
 
-export const LANES = 6;          // 0-3: white-key zones, 4: black keys, 5: knob turns
-export const BLACK_LANE = 4, KNOB_LANE = 5;
+// The FM-1's keybed: 16 white keys along the front, 11 black keys in a row behind. Black key k sits between
+// white keys BLACK_AFTER[k] and BLACK_AFTER[k] + 1 (Penumbra's web/emu draws it so).
+export const BLACK_AFTER = [0, 1, 2, 4, 5, 7, 8, 9, 11, 12, 14];
+
+// Difficulty: which notes are in the chart, and what a press has to match.
+//   zones: any white key in the note's group of four; any black key for a black note
+//   near:  the exact key, or its neighbour in the same row (capped at "good")
+//   exact: the exact key only
+export const LEVELS = {
+  easy: { name: 'Easy', match: 'zones', thin: true, about: 'Zones, the main notes; the rest play themselves' },
+  normal: { name: 'Normal', match: 'zones', thin: false, about: 'Zones, every note' },
+  hard: { name: 'Hard', match: 'near', thin: false, about: 'The real keys; a neighbour still counts' },
+  expert: { name: 'Expert', match: 'exact', thin: false, about: 'The real keys, exactly' },
+};
 
 const VEL = { x: 0.8, X: 1, g: 0.35, o: 0.75 };
 
@@ -32,7 +44,8 @@ function voice(chord, center) {
   }).sort((a, b) => a - b);
 }
 
-export function compile(def, { easy = false } = {}) {
+export function compile(def, { level = 'normal' } = {}) {
+  const easy = !!LEVELS[level]?.thin;
   const warn = (m) => console.warn(`[${def.id}] ${m}`);
   const bars = [];
   const layers = def.layers.map((l) => ({ ...l, events: [] }));
@@ -102,7 +115,7 @@ export function compile(def, { easy = false } = {}) {
       for (let s = 0; s < Math.min(toks.length, total); s++) {
         const tok = toks[s], at = secStart + s * stepB;
         if (tok === '~>' || tok === '~<') {
-          turn = { beat: at, end: at + stepB, lane: KNOB_LANE, kind: 'turn', dir: tok === '~>' ? 1 : -1 };
+          turn = { beat: at, end: at + stepB, kind: 'turn', dir: tok === '~>' ? 1 : -1 };
           chart.push(turn);
           continue;
         }
@@ -120,19 +133,42 @@ export function compile(def, { easy = false } = {}) {
     beat += secBeats;
   }
 
-  // White-key lanes by pitch: low to high across the four zones, so a phrase that climbs moves right along the
-  // keyboard. Each pitch keeps one lane; the cut points fall where the notes (not the pitches) split in four.
-  const taps = chart.filter((n) => n.kind === 'tap' && !n.accent);
-  const count = new Map();
-  for (const n of taps) count.set(n.pitch, (count.get(n.pitch) ?? 0) + 1);
-  const laneOf = new Map();
+  // Keys: each melody note lands on a real FM-1 key. White notes go by scale step (one white key a step, like
+  // Penumbra's own white keys), the melody's range centred on the sixteen keys, so a phrase that climbs moves
+  // right. A black note ('*') takes the black key nearest where its pitch would sit. Zones (the easier
+  // levels) are the white keys in fours (assigned below).
+  const step = scaleSteps(def.key ?? 'C major');
+  const taps = chart.filter((n) => n.kind === 'tap');
+  const steps0 = taps.filter((n) => !n.accent).map((n) => step(n.pitch));
+  const lo = Math.min(...steps0), hi = Math.max(...steps0);
+  if (hi - lo > 15) warn(`melody spans ${hi - lo + 1} scale steps; the FM-1 has 16 white keys (the ends are squeezed)`);
+  const pad = Math.max(0, Math.floor((15 - (hi - lo)) / 2));
+  const whiteAt = (p) => step(p) - lo + pad;
+  for (const n of taps) {
+    if (n.accent) {
+      const w = whiteAt(n.pitch);
+      let best = 0;
+      BLACK_AFTER.forEach((a, k) => { if (Math.abs(a + 0.5 - w) < Math.abs(BLACK_AFTER[best] + 0.5 - w)) best = k; });
+      Object.assign(n, { row: 'black', key: best, zone: -1 });
+    } else {
+      const key = Math.max(0, Math.min(15, whiteAt(n.pitch)));
+      Object.assign(n, { row: 'white', key, zone: key >> 2 });
+    }
+  }
+  for (const n of chart) if (n.kind === 'turn') Object.assign(n, { row: 'knob', key: -1, zone: -1 });
+
+  // Zones (Easy, Normal) balance the four groups: melodies sit mostly mid-keyboard, which would leave the outer
+  // zones idle. Each pitch keeps one zone, low to high, cut where the notes split in four.
+  const whites = taps.filter((n) => !n.accent), count = new Map();
+  for (const n of whites) count.set(n.pitch, (count.get(n.pitch) ?? 0) + 1);
+  const zoneOf = new Map();
   let before = 0;
   for (const p of [...count.keys()].sort((a, b) => a - b)) {
-    laneOf.set(p, Math.min(3, Math.floor(((before + count.get(p) / 2) * 4) / taps.length)));
+    zoneOf.set(p, Math.min(3, Math.floor(((before + count.get(p) / 2) * 4) / whites.length)));
     before += count.get(p);
   }
-  for (const n of chart) if (n.kind === 'tap') n.lane = n.accent ? BLACK_LANE : laneOf.get(n.pitch);
-  chart.sort((a, b) => a.beat - b.beat || a.lane - b.lane);
+  for (const n of whites) n.zone = zoneOf.get(n.pitch);
+  chart.sort((a, b) => a.beat - b.beat || a.key - b.key);
 
   // Turn notes need free hands: Penumbra's knobs bend VOX while a white key is held, so leave room.
   for (const t of chart.filter((n) => n.kind === 'turn')) {
@@ -151,7 +187,7 @@ export function compile(def, { easy = false } = {}) {
   }
 
   return {
-    def, bpm: def.bpm, spb: 60 / def.bpm, bars, layers, totalBeats: beat,
+    def, level, match: LEVELS[level]?.match ?? 'zones', bpm: def.bpm, spb: 60 / def.bpm, bars, layers, totalBeats: beat,
     chart: final.map((n, i) => ({ ...n, id: i, judged: null })),
     auto,
   };

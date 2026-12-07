@@ -1,7 +1,8 @@
 // One play of one song: the clock, judging hits and turns, the fullness meter, the score.
 
 import { Sequencer } from './sequencer.js';
-import { KNOB_LANE } from './song.js';
+
+const MILESTONES = [10, 25, 50, 75, 100, 150, 200];
 
 // Hit windows, seconds either side of the note (generous on purpose: see DESIGN.md).
 export const WINDOWS = { perfect: 0.05, good: 0.1, ok: 0.15 };
@@ -21,14 +22,18 @@ export class Game {
     this.score = 0; this.combo = 0; this.maxCombo = 0;
     this.counts = { perfect: 0, good: 0, ok: 0, miss: 0 };
     this.flashes = [];                 // recent judgements, for the screen
-    this.laneHits = new Array(6).fill(-1);
+    this.keyHits = { white: new Array(16).fill(-1e9), black: new Array(11).fill(-1e9) };   // when each key went down
+    this.knobs = [0, 1, 2, 3].map(() => ({ angle: 0, at: -1e9 }));
+    this.milestone = null;
     this.seq = new Sequencer(engine, song, () => this.fullness);
     this.turnWin = 0.5 * song.spb;     // a knob tick counts toward the turn slice it falls in, +/- this
   }
 
-  start() {
-    const ctx = this.e.ctx;
-    this.t0 = ctx.currentTime + LEAD_IN;
+  /** fromBar (debugging, track writing): start partway in; the notes before it are left out. */
+  start(fromBar = 0) {
+    const ctx = this.e.ctx, from = fromBar * 4;
+    for (const n of this.song.chart) if (n.beat < from) n.judged = 'skip';
+    this.t0 = ctx.currentTime + LEAD_IN - from * this.song.spb;
     this.seq.start(this.t0);
     this.lastFrame = performance.now();
     this.ended = false;
@@ -45,35 +50,54 @@ export class Game {
     note.judged = j;
     this.counts[j]++;
     this.target = Math.min(1, Math.max(0, this.target + GAIN[j]));
+    const now = performance.now();
     if (j === 'miss') { this.combo = 0; }
-    else { this.combo++; this.maxCombo = Math.max(this.maxCombo, this.combo); }
+    else {
+      this.combo++; this.maxCombo = Math.max(this.maxCombo, this.combo);
+      if (MILESTONES.includes(this.combo) || (this.combo > 200 && this.combo % 100 === 0)) this.milestone = { n: this.combo, at: now };
+    }
     this.score += POINTS[j] * (1 + Math.min(this.combo, 50) / 50);
-    this.flashes.push({ j, lane: note.lane, at: performance.now(), dt: dtSec });
-    if (this.flashes.length > 12) this.flashes.shift();
+    this.flashes.push({ j, row: note.row, key: note.key, zone: note.zone, at: now, dt: dtSec });
+    if (this.flashes.length > 16) this.flashes.shift();
   }
 
-  /** A key or lane press from Input. */
-  press(lane, perfMs) {
+  /** Does a press of (row, index) play note n at this difficulty? 0: no, 1: yes, 2: yes but capped at good. */
+  matches(n, row, index) {
+    if (n.row !== row) return 0;
+    const m = this.song.match;
+    if (m === 'zones') return row === 'black' || n.zone === index >> 2 ? 1 : 0;
+    if (n.key === index) return 1;
+    return m === 'near' && Math.abs(n.key - index) === 1 ? 2 : 0;
+  }
+
+  /** A key press from Input. */
+  press(row, index, perfMs) {
     if (this.ended) return;
-    this.laneHits[lane] = performance.now();
+    this.keyHits[row][index] = performance.now();
     const b = this.beatAt(perfMs, true), spb = this.song.spb;
-    let best = null, bestDt = 1e9;
+    let best = null, bestDt = 0, bestM = 0, bestScore = 1e9;
     for (const n of this.song.chart) {
-      if (n.judged || n.kind !== 'tap' || n.lane !== lane) continue;
+      if (n.judged || n.kind !== 'tap') continue;
       const dt = (b - n.beat) * spb;
       if (dt < -WINDOWS.ok) break;     // the chart is in time order: everything after is later still
-      if (Math.abs(dt) < Math.abs(bestDt)) { best = n; bestDt = dt; }
+      const m = this.matches(n, row, index);
+      if (!m || Math.abs(dt) > WINDOWS.ok) continue;
+      const score = Math.abs(dt) + (m === 2 ? 0.04 : 0);   // the closest in time, the exact key preferred
+      if (score < bestScore) { best = n; bestDt = dt; bestM = m; bestScore = score; }
     }
-    if (!best || Math.abs(bestDt) > WINDOWS.ok) return;   // a stray press: no penalty, no sound
+    if (!best) return;                 // a stray press: no penalty, no sound
     const a = Math.abs(bestDt);
-    this.judge(best, a <= WINDOWS.perfect ? 'perfect' : a <= WINDOWS.good ? 'good' : 'ok', bestDt);
+    let j = a <= WINDOWS.perfect ? 'perfect' : a <= WINDOWS.good ? 'good' : 'ok';
+    if (bestM === 2 && j === 'perfect') j = 'good';
+    this.judge(best, j, bestDt);
     this.seq.playLead(best, this.e.ctx.currentTime);
   }
 
   /** A knob tick from Input. */
-  turn(dir, perfMs) {
+  turn(dir, perfMs, knob = 0) {
     if (this.ended) return;
-    this.laneHits[KNOB_LANE] = performance.now();
+    this.knobs[knob % 4].angle += dir * 0.35;
+    this.knobs[knob % 4].at = performance.now();
     const b = this.beatAt(perfMs, true);
     for (const n of this.song.chart) {
       if (n.kind !== 'turn' || n.judged) continue;
