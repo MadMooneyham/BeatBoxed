@@ -292,6 +292,62 @@ export const INST = {
     v.frequency.setValueAtTime(mtof(n), t); v.start(t); v.stop(end);
     v.connect(g).connect(dest);
   },
+  // Drum & bass's reese: two saws detuned against each other, through a low-pass that breathes.
+  reese(e, dest, t, n, dur, vel, o) {
+    const { ctx } = e, g = ctx.createGain(), f = lp(ctx, o.cutoff ?? 600, o.q ?? 2);
+    const end = env(g, t, { a: 0.01, d: 0.2, s: 0.85, r: 0.12, peak: vel * 0.3 }, dur);
+    const wob = osc(ctx, 'sine', o.rate ?? 0.6, t, end), wg = ctx.createGain();
+    wg.gain.value = (o.cutoff ?? 600) * 0.6; wob.connect(wg).connect(f.frequency);
+    for (const dt of [-(o.detune ?? 14), o.detune ?? 14]) osc(ctx, 'sawtooth', mtof(n), t, end, dt).connect(f);
+    f.connect(g).connect(dest);
+    const s = ctx.createGain();
+    env(s, t, { a: 0.01, d: 0.2, s: 0.9, r: 0.12, peak: vel * 0.3 }, dur);
+    osc(ctx, 'sine', mtof(n), t, end).connect(s).connect(dest);
+  },
+  // An electric piano: a soft FM tine (ratio 1, low index) with a bell-ish attack, a little tremolo.
+  keys(e, dest, t, n, dur, vel, o) {
+    const { ctx } = e, fr = mtof(n), end = t + Math.max(dur, 0.2) + (o.r ?? 0.8);
+    const car = osc(ctx, 'sine', fr, t, end), mod = osc(ctx, 'sine', fr * (o.ratio ?? 1), t, end), mi = ctx.createGain();
+    mi.gain.setValueAtTime(fr * (o.index ?? 1.4), t);
+    mi.gain.exponentialRampToValueAtTime(fr * 0.15, t + 0.4);
+    mod.connect(mi).connect(car.frequency);
+    const tine = osc(ctx, 'sine', fr * 4, t, t + 0.3), tg = ctx.createGain();
+    tg.gain.setValueAtTime(vel * 0.05, t); tg.gain.exponentialRampToValueAtTime(0.0005, t + 0.25);
+    tine.connect(tg).connect(dest);
+    const g = ctx.createGain(), trem = osc(ctx, 'sine', o.trem ?? 4.5, t, end), tr = ctx.createGain();
+    tr.gain.value = vel * 0.03; trem.connect(tr).connect(g.gain);
+    env(g, t, { a: 0.005, d: 0.6, s: 0.55, r: o.r ?? 0.8, peak: vel * 0.2 }, Math.max(dur, 0.2));
+    car.connect(g).connect(dest);
+  },
+  // Vinyl crackle: a few clicks and a hiss, a short burst per hit (a drums voice, scattered by its pattern).
+  crackle(e, dest, t, _n, _d, vel) {
+    const { ctx } = e;
+    for (let i = 0; i < 3; i++) {
+      const at = t + Math.random() * 0.2, s = e.noise(at, 0.01), f = lp(ctx, 2500 + Math.random() * 3000, 2, 'bandpass'), g = ctx.createGain();
+      g.gain.setValueAtTime(vel * (0.2 + Math.random() * 0.4), at); g.gain.exponentialRampToValueAtTime(0.001, at + 0.006);
+      s.connect(f).connect(g).connect(dest);
+    }
+    const h = e.noise(t, 0.5), hf = lp(ctx, 6000, 0.5, 'highpass'), hg = ctx.createGain();
+    hg.gain.setValueAtTime(vel * 0.02, t); hg.gain.linearRampToValueAtTime(0.0001, t + 0.5);
+    h.connect(hf).connect(hg).connect(dest);
+  },
+  // Chip drums: stepped noise (a kick pitched down fast, or a snare), as old sound chips made them.
+  chipnoise(e, dest, t, _n, _d, vel, o) {
+    const { ctx } = e, kind = o.kind ?? 'snare';
+    if (kind === 'kick') {
+      const v = ctx.createOscillator(); v.setPeriodicWave(pulseWave(ctx, 0.5));
+      v.frequency.setValueAtTime(180, t); v.frequency.exponentialRampToValueAtTime(40, t + 0.09);
+      const g = ctx.createGain(); g.gain.setValueAtTime(vel * 0.25, t); g.gain.setValueAtTime(0.0001, t + 0.12);
+      v.start(t); v.stop(t + 0.13); v.connect(g).connect(dest);
+      return;
+    }
+    const s = e.noise(t, 0.3), f = lp(ctx, kind === 'hat' ? 9000 : 3000, 0.7, kind === 'hat' ? 'highpass' : 'lowpass'), g = ctx.createGain();
+    const len = kind === 'hat' ? 0.04 : 0.16;
+    g.gain.setValueAtTime(vel * (kind === 'hat' ? 0.18 : 0.3), t);
+    for (let i = 1; i <= 4; i++) g.gain.setValueAtTime(vel * (kind === 'hat' ? 0.18 : 0.3) * (1 - i / 5), t + (len * i) / 5);
+    g.gain.setValueAtTime(0.0001, t + len);
+    s.connect(f).connect(g).connect(dest);
+  },
   // The turn-note riser: band-passed noise whose filter is moved by the knob (opts.ctl returns the filter).
   riser(e, dest, t, _n, dur, vel, o) {
     const { ctx } = e, ns = e.noise(t, dur + 0.6), f = lp(ctx, 400, 5, 'bandpass'), g = ctx.createGain();

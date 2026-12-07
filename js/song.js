@@ -195,18 +195,27 @@ export function compile(def, { level = 'normal' } = {}) {
   for (const n of whites) n.zone = zoneOf.get(n.pitch);
   chart.sort((a, b) => a.beat - b.beat || a.key - b.key);
 
-  // Turn notes need free hands: Penumbra's knobs bend VOX while a white key is held, so leave room.
+  // Swing (lo-fi, say): each off-beat sixteenth of the backing comes late, by `swing` of a sixteenth (0..0.6).
+  // The song's, or a layer's own. The chart stays on the grid, so the judging does too.
+  for (const layer of layers) {
+    const sw = layer.swing ?? def.swing ?? 0;
+    if (!sw) continue;
+    for (const ev of layer.events) if (Math.round(ev.beat * 4) % 2 === 1 && Math.abs(ev.beat * 4 - Math.round(ev.beat * 4)) < 0.01) ev.beat += sw * 0.25;
+  }
+
+  // Turn notes need a free hand: leave a beat around them for the hand to get to a knob and back.
   for (const t of chart.filter((n) => n.kind === 'turn')) {
     if (chart.some((n) => n.kind === 'tap' && n.beat > t.beat - 0.99 && n.beat < t.end + 0.99))
       warn(`turn at beat ${t.beat} has a key note within a beat of it`);
   }
 
   let final = chart;
-  if (easy) {   // keep notes on the beat at least ~a beat apart; the rest play by themselves
+  if (easy) {   // keep notes on the beat, a beat and at least 0.7 s apart; the rest play by themselves
     final = [];
     let last = -99;
+    const gap = Math.max(0.99, 0.7 / (60 / def.bpm) - 0.01);
     for (const n of chart) {
-      if (n.kind === 'turn' || (Number.isInteger(n.beat) && n.beat - last >= 0.99)) { final.push(n); if (n.kind === 'tap') last = n.beat; }
+      if (n.kind === 'turn' || (Number.isInteger(n.beat) && n.beat - last >= gap)) { final.push(n); if (n.kind === 'tap') last = n.beat; }
       else auto.push(n);
     }
   }

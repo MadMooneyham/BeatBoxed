@@ -109,7 +109,7 @@ One number from 0 to 1 that moves slowly.
 - **Turn notes** are amber bands across the highway with ↻ or ↺ along them. The span is cut into half-beat slices,
   and a slice counts when any knob ticks in it: 70% of the slices is perfect, 45% good, 20% ok. Turning the
   wrong way still counts at 70%. While you turn, a filtered noise riser follows your hand.
-- **Easy** keeps the notes on the beat that are at least a beat apart, plus every turn. The notes it leaves
+- **Easy** keeps the notes on the beat that are at least a beat and 0.7 s apart, plus every turn. The notes it leaves
   out play by themselves, so the melody stays whole.
 
 ## The FM-1: the BeatBoxed controller firmware
@@ -205,9 +205,16 @@ becomes.
 `node tools/check-songs.mjs` prints how a chart spreads over the zones and keys, and warns when a melody spans
 more than the 16 white keys.
 
-**Instruments** (`js/audio.js`): kick, snare, clap, hat, shaker, tick, pad, bass, sub, pluck, bell (2-op FM),
-lead, flute, chip (pulse/triangle), riser. Planned genres: synthwave and ambient (done), then techno, lo-fi,
-drum & bass, chiptune and downtempo.
+**Instruments** (`js/audio.js`): kick, snare, clap, hat, shaker, tick, pad, bass (an acid line is `bass` with a high
+`q` and `blip`), sub, pluck, bell (2-op FM), lead, flute, chip (pulse at any duty, or `wave: 'triangle'`), chipnoise
+(stepped-noise kick, snare or hat), reese (detuned saws, a breathing filter), keys (an FM electric piano), crackle
+(vinyl), riser.
+
+**Swing**: `swing: 0.22` (the song's, or a layer's own) makes each off-beat sixteenth of the backing late by that
+much of a sixteenth. The chart stays on the grid.
+
+**Scenes**: `eclipse`, `aurora`, `tunnel` (rings of light out of a core: the fast tracks), `pixel` (an 8-bit sky,
+a striped blocky sun).
 
 ## Ready for the creator (later)
 
@@ -231,14 +238,21 @@ graphics. It isn't built yet; the base game is shaped so it won't need a rewrite
 
 ## Tracks
 
-- **Neon Causeway**, synthwave, A minor, 104 BPM, 2:00. Core: saw pad and a hi-hat clock. Then octave bass,
-  four-on-the-floor drums, a sixteenth-note arp, high bells, and open hats with claps.
-- **Tidepool Lanterns**, ambient, D major, 80 BPM, 2:12, the aurora scene. Core: a slow triangle drone pad. Then a sine sub, a
-  soft kick with shaker, FM bells, a glass pad and fireflies (high bell pings).
+| Track | Genre | Key, tempo, length | Scene | Core, then the layers fullness brings in |
+| --- | --- | --- | --- | --- |
+| Neon Causeway | Synthwave | A minor, 104, 2:00 | eclipse | saw pad, hat clock; octave bass, four-on-the-floor, arp, bells, open hats and claps |
+| Tidepool Lanterns | Ambient | D major, 80, 2:12 | aurora | triangle drone; sine sub, soft kick and shaker, FM bells, glass pad, fireflies |
+| Rainy Window Study | Lo-fi (swung) | F major, 80, 2:12 | eclipse, warm | electric piano, vinyl crackle; round bass, dusty drums, guitar plucks, strings, bells |
+| Copper Tides | Downtempo | G minor, 92, 1:55 | aurora, copper | warm pad, shaker; bass, drums, electric piano, bells, strings |
+| Concrete Lumen | Techno | E minor, 128, 1:38 | tunnel | kick, dark drone; offbeat bass, hats and claps, acid line, stabs, bells |
+| Pixel Lantern Quest | Chiptune | C major, 140, 1:29 | pixel | pulse chords, noise hats; triangle bass, noise drums, fast arp, harmony, bells |
+| Velocity Bloom | Drum & bass | D minor, 172, 1:40 | tunnel | pad, shaker; reese bass, the break, arp, stabs, ride and claps. The chart moves in quarter notes (half-time), so it stays playable |
+
+**Easy** keeps the notes on the beat that are at least a beat and 0.7 s apart, so the fast tracks thin out too.
 
 ## Later
 
-- More tracks, one per planned genre.
+- More tracks.
 - The controller's screen given more to show (the track's name, its scene's colours). (The firmware itself
   installed and played well on David's FM-1, 2026-12-07.)
 - The song creator: MIDI in, custom animated backgrounds and graphics (see "Ready for the creator").

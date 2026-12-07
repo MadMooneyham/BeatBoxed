@@ -119,6 +119,98 @@ class Aurora {
   }
 }
 
+/** Rings of light rushing out of a bright core, laser streaks, the spectrum round the core: fast tracks. */
+class Tunnel {
+  constructor(r) {
+    this.r = r;
+    this.rings = Array.from({ length: 16 }, (_, i) => ({ z: (i + 1) / 16, hue: i }));
+    this.streaks = Array.from({ length: 40 }, () => ({ a: Math.random() * Math.PI * 2, z: Math.random(), w: 0.5 + Math.random() }));
+  }
+
+  draw({ th, f, pulse, dt, now, spec }) {
+    const r = this.r, { g, w: W, h: H, vx, vy } = r, [h1, h2] = th.hues, hc = th.corona;
+    sky(g, W, H, h1, h2, f * 0.6);
+    const speed = 0.25 + 0.9 * f + 0.3 * pulse;
+    r.add(() => {
+      // the rings: born small at the core, growing as they come; a flash on the beat
+      for (const ring of this.rings) {
+        ring.z -= speed * dt * 0.45;
+        if (ring.z <= 0.04) { ring.z += 1; ring.hue++; }
+        const rad = (H * 0.05) / ring.z, a = Math.min(1, (1 - ring.z) * 1.4) * (0.35 + 0.5 * f + 0.3 * pulse);
+        if (rad > W * 1.2) continue;
+        g.strokeStyle = `hsla(${[h1, h2, hc][ring.hue % 3] + ring.hue * 7}, 100%, ${60 + 20 * pulse}%, ${a})`;
+        g.lineWidth = Math.max(1, 6 / ring.z * 0.25);
+        g.beginPath();
+        g.ellipse(vx, vy, rad * 1.5, rad, 0, 0, Math.PI * 2);
+        g.stroke();
+      }
+      // laser streaks flying out
+      for (const s of this.streaks) {
+        const z0 = s.z;
+        s.z -= speed * dt * 0.7;
+        if (s.z <= 0.03) { s.z = 1; s.a = Math.random() * Math.PI * 2; }
+        const r0 = (H * 0.04) / z0, r1 = (H * 0.04) / s.z;
+        g.strokeStyle = `hsla(${hc + s.w * 60}, 100%, 75%, ${0.25 + 0.5 * f})`;
+        g.lineWidth = s.w * (1.5 - s.z);
+        g.beginPath();
+        g.moveTo(vx + Math.cos(s.a) * r0 * 1.5, vy + Math.sin(s.a) * r0);
+        g.lineTo(vx + Math.cos(s.a) * r1 * 1.5, vy + Math.sin(s.a) * r1);
+        g.stroke();
+      }
+      beams(g, W, H, f, pulse, now);
+      const R = H * 0.045;
+      r.glow(vx, vy, R * (3 + 3 * f) * (1 + 0.2 * pulse), `hsl(${hc}, 100%, 60%)`, 0.6 + 0.4 * f);
+      r.glow(vx, vy, R * 1.6, '#ffffff', 0.8);
+      spectrumRays(g, vx, vy, R, hc, f, spec, now);
+    });
+  }
+}
+
+/** An 8-bit sky: banded colours, a blocky striped sun, square stars twinkling, pixel sparks rising. */
+class Pixel {
+  constructor(r) {
+    this.r = r;
+    this.stars = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random() * 0.6, ph: Math.random() * 6 }));
+    this.sparks = [];
+  }
+
+  draw({ th, f, pulse, dt, now, spec }) {
+    const r = this.r, { g, w: W, h: H, vx, vy } = r, [h1, h2] = th.hues, hc = th.corona;
+    const P = Math.max(4, Math.round(H / 120));          // the size of one "pixel"
+    for (let i = 0; i < 8; i++) {                        // the sky in bands, as an 8-bit palette would
+      g.fillStyle = `hsl(${h1 + (h2 - h1) * (i / 7)}, 70%, ${8 + i * 3 + f * 10}%)`;
+      g.fillRect(0, (i * H) / 8, W, H / 8 + 1);
+    }
+    for (const s of this.stars) {                        // square stars, blinking in steps
+      if (Math.floor(now / 250 + s.ph * 3) % 4 === 0) continue;
+      g.fillStyle = '#fff';
+      g.fillRect(Math.floor((s.x * W) / P) * P, Math.floor((s.y * H) / P) * P, P, P);
+    }
+    // the sun: a disc built of pixels, with stripes cut through its lower half; it swells with the beat
+    const R = Math.round((H * (0.07 + 0.015 * pulse)) / P) * P, bass = spec ? spec[3] / 255 : 0.3;
+    r.add(() => r.glow(vx, vy, R * (2.5 + 2 * f + bass), `hsl(${hc}, 100%, 60%)`, 0.5 + 0.4 * f));
+    for (let y = -R; y < R; y += P) {
+      for (let x = -R; x < R; x += P) {
+        if (x * x + y * y > R * R) continue;
+        if (y > 0 && Math.floor(y / P) % 3 === 0) continue;   // the stripes
+        g.fillStyle = `hsl(${hc + 40 - (y / R) * 40}, 100%, ${60 + (y < 0 ? 15 : 0)}%)`;
+        g.fillRect(vx + x, vy + y, P, P);
+      }
+    }
+    // sparks rising, more of them as the music fills
+    if (Math.random() < 0.15 + f * 0.8) this.sparks.push({ x: Math.random() * W, y: H * 0.75, v: 40 + Math.random() * 80, hue: Math.floor(Math.random() * 4) });
+    r.add(() => {
+      for (const s of this.sparks) {
+        s.y -= s.v * dt;
+        g.fillStyle = ['#2ee6ff', '#6bff5e', '#ffd23f', '#ff4fb0'][s.hue];
+        g.fillRect(Math.floor(s.x / P) * P, Math.floor(s.y / P) * P, P, P);
+      }
+    });
+    this.sparks = this.sparks.filter((s) => s.y > 0).slice(-200);
+    beams(g, W, H, f * 0.7, pulse, now);
+  }
+}
+
 // ---------------------------------------------------------------------------- shared pieces ---
 function sky(g, W, H, h1, h2, f) {
   const gr = g.createLinearGradient(0, 0, 0, H);
@@ -163,4 +255,4 @@ function spectrumRays(g, x, y, R, hue, f, spec, now) {
   }
 }
 
-export const SCENES = { eclipse: Eclipse, aurora: Aurora };
+export const SCENES = { eclipse: Eclipse, aurora: Aurora, tunnel: Tunnel, pixel: Pixel };

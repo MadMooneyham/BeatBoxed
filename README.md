@@ -16,6 +16,9 @@ no build step and no samples: every sound is synthesized in the browser.
 
 Open **http://localhost:8010** in Chrome or Edge (Web MIDI needs one of those, and localhost). Pick a track.
 
+The test site: **https://madmooneyham.github.io/BeatBoxed/** (GitHub Pages, published by `.github/workflows/pages.yml`
+from every push to main).
+
 ## The FM-1: the BeatBoxed controller firmware
 
 The game plays with an FM-1 running BeatBoxed's own controller firmware (`firmware/`). It makes the FM-1 a plain,
