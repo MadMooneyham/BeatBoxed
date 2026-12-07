@@ -5,6 +5,7 @@ import { Input } from './input.js';
 import { compile, LEVELS } from './song.js';
 import { Game } from './game.js';
 import { Renderer } from './render.js';
+import { FM1_COLORS } from './fm1-colors.js';
 import songs from '../songs/index.js';
 
 const $ = (id) => document.getElementById(id);
@@ -50,6 +51,23 @@ $('knobmode').value = input.knobMode;
 $('knobmode').onchange = () => { input.knobMode = $('knobmode').value; store.set('knobmode', input.knobMode); };
 $('speed').value = store.get('speed', 1.4);
 $('speed').oninput = () => store.set('speed', +$('speed').value);
+// Your FM-1's finish: the drawn one matches it.
+let finish = store.get('fm1color', 'black');
+renderer.setColor(finish);
+function drawFinishes() {
+  $('finishes').innerHTML = '';
+  for (const [id, c] of Object.entries(FM1_COLORS)) {
+    const b = document.createElement('button');
+    b.className = 'finish' + (id === finish ? ' on' : '');
+    const knobs = [[6, 6], [16, 6], [6, 15], [16, 15]].map(([x, y]) => `<i class="knob" style="left:${x}px;top:${y}px;background:${c.knob}"></i>`).join('');
+    b.innerHTML = `<span class="mini" style="background:${c.body}">${knobs}<i class="scr"></i>
+      <i class="btns" style="background:${c.btn}"></i><i class="kb" style="background:${c.key}"></i></span>${c.name}`;
+    b.onclick = () => { finish = id; store.set('fm1color', id); renderer.setColor(id); drawFinishes(); };
+    $('finishes').append(b);
+  }
+}
+drawFinishes();
+
 let level = store.get('level', 'normal');
 function drawLevels() {
   $('levels').innerHTML = '';

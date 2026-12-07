@@ -21,9 +21,18 @@ game: the tracks, the visuals and the names are all its own.
 
 ## The picture
 
-- **The whole FM-1** at the bottom of the screen. Its keybed is drawn as on the instrument, after Penumbra's
-  `web/emu`: 16 white pill keys along the front and 11 black ones in a row behind. Black key *k* sits between
-  white keys `BLACK_AFTER[k]` and the next one.
+- **The whole FM-1** at the bottom of the screen, drawn after the product photos: a rounded slab with a soft
+  bevel, the keybed recessed into it, silicone keys that are tall pills with a light stripe down the middle
+  (16 along the front, 11 in a row behind, the last of those tall), the labels printed under the back row
+  (OP1 ... POLY) and the dots in its gaps, small knurled knobs with a white dot, the screen in a thick black
+  bezel, and the buttons in a recessed tray. Black key *k* sits between white keys `BLACK_AFTER[k]` and the next
+  one (as in Penumbra's `web/emu`).
+- **Your FM-1's finish.** The menu offers the seven finishes the FM-1 is sold in (Black, Black & Green,
+  White & Grey, White & Green, White & Blue, Purple, Orange: a retailer's variant list, December 2026). Their
+  colours are sampled from the variant photos into `js/fm1-colors.js`: a body colour, plus a second colour for
+  the keybed, the keys and the button tray. The drawn FM-1 takes the chosen one.
+- **The key stripes are the lights.** A key's stripe glows its group's colour as a note heads for it, and the
+  whole key flashes when pressed.
 - **Distorted so the lanes stay clear.** On the real FM-1 the top panel (the screen, the knobs, the buttons)
   sits behind the keys, right where the highway has to come in. So the panel is split into two wings leaning
   along the highway's edges. The left wing holds the screen, MASTER, SELECT, PRESETS, ALGORITHM and OCT-/OCT+;
@@ -35,10 +44,11 @@ game: the tracks, the visuals and the names are all its own.
   screen shows the combo, fullness as a ring and the layers playing. The knobs glow and spin with your turns,
   and the buttons run a light chase on the eighth notes that grows with fullness (all twelve in rainbow at
   0.86 and up).
-- **Fullness shows everywhere**: the corona grows and its rays lengthen, the stars stream faster, the sky
-  brightens and the body's rim light gets stronger. A layer coming in flies in as a banner ("+ DRUMS").
-- **Hits sparkle**: particle bursts in the note's colour (gold flecks for perfect), a shock ring, and a
-  popping judgement. Combo milestones (10, 25, 50, 75, 100 ...) flash the screen, shake it and throw up a big
+- **Fullness shows everywhere**: the corona grows, the stars stream faster, the sky and the nebula clouds
+  brighten, searchlight beams switch on one by one from 0.3 up, and the body's rim light gets stronger. The
+  eclipse's rays are the music's own spectrum (an AnalyserNode on the master), lows at the top. A layer coming in flies in as a banner ("+ DRUMS").
+- **Hits sparkle**: particle bursts in the note's colour (gold flecks for perfect), a shock ring, a beam back
+  up the lane on a perfect, and a popping judgement. Notes leave light trails. Combo milestones (10, 25, 50, 75, 100 ...) flash the screen, shake it and throw up a big
   "50 COMBO!".
 - **Colours mean places**: the four groups of white keys are cyan, lime, gold and pink everywhere (zones,
   notes, key lights), black notes are violet, knob turns amber. Each track picks its sky and corona hues

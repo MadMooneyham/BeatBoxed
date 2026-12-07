@@ -12,6 +12,11 @@ export class Engine {
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -16; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.2;
     this.out.connect(comp).connect(ctx.destination);
+    // what the music is doing, for the picture (the eclipse's rays follow the spectrum)
+    this.analyser = ctx.createAnalyser();
+    this.analyser.fftSize = 256; this.analyser.smoothingTimeConstant = 0.7;
+    comp.connect(this.analyser);
+    this.spectrum = new Uint8Array(this.analyser.frequencyBinCount);
 
     // The backing music goes through `music`: fullness itself, as sound. Low fullness is darker, drier and
     // narrower in space; high fullness opens the filter and the room. The player's notes skip it (always clear).
