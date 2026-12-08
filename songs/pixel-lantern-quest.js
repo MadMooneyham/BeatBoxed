@@ -13,7 +13,8 @@ export default {
   key: 'C major',
   theme: { scene: 'pixel', hues: [230, 280], corona: 45 },
   delay: { beats: 0.5, feedback: 0.3 },
-  lead: { inst: 'chip', opts: { duty: 0.25, sustain: 0.7 }, bus: { reverb: 0.15, delay: 0.2 }, sparkle: true },
+  lead: { with: [{ inst: 'chip', octave: -1, gain: 0.35, opts: { duty: 0.5, sustain: 0.5 } }],   // (voices doubling the tune)
+          inst: 'chip', opts: { duty: 0.25, sustain: 0.7 }, bus: { reverb: 0.15, delay: 0.2 }, sparkle: true },
 
   layers: [
     { name: 'chords', core: true, part: 'chords', inst: 'chip', center: 64, pattern: 'x...x...x...x...', legato: 0.4,

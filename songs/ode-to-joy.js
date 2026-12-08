@@ -4,8 +4,9 @@
 // supersaw. A piano breakdown with a choir, a second build, and the last drop a step up.
 // Format: see DESIGN.md "Song files".
 
-const PIANO = { inst: 'piano', opts: { gain: 0.85, r: 0.3 } };
-const SAW = { inst: 'supersaw', opts: { cutoff: 4200, detune: 22 } };
+const PIANO = { inst: 'piano', opts: { gain: 0.85, r: 0.3 }, with: [{ inst: 'strings', gain: 0.25, opts: { a: 0.1, r: 0.6, cutoff: 3000 } }] };
+const SAW = { inst: 'supersaw', opts: { cutoff: 4200, detune: 22 },
+  with: [{ inst: 'piano', gain: 0.45, opts: { gain: 0.8 } }, { inst: 'lead', octave: -1, gain: 0.3, opts: { cutoff: 2400, vibrato: 6 } }, { inst: 'bell', octave: 1, gain: 0.22, opts: { decay: 1.2, index: 1, ratio: 2 } }] };
 
 export default {
   format: 1,

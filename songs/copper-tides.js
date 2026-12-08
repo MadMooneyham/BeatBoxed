@@ -12,7 +12,8 @@ export default {
   key: 'G minor',
   theme: { scene: 'aurora', hues: [200, 25], corona: 30 },
   delay: { beats: 0.75, feedback: 0.4 },
-  lead: { inst: 'lead', opts: { cutoff: 1800, a: 0.02, vibrato: 10, voices: [['triangle', -4], ['sawtooth', 4]] },
+  lead: { with: [{ inst: 'guitar', gain: 0.4, opts: { bright: 0.55, decay: 1.4 } }, { inst: 'strings', gain: 0.25, opts: { a: 0.1, r: 0.5, cutoff: 3500 } }],   // (voices doubling the tune)
+          inst: 'lead', opts: { cutoff: 1800, a: 0.02, vibrato: 10, voices: [['triangle', -4], ['sawtooth', 4]] },
           bus: { reverb: 0.4, delay: 0.3 } },
 
   layers: [

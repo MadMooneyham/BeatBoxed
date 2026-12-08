@@ -213,7 +213,7 @@ export class Engine {
    *  the middle of the music. */
   warm(song) {
     const parts = [...song.layers.map((l) => ({ inst: l.inst, opts: l.opts ?? {}, notes: l.events.map((e) => [e.note, e.vel]) })),
-      ...song.chart.filter((n) => n.kind === 'tap').map((n) => { const L = n.voice ?? song.def.lead ?? {}; return { inst: L.inst, opts: L.opts ?? {}, notes: [[n.pitch + (L.octave ?? 0) * 12, 1], [n.pitch + (L.octave ?? 0) * 12, 0.8]] }; })];
+      ...song.chart.filter((n) => n.kind === 'tap').map((n) => { const L = n.voice ?? song.def.lead ?? {}; return [L, ...(L.with ?? [])].map((v) => ({ inst: v.inst, opts: v.opts ?? {}, notes: [1, 0.8, 0.5, 0.4].map((g) => [n.pitch + (v.octave ?? 0) * 12, g * (v === L ? 1 : v.gain ?? 0.5)]) })); }).flat()];
     for (const { inst, opts, notes } of parts) {
       if (inst === 'piano') for (const [n, v] of notes) this.pianoNote(n, v);
       else if (inst === 'guitar') for (const [n] of notes) this.string(n, opts.bright ?? 0.6, opts.mute ? 0.35 : opts.decay ?? 2.2);

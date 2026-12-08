@@ -12,7 +12,8 @@ export default {
   key: 'C major',
   theme: { scene: 'aurora', hues: [40, 200], corona: 45 },
   delay: { beats: 1, feedback: 0.35 },
-  lead: { inst: 'flute', opts: { a: 0.04, r: 0.8 }, bus: { reverb: 0.5, delay: 0.25 } },
+  lead: { with: [{ inst: 'piano', gain: 0.4, opts: { gain: 0.6 } }, { inst: 'bell', octave: 1, gain: 0.22, opts: { decay: 1.2, index: 1, ratio: 2 } }],   // (voices doubling the tune)
+          inst: 'flute', opts: { a: 0.04, r: 0.8 }, bus: { reverb: 0.5, delay: 0.25 } },
 
   layers: [
     // core: always playing

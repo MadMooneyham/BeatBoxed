@@ -14,7 +14,8 @@ export default {
   swing: 0.22,
   theme: { scene: 'eclipse', hues: [20, 300], corona: 30 },
   delay: { beats: 0.75, feedback: 0.35 },
-  lead: { inst: 'flute', opts: { a: 0.05, r: 0.7 }, bus: { reverb: 0.45, delay: 0.25 } },
+  lead: { with: [{ inst: 'keys', gain: 0.45, opts: { index: 1.2, r: 0.6 } }, { inst: 'guitar', octave: -1, gain: 0.3, opts: { bright: 0.35, decay: 1.2 } }],   // (voices doubling the tune)
+          inst: 'flute', opts: { a: 0.05, r: 0.7 }, bus: { reverb: 0.45, delay: 0.25 } },
 
   layers: [
     { name: 'keys', core: true, part: 'chords', inst: 'keys', center: 60, root: 2, pattern: 'x.........x.....',

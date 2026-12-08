@@ -14,7 +14,8 @@ export default {
   theme: { scene: 'tunnel', hues: [35, 285], corona: 30 },
   duck: 0.5,
   delay: { beats: 0.75, feedback: 0.45 },
-  lead: { inst: 'lead', opts: { cutoff: 3400, vibrato: 10, voices: [['sawtooth', -8], ['sawtooth', 8], ['square', 0]] },
+  lead: { with: [{ inst: 'supersaw', gain: 0.38, opts: { cutoff: 3800, detune: 20 } }, { inst: 'bell', octave: 1, gain: 0.22, opts: { decay: 1.2, index: 1, ratio: 2 } }],   // (voices doubling the tune)
+          inst: 'lead', opts: { cutoff: 3400, vibrato: 10, voices: [['sawtooth', -8], ['sawtooth', 8], ['square', 0]] },
           bus: { reverb: 0.35, delay: 0.3 } },
 
   layers: [

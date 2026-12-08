@@ -4,8 +4,9 @@
 // lead with crashes and claps. A breakdown, another build, and the last drop a step up.
 // Format: see DESIGN.md "Song files".
 
-const PIANO = { inst: 'piano', opts: { gain: 0.85, r: 0.3 } };
-const BIG = { inst: 'lead', opts: { cutoff: 3600, vibrato: 4, voices: [['square', -10], ['sawtooth', 10], ['square', 0]] } };
+const PIANO = { inst: 'piano', opts: { gain: 0.85, r: 0.3 }, with: [{ inst: 'pad', gain: 0.25, opts: { cutoff: 2200, a: 0.05, r: 0.6 } }] };
+const BIG = { inst: 'lead', opts: { cutoff: 3600, vibrato: 4, voices: [['square', -10], ['sawtooth', 10], ['square', 0]] },
+  with: [{ inst: 'supersaw', gain: 0.35, opts: { cutoff: 3600, detune: 18 } }, { inst: 'pluck', octave: -1, gain: 0.35, opts: { cutoff: 1800, decay: 0.2 } }, { inst: 'bell', octave: 1, gain: 0.22, opts: { decay: 1.2, index: 1, ratio: 2 } }] };
 
 export default {
   format: 1,

@@ -14,7 +14,8 @@ export default {
   theme: { scene: 'skyline', hues: [280, 330], corona: 300 },
   duck: 0.5,                                    // the sidechain pump: layers dip under each kick
   delay: { beats: 0.75, feedback: 0.4 },
-  lead: { inst: 'lead', opts: { cutoff: 2500, vibrato: 8, voices: [['square', 0], ['sawtooth', 6]] }, bus: { reverb: 0.3, delay: 0.3 } },
+  lead: { with: [{ inst: 'piano', gain: 0.45, opts: { gain: 0.7 } }, { inst: 'choir', gain: 0.25, opts: { vowel: 'ah', a: 0.02, r: 0.3 } }],   // (voices doubling the tune)
+          inst: 'lead', opts: { cutoff: 2500, vibrato: 8, voices: [['square', 0], ['sawtooth', 6]] }, bus: { reverb: 0.3, delay: 0.3 } },
 
   layers: [
     { name: 'kick', core: true, part: 'drums',

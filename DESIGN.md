@@ -285,6 +285,9 @@ end, and not where a section says `fill: false`.
   Everything runs through the compiled song's tempo map (`secAt(beat)`, `beatAt(sec)`, `spbAt(beat)`), so the
   judging, the picture and the sound stay together however the tempo moves.
 - `lead: { inst, opts }`: the tune changes instrument in this section (a piano before the drop, a synth after).
+- **The lead stack** (David, 2026-12-08: a single instrument on the tune sounded off): a song's or a section's
+  `lead` can carry `with: [{ inst, opts, octave, gain }]`, voices doubling the tune quieter than the main one (a
+  supersaw with a piano and a bell an octave up, say). Every track has one that suits its genre.
 - `fx: { riser: 2, crash: true, impact: true, down: true }`: a white-noise riser over the section's last bars
   (`riser: n` bars, `true` = 2) into the next section; a crash cymbal or a deep impact on its downbeat; a
   falling sweep over its first two bars. They play whatever the fullness, louder the fuller it is.

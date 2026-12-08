@@ -121,6 +121,8 @@ export class Sequencer {
     const L = n.voice ?? this.song.def.lead;   // (a section can hand the tune to another instrument: sec.lead)
     const dur = Math.max(0.12, n.dur * this.song.spbAt(n.beat) * 0.95);
     this.e.play(L.inst, this.lead.input, t, n.pitch + (L.octave ?? 0) * 12, dur, vel, L.opts ?? {});
+    // the stack: other voices doubling the tune (lead.with: [{ inst, opts, octave, gain }]), so it sounds produced
+    for (const w of L.with ?? []) this.e.play(w.inst, this.lead.input, t, n.pitch + (w.octave ?? 0) * 12, dur, vel * (w.gain ?? 0.5), w.opts ?? {});
     if (this.getFullness() >= 0.85 && L.sparkle !== false)
       this.e.play('bell', this.lead.input, t, n.pitch + 12, dur, vel * 0.35, { decay: 1.4, index: 1.2, ratio: 2 });
   }

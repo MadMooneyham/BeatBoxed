@@ -13,7 +13,8 @@ export default {
   key: 'D minor',
   theme: { scene: 'tunnel', hues: [170, 300], corona: 160 },
   delay: { beats: 0.75, feedback: 0.4 },
-  lead: { inst: 'lead', opts: { cutoff: 3200, vibrato: 10, voices: [['sawtooth', -9], ['sawtooth', 9], ['square', 0]] },
+  lead: { with: [{ inst: 'piano', gain: 0.4, opts: { gain: 0.6 } }, { inst: 'strings', gain: 0.28, opts: { a: 0.08, r: 0.5, cutoff: 4000 } }],   // (voices doubling the tune)
+          inst: 'lead', opts: { cutoff: 3200, vibrato: 10, voices: [['sawtooth', -9], ['sawtooth', 9], ['square', 0]] },
           bus: { reverb: 0.35, delay: 0.25 } },
 
   layers: [

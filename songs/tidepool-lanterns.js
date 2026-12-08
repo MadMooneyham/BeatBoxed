@@ -12,7 +12,8 @@ export default {
   key: 'D major',
   theme: { scene: 'aurora', hues: [175, 45], corona: 40 },
   delay: { beats: 1.5, feedback: 0.5 },
-  lead: { inst: 'flute', opts: { a: 0.04, r: 0.9 }, bus: { reverb: 0.6, delay: 0.35 } },
+  lead: { with: [{ inst: 'choir', gain: 0.35, opts: { vowel: 'oo', a: 0.15, r: 0.8 } }, { inst: 'bell', octave: 1, gain: 0.22, opts: { decay: 1.2, index: 1, ratio: 2 } }],   // (voices doubling the tune)
+          inst: 'flute', opts: { a: 0.04, r: 0.9 }, bus: { reverb: 0.6, delay: 0.35 } },
 
   layers: [
     { name: 'drone', core: true, part: 'chords', inst: 'pad', center: 62, root: 2,

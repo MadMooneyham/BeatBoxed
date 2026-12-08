@@ -16,7 +16,8 @@ export default {
   theme: { scene: 'tunnel', hues: [130, 280], corona: 110 },
   duck: 0.45,
   delay: { beats: 0.75, feedback: 0.4 },
-  lead: { inst: 'supersaw', opts: { cutoff: 3600, detune: 18 }, bus: { reverb: 0.35, delay: 0.25 } },
+  lead: { with: [{ inst: 'brass', gain: 0.42, opts: { cutoff: 2800, a: 0.02, r: 0.15 } }, { inst: 'pluck', octave: -1, gain: 0.35, opts: { cutoff: 1500, decay: 0.15 } }],   // (voices doubling the tune)
+          inst: 'supersaw', opts: { cutoff: 3600, detune: 18 }, bus: { reverb: 0.35, delay: 0.25 } },
 
   layers: [
     { name: 'pizzicato', core: true, part: 'line', inst: 'pluck', octave: 2, step: 0.5, pattern: '1 . 5 . 1 . 5 .',
