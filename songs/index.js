@@ -21,7 +21,8 @@ import swanLake from './swan-lake.js';
 import nachtmusik from './nachtmusik.js';
 import entertainer from './entertainer.js';
 import steamboatBill from './steamboat-bill.js';
+import canCan from './can-can.js';
 
 export default [firstLightSteps, neonCauseway, tidepoolLanterns, rainyWindowStudy, paperKites, copperTides, glitterFerry,
   openLate, concreteLumen, summitSignal, pixelLanternQuest, velocityBloom, odeToJoy, odeToJoyBigRoom, mountainKing, dustEngine,
-  canonInD, swanLake, nachtmusik, entertainer, steamboatBill];
+  canonInD, swanLake, nachtmusik, entertainer, steamboatBill, canCan];
