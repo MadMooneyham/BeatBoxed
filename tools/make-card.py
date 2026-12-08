@@ -143,7 +143,7 @@ flat = ImageChops.screen(flat, Image.merge('RGB', [sheen.filter(ImageFilter.Gaus
 fmask = Image.new('L', (RW, RH), 0)
 ImageDraw.Draw(fmask).rounded_rectangle([0, 0, RW - 1, RH - 1], radius=int(RH * 0.07), fill=255)
 # its place: keys toward us, the panel toward the sun
-FB, FF = H * 0.665, H * 0.965                         # back and front edges on screen
+FB, FF = H * 0.785, H * 0.965                         # back and front edges on screen (a low, flat box)
 FW = W * 0.97                                         # sides aimed at the vanishing point, like the lane
 BW = FW * (FB - HZ) / (FF - HZ)
 DST = [(CX - BW / 2, FB), (CX + BW / 2, FB), (CX + FW / 2, FF), (CX - FW / 2, FF)]
@@ -159,18 +159,53 @@ for side, col in ((-1, CYAN), (1, PINK)):
     edge = [(CX, HZ), (CX + side * lane_half, FB + 4 * S)]
     img = glow(img, lambda g: g.line(edge, fill=255, width=8 * S), col, 7 * S)
     ImageDraw.Draw(img).line(edge, fill=(255, 255, 255), width=2 * S)
-# notes rushing down the lane, streaking
+# notes rushing down the lane: game notes in the four columns, and big airbrushed music notes riding above them
 def lane_at(y): return lane_half * (y - HZ) / (FB - HZ)
-for t, ln, col in ((0.12, 0, CYAN), (0.22, 2, GOLD), (0.36, 1, LIME), (0.55, 3, PINK), (0.80, 1, LIME), (0.80, 2, GOLD)):
+for t, ln, col in ((0.10, 0, CYAN), (0.18, 3, PINK), (0.30, 2, GOLD), (0.46, 1, LIME), (0.66, 3, PINK), (0.88, 0, CYAN), (0.88, 2, GOLD)):
     y = HZ + t * (FB - HZ)
     h = lane_at(y)
     x = CX - h + (ln + 0.5) * h / 2
-    pw, ph = h / 4 * 0.85, (3 + 10 * t) * S
-    y0 = HZ + max(0.0, t - 0.12) * (FB - HZ)
+    pw, ph = h / 4 * 0.80, (2 + 7 * t) * S
+    y0 = HZ + max(0.0, t - 0.14) * (FB - HZ)
     tail = (CX + (x - CX) * (lane_at(y0) / h), y0)
-    img = glow(img, lambda g: g.polygon([(x - pw * 0.6, y), (x + pw * 0.6, y), tail], fill=180), col, 4 * S)
-    img = glow(img, lambda g: g.rounded_rectangle([x - pw, y - ph, x + pw, y + ph], radius=ph, fill=255), col, 8 * S)
-    ImageDraw.Draw(img).rounded_rectangle([x - pw, y - ph, x + pw, y + ph], radius=ph, fill=lerp(col, (255, 255, 255), 0.35))
+    img = glow(img, lambda g: g.polygon([(x - pw * 0.7, y), (x + pw * 0.7, y), tail], fill=170), col, 3 * S)
+    img = glow(img, lambda g: g.rounded_rectangle([x - pw, y - ph, x + pw, y + ph], radius=ph, fill=255), col, 7 * S)
+    dd = ImageDraw.Draw(img)
+    dd.rounded_rectangle([x - pw, y - ph, x + pw, y + ph], radius=ph, fill=lerp(col, (255, 255, 255), 0.25))
+    dd.rounded_rectangle([x - pw * 0.8, y - ph * 0.75, x + pw * 0.8, y - ph * 0.15], radius=ph * 0.3, fill=lerp(col, (255, 255, 255), 0.75))
+
+def note_shape(kind):                                 # a music note, drawn big on a mask, white on black
+    m = Image.new('L', (400, 400), 0)
+    g = ImageDraw.Draw(m)
+    if kind == 'eighth':
+        g.ellipse([70, 270, 200, 360], fill=255); g.rectangle([182, 60, 204, 320], fill=255)
+        g.polygon([(204, 60), (204, 120), (262, 168), (280, 230), (268, 290), (300, 230), (296, 160), (250, 110)], fill=255)
+    else:                                             # two eighths on a beam
+        g.ellipse([30, 280, 150, 362], fill=255); g.ellipse([220, 250, 340, 332], fill=255)
+        g.rectangle([132, 80, 152, 330], fill=255); g.rectangle([322, 50, 342, 300], fill=255)
+        g.polygon([(132, 80), (342, 50), (342, 100), (132, 130)], fill=255)
+    return m.rotate(12, resample=Image.BICUBIC).filter(ImageFilter.GaussianBlur(3))
+def chrome(size):                                     # an airbrushed chrome ramp: sky-white, pink, a cyan horizon line, violet
+    r = Image.new('RGB', (1, 256))
+    stops = [(0, (255, 255, 255)), (0.35, (255, 140, 220)), (0.52, (120, 30, 140)), (0.55, (90, 240, 255)), (0.75, (255, 90, 200)), (1, (90, 30, 180))]
+    for i in range(256): r.putpixel((0, i), ramp(stops, i / 255))
+    return r.resize(size, Image.BICUBIC)
+for t, off, kind, col in ((0.22, -0.55, 'eighth', CYAN), (0.40, 0.75, 'beamed', PINK), (0.62, -0.95, 'beamed', CYAN), (0.80, 1.15, 'eighth', PINK)):
+    y = HZ + t * (FB - HZ)
+    h = lane_at(y)
+    size = int(h * 0.95)
+    x, top = CX + off * h, int(y - size * 1.05)
+    # its speed trail back toward the sun, airbrushed
+    tx, ty = CX + off * lane_at(y - (y - HZ) * 0.45), y - (y - HZ) * 0.45 - size * 0.6
+    img = glow(img, lambda g: g.polygon([(x - size * 0.22, top + size * 0.45), (x + size * 0.22, top + size * 0.55), (tx, ty)], fill=150), col, size * 0.06)
+    m = note_shape(kind).resize((size, size), Image.LANCZOS)
+    ox, oy = int(x - size / 2), top
+    halo = Image.new('L', (W, H), 0); halo.paste(m, (ox, oy))
+    img = ImageChops.add(img, ImageChops.multiply(Image.new('RGB', (W, H), col), Image.merge('RGB', [halo.filter(ImageFilter.GaussianBlur(size * 0.08))] * 3)))
+    img.paste(chrome((size, size)), (ox, oy), m)
+    edge = ImageChops.subtract(m, m.filter(ImageFilter.MinFilter(max(3, size // 40 * 2 + 1))))
+    img.paste((255, 255, 255), (ox, oy), edge.point(lambda v: int(v * 0.7)))
+    img = glow(img, lambda g: g.ellipse([x - size * 0.16, top + size * 0.70, x - size * 0.06, top + size * 0.76], fill=255), (255, 255, 255), size * 0.02)
 # the FM-1's bloom on the floor, then the FM-1, its front face, rim lights
 bloom = [(DST[0][0] - 30 * S, FB), (DST[1][0] + 30 * S, FB), (DST[2][0] + 20 * S, H), (DST[3][0] - 20 * S, H)]
 img = glow(img, lambda g: g.polygon(bloom, fill=200), (255, 60, 200), 24 * S)
