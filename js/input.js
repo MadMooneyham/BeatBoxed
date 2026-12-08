@@ -37,6 +37,9 @@ export class Input {
     this.otherFm1 = null;       // the name of an FM-1 running some other firmware, if any
     this.lastMsg = '';
     window.addEventListener('keydown', (e) => this.onKey(e));
+    window.addEventListener('keyup', (e) => {       // let go of a key (a hold ends)
+      if (e.code in KB) this.emit({ kind: 'release', row: KB[e.code][0], index: KB[e.code][1], t: e.timeStamp || performance.now(), src: 'key' });
+    });
     window.addEventListener('wheel', (e) => {
       if (this.wheelOn) this.emit({ kind: 'turn', dir: e.deltaY < 0 ? 1 : -1, knob: 0, t: performance.now(), src: 'wheel' });
     }, { passive: true });
@@ -80,6 +83,9 @@ export class Input {
     if (ty === 0x90 && d2 > 0 && d1 >= NOTE0 && d1 < NOTE0 + 27) {
       const { row, index } = KEYS[d1 - NOTE0];
       this.emit({ kind: 'key', row, index, t, src: 'midi' });
+    } else if ((ty === 0x80 || (ty === 0x90 && d2 === 0)) && d1 >= NOTE0 && d1 < NOTE0 + 27) {   // let go (a hold ends)
+      const { row, index } = KEYS[d1 - NOTE0];
+      this.emit({ kind: 'release', row, index, t, src: 'midi' });
     } else if (ty === 0xb0) {
       const k = KNOB_CCS.indexOf(d1);
       if (k >= 0) { if (d2 !== 64) this.emit({ kind: 'turn', dir: d2 > 64 ? 1 : -1, knob: k, t, src: 'midi' }); }
@@ -135,6 +141,6 @@ export class FM1Link {
       this.send([0xb0, 103, c >> 7]); this.send([0xb0, 104, c & 127]);
     }
   }
-  judge(j) { this.send([0xb0, 105, { perfect: 1, good: 2, ok: 3, miss: 4 }[j] ?? 0]); }
+  judge(j) { this.send([0xb0, 105, { perfect: 1, good: 2, ok: 3, miss: 4, held: 1 }[j] ?? 0]); }
   button(name, lit) { const i = BUTTONS.indexOf(name); if (i >= 0) this.send([0xb0, BTN_CC0 + i, lit ? 127 : 0]); }
 }

@@ -10,6 +10,9 @@ export const WINDOWS = { perfect: 0.05, good: 0.1, ok: 0.15 };
 // is and anything better fills it up. Stray presses cost nothing.
 const GAIN = { perfect: 0.035, good: 0.028, ok: 0.018, miss: -0.035 };
 const POINTS = { perfect: 300, good: 200, ok: 100, miss: 0 };
+// A hold (a note written with '='): points for each beat the key stays down, and a little fullness for one held
+// to the end. Letting go early only ends the bonus: it is never a miss (fun first).
+const HOLD_POINTS = 80, HOLD_GAIN = 0.015, HOLD_SLACK = 0.25;   // (slack: beats short of the end that still count)
 // What each judgement does to the effects mix (wet): misses dry it out faster than hits fill it.
 const WET = { perfect: 0.05, good: 0.035, ok: 0.015, miss: -0.12 };
 /** The picture's heat for a combo: tiers at 10, 25, 50 and 100 (render.js turns it into intensity). */
@@ -31,6 +34,8 @@ export class Game {
     this.flashes = [];                 // recent judgements, for the screen
     this.keyHits = { white: new Array(16).fill(-1e9), black: new Array(11).fill(-1e9) };   // when each key went down
     this.knobs = [0, 1, 2, 3].map(() => ({ angle: 0, at: -1e9 }));
+    this.holds = [];                   // notes being held down now: { note, row, index }
+    this.counts.held = 0;
     this.milestone = null;
     // Reward and punishment you can feel, on top of fullness (which decides what plays):
     //   wet   how lush it sounds: a run of hits opens the room, the delay, the chorus and the stereo field;
@@ -116,6 +121,26 @@ export class Game {
     if (bestM === 2 && j === 'perfect') j = 'good';
     this.judge(best, j, bestDt);
     this.seq.playLead(best, this.e.ctx.currentTime);
+    if (best.end) { best.holding = true; this.holds.push({ note: best, row, index }); }
+  }
+
+  /** A key let go (Input): a hold on that key ends; short of its end, the bonus stops there. */
+  release(row, index, perfMs) {
+    if (this.ended) return;
+    const b = this.beatAt(perfMs, true);
+    for (const h of [...this.holds]) if (h.row === row && h.index === index) this.endHold(h, b);
+  }
+
+  endHold(h, b) {
+    const n = h.note, full = b >= n.end - HOLD_SLACK;
+    this.holds.splice(this.holds.indexOf(h), 1);
+    n.holding = false; n.holdEnd = full ? n.end : Math.max(n.beat, b); n.held = full ? 'full' : 'dropped';
+    this.score += HOLD_POINTS * (n.holdEnd - n.beat) * (1 + Math.min(this.combo, 50) / 50);
+    if (!full) return;
+    this.counts.held++;
+    this.target = Math.min(1, this.target + HOLD_GAIN);
+    this.flashes.push({ j: 'held', row: n.row, key: n.key, zone: n.zone, at: performance.now(), dt: 0 });
+    if (this.flashes.length > 16) this.flashes.shift();
   }
 
   /** Does this tick count for turn n? any: any knob, either way; direction: the right way; named: the named
@@ -166,6 +191,7 @@ export class Game {
     const dt = Math.min(0.1, (perfNow - this.lastFrame) / 1000);
     this.lastFrame = perfNow;
     const b = this.beatAt(perfNow, true), bs = this.song.secAt(b);
+    for (const h of [...this.holds]) if (b >= h.note.end) this.endHold(h, b);   // held to the end
 
     for (const n of this.song.chart) {
       if (n.beat > b + 2) break;

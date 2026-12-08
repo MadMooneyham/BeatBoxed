@@ -108,11 +108,12 @@ export class Sequencer {
       this.e.play(f.inst, this.fx.input, t, 60, song.secAt(f.beat + f.dur) - song.secAt(f.beat), f.vel * (0.45 + 0.55 * this.getFullness()), {});
     }
 
-    // Easy mode: the melody notes left out of the chart play by themselves.
+    // The melody notes left out of the chart (Easy's thinning; a chord's other notes on the zone levels) play by
+    // themselves; any already past (a start partway in) are skipped.
     const auto = song.auto;
     while (this.autoNext < auto.length && this.time(auto[this.autoNext].beat) < horizon) {
-      const n = auto[this.autoNext++];
-      this.playLead(n, this.time(n.beat), 0.7);
+      const n = auto[this.autoNext++], t = this.time(n.beat);
+      if (t >= ctx.currentTime - 0.02) this.playLead(n, Math.max(ctx.currentTime, t), 0.7);
     }
   }
 

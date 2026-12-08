@@ -249,6 +249,10 @@ function toFM1(g, now) {
     const l = n.row === 'black' && zones ? 1 : lvl;     // (a zone's black note: every black key, dim)
     for (const k of keys) want[k] = Math.max(want[k], l);
   }
+  for (const h of g.holds) {                          // a key being held stays lit until its hold ends
+    const k = h.row === 'black' ? KEY_OF.black[h.index] : KEY_OF.white[h.index];
+    want[k] = 2;
+  }
   link.setLights(want);
   link.screen({ full: g.fullness, combo: g.combo });
   for (const fl of g.flashes) if (fl.at > seenJudge) { seenJudge = fl.at; link.judge(fl.j); }
@@ -325,6 +329,7 @@ input.on((ev) => {
   if (!game) return;
   game.lastSrc = ev.src;
   if (ev.kind === 'key') game.press(ev.row, ev.index, ev.t);
+  else if (ev.kind === 'release') game.release(ev.row, ev.index, ev.t);
   else if (ev.kind === 'turn') game.turn(ev.dir, ev.t, ev.knob ?? 0);
 });
 input.onOtherKey = (e) => {

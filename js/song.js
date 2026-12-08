@@ -148,11 +148,18 @@ export function compile(def, { level = 'normal' } = {}) {
     const sec = sectionOf(sections, secName);
     if (!sec) throw new Error(`Song ${def.id}: no section "${secName}"`);
     const tr = sec.transpose ?? 0;   // a key change: the backing and the melody's sound (not its keys) move
-    // chords: one a bar, and they set the length; or just `bars` when nothing needs chords (note-list layers)
+    // chords: one a bar, and they set the length; or just `bars` when nothing needs chords (note-list layers).
+    // 'D,A' splits a bar between two chords (or 'D,A,Bm,F#m' four): `parts`, the bar's chords in turn.
     let prev = null;
+    const one = (c) => shift(parseChord(c), tr);
     const chords = sec.chords
-      ? tokens(sec.chords).map((c) => (prev = c === '%' ? prev : shift(parseChord(c), tr)))
+      ? tokens(sec.chords).map((c) => (prev = c === '%' ? prev
+        : c.includes(',') ? (() => { const parts = c.split(',').map(one); return { ...parts[0], parts }; })() : one(c)))
       : new Array(sec.bars ?? 0).fill(null);
+    const chordAt = (b) => {             // the chord sounding b beats into the section
+      const c = chords[Math.min(chords.length - 1, Math.floor(b / 4))];
+      return c?.parts ? c.parts[Math.min(c.parts.length - 1, Math.floor(((b % 4) * c.parts.length) / 4))] : c;
+    };
     const secStart = beat, nBars = chords.length, secBeats = nBars * 4;
     // the section's tempo: bpm: 140 (steady), bpm: [120, 150] (a ramp across it), or the last tempo going on
     const [b0, b1] = Array.isArray(sec.bpm) ? sec.bpm : [sec.bpm ?? bpmNow, sec.bpm ?? bpmNow];
@@ -178,10 +185,15 @@ export function compile(def, { level = 'normal' } = {}) {
             if (!VEL[tok]) continue;
             let len = 1;
             while (s + len < per && rhythm[(bi * per + s + len) % rhythm.length] === '-') len++;
-            const at = secStart + bi * 4 + s * stepB;
-            const notes = voice(chord, layer.center ?? 62);
-            if (layer.root) notes.push(chord.root + 12 * (layer.root + 1));
-            for (const n of notes) layer.events.push({ beat: at, note: n, dur: len * stepB * (layer.legato ?? 1), vel: VEL[tok] });
+            // (a split bar: a hit held across a change of chord sounds the next chord from there)
+            const parts = chord.parts ?? [chord], pl = 4 / parts.length, from = s * stepB, to = (s + len) * stepB;
+            for (let pi = Math.floor(from / pl + 1e-9); pi < parts.length && pi * pl < to - 1e-9; pi++) {
+              const a = Math.max(from, pi * pl), z = Math.min(to, (pi + 1) * pl), c = parts[pi];
+              const notes = voice(c, layer.center ?? 62);
+              if (layer.root) notes.push(c.root + 12 * (layer.root + 1));
+              const tail = z >= to - 1e-9;
+              for (const n of notes) layer.events.push({ beat: secStart + bi * 4 + a, note: n, dur: (z - a) * (tail ? (layer.legato ?? 1) : 1), vel: VEL[tok] });
+            }
           }
         });
       } else if (layer.part === 'line') {
@@ -193,7 +205,7 @@ export function compile(def, { level = 'normal' } = {}) {
           let len = 1;
           while (s + len < total && toks[(s + len) % toks.length] === '-') len++;
           const at = secStart + s * stepB;
-          const chord = chords[Math.floor((s * stepB) / 4)];
+          const chord = chordAt(s * stepB);
           const base = chord.root + 12 * ((layer.octave ?? 3) + 1);
           layer.events.push({ beat: at, note: base + degree(tok.replace(/^[!]/, ''), chord), dur: len * stepB * (layer.legato ?? 0.9), vel: tok.startsWith('!') ? 1 : 0.8 });
         }
@@ -250,13 +262,18 @@ export function compile(def, { level = 'normal' } = {}) {
         }
         if (tok === '~') { if (turn) turn.end = at + stepB; else warn(`${secName}: "~" without a turn start`); continue; }
         turn = null;
-        if (tok === '.' || tok === '-') continue;
-        const accent = tok.startsWith('*');
-        const pitch = noteNum(accent ? tok.slice(1) : tok);
-        if (pitch == null) { warn(`${secName}: bad melody token "${tok}"`); continue; }
-        let len = 1;
-        while (s + len < toks.length && toks[s + len] === '-') len++;
-        chart.push({ beat: at, pitch: pitch + tr, written: pitch, dur: len * stepB, kind: 'tap', accent, voice: sec.lead });   // (sec.lead: the tune's instrument here)
+        if (tok === '.' || tok === '-' || tok === '=') continue;
+        // 'D5+F#5' a chord (keys pressed together); '=' after a note: hold it down that long ('-' only lets it ring)
+        let len = 1, held = 0;
+        while (s + len < toks.length && (toks[s + len] === '-' || toks[s + len] === '=')) { if (toks[s + len] === '=') held = len + 1; len++; }
+        for (const part of tok.split('+')) {
+          const accent = part.startsWith('*');
+          const pitch = noteNum(accent ? part.slice(1) : part);
+          if (pitch == null) { warn(`${secName}: bad melody token "${tok}"`); continue; }
+          const n = { beat: at, pitch: pitch + tr, written: pitch, dur: len * stepB, kind: 'tap', accent, voice: sec.lead };   // (sec.lead: the tune's instrument here)
+          if (held) n.end = at + held * stepB;         // a hold: the key stays down to here
+          chart.push(n);
+        }
       }
     }
     // the section's fx
@@ -338,16 +355,29 @@ export function compile(def, { level = 'normal' } = {}) {
 
   // Turn notes need a free hand: leave a beat around them for the hand to get to a knob and back.
   for (const t of chart.filter((n) => n.kind === 'turn')) {
-    if (chart.some((n) => n.kind === 'tap' && n.beat > t.beat - 0.99 && n.beat < t.end + 0.99))
+    if (chart.some((n) => n.kind === 'tap' && (n.end ?? n.beat) > t.beat - 0.99 && n.beat < t.end + 0.99))
       warn(`turn at beat ${t.beat} has a key note within a beat of it`);
   }
 
+  // Chords on the zone levels: notes of a chord in the same zone (or two black notes) are one press, the top
+  // one; on Easy a chord is just its top note. The others still sound, played for the player.
   let final = chart;
+  if ((LEVELS[level]?.match ?? 'zones') === 'zones') {
+    const top = new Map();
+    for (const n of chart) {
+      if (n.kind !== 'tap') continue;
+      const k = easy ? `${n.beat}` : `${n.beat}|${n.row}|${n.row === 'white' ? n.zone : ''}`;
+      if (!top.has(k) || n.pitch > top.get(k).pitch) top.set(k, n);
+    }
+    const keep = new Set(top.values());
+    final = chart.filter((n) => n.kind !== 'tap' || keep.has(n) || (auto.push(n), false));
+  }
+  const chart2 = final;
   if (easy) {   // keep notes on the beat, a beat and at least 0.7 s apart; the rest play by themselves
     final = [];
     let last = -99;
     const gap = Math.max(0.99, 0.7 / (60 / def.bpm) - 0.01);
-    for (const n of chart) {
+    for (const n of chart2) {
       if (n.kind === 'turn' || (Number.isInteger(n.beat) && n.beat - last >= gap)) { final.push(n); if (n.kind === 'tap') last = n.beat; }
       else auto.push(n);
     }
@@ -359,6 +389,6 @@ export function compile(def, { level = 'normal' } = {}) {
     def, level, match: LEVELS[level]?.match ?? 'zones', knobs: LEVELS[level]?.knobs ?? 'any',
     bpm: def.bpm, spb: 60 / def.bpm, ...tm, secs: tm.secAt(beat), bars, layers, fx, totalBeats: beat,
     chart: final.map((n, i) => ({ ...n, id: i, judged: null })),
-    auto,
+    auto: auto.sort((a, b) => a.beat - b.beat),
   };
 }

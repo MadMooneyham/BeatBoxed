@@ -19,8 +19,8 @@ const ZONE = ['#2ee6ff', '#6bff5e', '#ffd23f', '#ff4fb0'];     // white keys 1-4
 // White-key notes are light and coloured (their group's colour); black-key notes are dark, like the keys: ink
 // with a white rim and white light. Light against dark tells the two rows apart at a glance, whatever the colours.
 const BLACK = '#f2eeff', INK = '#120e1c', KNOB_C = '#ff9a2e', GOLD = '#fff3a0';
-const J_COLOR = { perfect: '#fff3a0', good: '#7ff0ff', ok: '#c7a6ff', miss: '#ff5d7a' };
-const J_WORD = { perfect: 'PERFECT', good: 'GOOD', ok: 'OK', miss: 'MISS' };
+const J_COLOR = { perfect: '#fff3a0', good: '#7ff0ff', ok: '#c7a6ff', miss: '#ff5d7a', held: '#ffd27a' };
+const J_WORD = { perfect: 'PERFECT', good: 'GOOD', ok: 'OK', miss: 'MISS', held: 'HELD!' };
 const BTN_NAMES = ['FX', 'SEL', 'ENV', 'LFO', 'EDIT', 'GLO', 'HOME', 'SAVE', 'ARP', 'SEQ', 'PLAY', 'REC'];
 const BLACK_LABELS = ['OP1', 'OP2', 'OP3', 'OP4', 'OP5', 'OP6', 'PIT', 'GLO', 'MONO', 'POLY', ''];   // as printed
 const NO_BLACK_AFTER = [3, 6, 10, 13];   // the gaps in the black row: the FM-1 marks them with a dot
@@ -491,33 +491,41 @@ export class Renderer {
     for (const n of game.song.chart) {
       const z = this.zOf(n.beat);
       if (z > look) break;
-      if (n.kind === 'turn' ? this.zOf(n.end) < -0.3 : z < -0.25) continue;
-      if (n.judged && n.judged !== 'miss' && n.kind === 'tap') continue;
+      if (n.kind === 'turn' || n.end ? this.zOf(n.end) < -0.3 : z < -0.25) continue;
+      // (a hit note is gone, unless it is a hold still being held, or let go early and its tail still passing)
+      if (n.judged && n.judged !== 'miss' && n.kind === 'tap' && !(n.end && n.held !== 'full')) continue;
       list.push(n);
     }
-    for (let i = list.length - 1; i >= 0; i--) {     // far to near
+    for (let i = list.length - 1; i >= 0; i--) if (list[i].end) this.drawTail(list[i], k, now);   // tails under everything
+    // Two passes: every note's light first, then every note's body, so no note's glow ever lands on another note.
+    // (A glow is sized by the note's height, never by a wide bar: on Easy and Normal a black note is a bar across
+    // the whole highway, and a glow as wide as that washed the lane white.)
+    for (const pass of ['light', 'body']) for (let i = list.length - 1; i >= 0; i--) {     // far to near
       const n = list[i], z = this.zOf(n.beat), missed = n.judged === 'miss';
-      if (n.kind === 'turn') { this.drawTurn(n, b, spb, now); continue; }
+      if (n.kind === 'turn') { if (pass === 'body') this.drawTurn(n, b, spb, now); continue; }
+      if (n.judged && !missed) continue;                // (a hold already hit: only its tail is left)
       const col = missed ? '#5a5a66' : this.noteColor(n);
       const { xb, wb, hy } = this.noteGeom(n, k);
-      const p = this.P(xb, hy, z), black = n.row === 'black';
+      const p = this.P(xb, hy, z), black = n.row === 'black', bar = black && this.zones;
       // (a minimum size, so far notes still read; black gems a little larger than their key, and taller)
       const ns = this.noteScale;
       const ww = Math.max(black && !this.zones ? 12 : 8, (black && !this.zones ? k.pitch * 0.62 * ns : wb) * p.f);
       const hh = Math.max(black ? 9 : 6, (black ? (this.zones ? k.bh * 0.36 : k.pitch * 0.5) : k.kw * 0.42) * ns * p.f);
       const a = missed ? Math.max(0, 0.6 + z * 2) : 1;
-      if (!missed) {
-        this.add(() => {
-          // a light trail behind it, back toward the eclipse
+      if (pass === 'light') {
+        if (!missed) this.add(() => {
+          // a light trail behind it, back toward the eclipse (a black bar's is faint: it is as wide as the lane)
           if (this.trails) {
-          const pt = this.P(xb, hy, z + 0.16), tw = wb * pt.f * 0.5;
+          const pt = this.P(xb, hy, z + 0.16), tw = wb * pt.f * (bar ? 0.8 : 0.5);
           const tg = g.createLinearGradient(0, pt.y, 0, p.y);
-          tg.addColorStop(0, hexA(col, 0)); tg.addColorStop(1, hexA(col, 0.5));
+          tg.addColorStop(0, hexA(col, 0)); tg.addColorStop(1, hexA(col, bar ? 0.12 : black ? 0.3 : 0.5));
           g.fillStyle = tg; g.beginPath();
-          g.moveTo(pt.x - tw / 2, pt.y); g.lineTo(pt.x + tw / 2, pt.y); g.lineTo(p.x + ww * 0.3, p.y); g.lineTo(p.x - ww * 0.3, p.y); g.fill();
+          g.moveTo(pt.x - tw / 2, pt.y); g.lineTo(pt.x + tw / 2, pt.y); g.lineTo(p.x + ww * (bar ? 0.45 : 0.3), p.y); g.lineTo(p.x - ww * (bar ? 0.45 : 0.3), p.y); g.fill();
           }
-          this.glow(p.x, p.y, Math.max(ww, hh) * (black ? 1.5 : 0.8), col, black ? 0.9 : 0.65);
+          if (bar) for (let d = 0; d < 11; d += 2) this.glow(p.x - ww / 2 + ((d + 0.5) / 11) * ww, p.y, hh * 1.4, col, 0.3);
+          else this.glow(p.x, p.y, Math.min(Math.max(ww, hh) * (black ? 1.15 : 0.8), hh * 4), col, black ? 0.55 : 0.6);
         });
+        continue;
       }
       g.globalAlpha = a;
       // a dark edge round every note, so it reads on the brightest glow behind it
@@ -552,6 +560,29 @@ export class Renderer {
         g.fillStyle = 'rgba(255,255,255,0.85)'; g.fill();
       }
       g.globalAlpha = 1;
+    }
+  }
+
+  /** A hold's tail: a ribbon up the lane from the note to where the key can be let go. Held: it lights up, runs
+   *  from the key itself and shortens as the hold goes on. Let go early or missed: grey. */
+  drawTail(n, k, now) {
+    const { g } = this, { xb, wb, hy } = this.noteGeom(n, k), black = n.row === 'black';
+    const held = n.holding, dead = n.judged === 'miss' || n.held === 'dropped';
+    const z0 = Math.max(this.zNear ?? 0, held ? 0 : this.zOf(n.beat)), z1 = Math.min(this.zOf(n.end), this.lookSec);
+    if (z1 <= z0) return;
+    const col = dead ? '#5a5a66' : this.noteColor(n);
+    const w = (black && !this.zones ? this.k.pitch * 0.34 : black ? wb * 0.6 : wb * 0.42) * this.noteScale;
+    this.strip(xb - w / 2, xb + w / 2, hy, z0, z1);
+    g.fillStyle = dead ? 'rgba(90,90,102,0.35)' : black ? hexA(INK, 0.85) : hexA(shade(col, 0.4), held ? 0.95 : 0.75); g.fill();
+    g.strokeStyle = dead ? '#666' : black ? '#ffffff' : col; g.lineWidth = held ? 3 : 2; g.stroke();
+    if (held) {                                       // alive: a bright core and a glow where it meets the key
+      const pulse = 0.7 + 0.3 * Math.sin(now / 70);
+      this.add(() => {
+        this.strip(xb - w * 0.18, xb + w * 0.18, hy, z0, z1);
+        g.fillStyle = hexA(black ? '#ffffff' : col, 0.55 * pulse); g.fill();
+        const p = this.P(xb, hy, z0);
+        this.glow(p.x, p.y, 34 * p.f * (black && this.zones ? 1 : 1), col, 0.7 * pulse);
+      });
     }
   }
 
