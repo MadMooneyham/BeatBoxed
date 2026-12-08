@@ -7,51 +7,78 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <!-- the highlighted song's scene, animating behind the menu -->
+  <canvas id="menubg"></canvas>
+
   <header>
     <h1>BeatBoxed</h1>
-    <div id="midi-status" class="pill">MIDI: not connected</div>
-    <div id="midi-last" class="dim"></div>
+    <nav class="tabs">
+      <button data-tab="play" class="on">Play</button>
+      <button data-tab="fm1">Your FM-1</button>
+      <button data-tab="setup">Setup</button>
+    </nav>
+    <div class="status">
+      <div id="midi-status" class="pill">No FM-1</div>
+      <div id="midi-last" class="dim"></div>
+    </div>
   </header>
 
   <main id="menu">
-    <section>
-      <h2>Tracks</h2>
-      <div id="tracks"></div>
-      <div class="levels" id="levels"></div>
-    </section>
-
-    <section>
-      <h2>Your FM-1</h2>
-      <div class="finishes" id="finishes"></div>
-    </section>
-
-    <section>
-      <h2>Setup</h2>
-      <div id="fw-status" class="dim"></div>
-      <div class="row">
-        <button id="btn-install">Install the controller firmware</button>
-        <button id="btn-calib">Latency tap test</button>
-        <label>Note speed <input type="range" id="speed" min="0.8" max="3" step="0.1"></label>
+    <section id="tab-play" class="tab on">
+      <div class="browser panel">
+        <div class="chips" id="genres"></div>
+        <div class="sortrow">
+          <label>Sort by <select id="sort">
+            <option value="difficulty">Difficulty</option>
+            <option value="bpm">BPM</option>
+            <option value="title">Title</option>
+            <option value="genre">Genre</option>
+          </select></label>
+          <span id="count" class="dim"></span>
+        </div>
+        <div class="listhead"><span>Song</span><span>Genre</span><span>BPM</span><span>Difficulty</span><span>Best</span></div>
+        <ol id="songlist"></ol>
       </div>
-      <div id="calib-status" class="dim"></div>
-      <details>
-        <summary>How to set up the FM-1</summary>
-        <ol>
-          <li>Plug the FM-1 into the computer over USB and open this page in Chrome or Edge.</li>
-          <li>Press <b>Install the controller firmware</b> once: the FM-1 becomes a BeatBoxed controller (it makes no
-            sound of its own; the browser plays everything). To go back to the firmware you had, use that firmware's
-            own installer (Penumbra's web installer can also put M-VAVE's own firmware back).</li>
-          <li>Do the <b>Latency tap test</b> once with the speakers or headphones you'll play on.</li>
-        </ol>
-        <p>On the FM-1: <b>PLAY</b> starts a track (the last one), <b>HOME</b> leaves it, <b>MASTER</b> is the
-          game's volume. The keys light up for the notes coming, and its screen shows your combo and how full the
-          music is.</p>
-        <p>No FM-1? The computer keyboard is laid out like Penumbra's web emulator: white keys 1–8 on
-          <b>Q</b>–<b>I</b>, 9–16 on <b>A</b>–<b>K</b>, black keys on <b>1</b>–<b>0</b> and <b>-</b>, and
-          <b>← →</b> or the mouse wheel turn a knob.</p>
-        <p><b>Easy</b> and <b>Normal</b> play in zones: any white key in the lit group of four counts, and any
-          black key for a black note. <b>Hard</b> and <b>Expert</b> play the real keys.</p>
-      </details>
+      <aside class="preview panel" id="preview"></aside>
+    </section>
+
+    <section id="tab-fm1" class="tab">
+      <div class="panel wide">
+        <h2>Your FM-1</h2>
+        <p id="fw-status"></p>
+        <div class="row"><button id="btn-install" class="primary">Install the controller firmware</button></div>
+        <h2>Its finish</h2>
+        <p class="dim">The drawn FM-1 takes the colours of yours.</p>
+        <div class="finishes" id="finishes"></div>
+        <details>
+          <summary>How to set up the FM-1</summary>
+          <ol>
+            <li>Plug the FM-1 into the computer over USB and open this page in Chrome or Edge.</li>
+            <li>Press <b>Install the controller firmware</b> once: the FM-1 becomes a BeatBoxed controller (it makes no
+              sound of its own; the browser plays everything). To go back to the firmware you had, use that firmware's
+              own installer (Penumbra's web installer can also put M-VAVE's own firmware back).</li>
+            <li>Do the <b>Latency tap test</b> (Setup) once with the speakers or headphones you'll play on.</li>
+          </ol>
+          <p>On the FM-1, in the menu: <b>SELECT</b> or <b>K1-K4</b> scroll the songs, <b>ALGORITHM</b> picks the level,
+            <b>PRESETS</b> the genre, <b>PLAY</b> plays. In a song: <b>HOME</b> leaves it, <b>MASTER</b> is the volume.</p>
+        </details>
+      </div>
+    </section>
+
+    <section id="tab-setup" class="tab">
+      <div class="panel wide">
+        <h2>Timing</h2>
+        <div class="row">
+          <button id="btn-calib">Latency tap test</button>
+          <span id="calib-status" class="dim"></span>
+        </div>
+        <div class="row"><label>Note speed <input type="range" id="speed" min="0.8" max="3" step="0.1"></label></div>
+        <h2>Playing without an FM-1</h2>
+        <p>The computer keyboard is laid out like Penumbra's web emulator: white keys 1–8 on <b>Q</b>–<b>I</b>,
+          9–16 on <b>A</b>–<b>K</b>, black keys on <b>1</b>–<b>0</b> and <b>-</b>. Knob turns play themselves.</p>
+        <h2>Levels of your own</h2>
+        <p class="dim">Drop a level file (.json) anywhere on this page and it joins the songs.</p>
+      </div>
     </section>
   </main>
 
