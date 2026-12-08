@@ -125,7 +125,7 @@ a browser can. Still all synthesized, no samples.
 - **The chorus**: two short delays swaying out of step, one each side. Pads, keys and supersaws send to it unless
   their bus says otherwise (`bus.chorus`).
 - **The sidechain pump**: `duck: 0.3-0.5` in a song makes every layer but the drums dip under each kick and swell
-  back over most of a beat (Neon Causeway, Glitter Ferry, Open Late, Concrete Lumen, Summit Signal).
+  back over most of a beat (most of the dance tracks).
 - **The voices**: a layered kick (a falling sine sub, a short body a fifth up, a click, through drive); a snare of
   two tuned shells, a bright rattle and a crack; 808-style metallic hats (six square waves at inharmonic pitches,
   rendered once, so a hat costs one buffer playback); pads of five voices spread across the stereo field with a
@@ -214,7 +214,8 @@ installer protocol, the screen, the panel calibration), unchanged but for the US
   connect. All of it is extra colour: playing never needs a look at the FM-1;
 - it names itself "BeatBoxed FM-1" over USB. The game finds it by that name, and every FM-1 web installer still
   finds it by "FM-1";
-- package identity `FM-1_760` (Penumbra 73, Ombak 74, Tsukimi 75, BeatBoxed 76).
+- package identity `FM-1_760` (Penumbra 73, Ombak 74, Tsukimi 75, BeatBoxed 76); a release build carries its
+  version in it, `FM-1_76XXYYZZ` (1.0 is `FM-1_76010000`), and its screen says `CONTROLLER 1.0`.
 
 The MIDI in full: `firmware/PROTOCOL.md`. Building and installing: `firmware/BUILDING.md`.
 
@@ -353,12 +354,14 @@ graphics. It isn't built yet; the base game is shaped so it won't need a rewrite
   compiles to a chart of at most 15 minutes), and the menu escapes its text.
 - **Scenes are pluggable** (`js/scenes.js`): everything behind the highway is a scene a song picks
   (`theme.scene`), coloured by `theme.hues` and `theme.corona`, given fullness, the beat and the music's
-  spectrum. There are two, `eclipse` and `aurora`. Custom backgrounds become more scenes, or one scene that
+  spectrum. There are five (see "Scenes" above). Custom backgrounds become more scenes, or one scene that
   reads the level's own pictures and parameters.
 
 ## Tracks
 
-In the menu's order, the gentlest first. All are written for BeatBoxed (no samples, no covers); the classics take a public-domain composer's melody, credited, and the arrangement is BeatBoxed's own.
+Twenty-two, the originals first, then the classics (the menu sorts them by difficulty, tempo, title or genre).
+All are written for BeatBoxed (no samples, no covers). The classics take a public-domain melody from its
+original score, credited, and the arrangement is BeatBoxed's own.
 
 | Track | Genre | Key, tempo, length | Scene | Core, then the layers fullness brings in |
 | --- | --- | --- | --- | --- |
@@ -374,7 +377,7 @@ In the menu's order, the gentlest first. All are written for BeatBoxed (no sampl
 | Summit Signal | Trance | B minor, 138, 1:58 | tunnel, ice | pad, kick; rolling bass, hats and claps, snare-roll builds, arp, choir, gated supersaw, bells. Supersaw lead; last chorus up a step |
 | Pixel Lantern Quest | Chiptune | C major, 140, 1:43 | pixel | pulse chords, noise hats; triangle bass, noise drums, fast arp, echo, harmony, bells. Last chorus up a step |
 | Velocity Bloom | Drum & bass | D minor, 172, 2:14 | tunnel | pad, shaker; reese bass, the break, piano, arp, strings, ride and claps, choir. The chart moves in quarter notes (half-time), so it stays playable |
-
+| Dust Engine | Trance | F# minor, 136, 1:46 | tunnel, amber | kick, pad; rolling bass, hats and snare-roll builds, a sixteenth-note supersaw riff, stabs, choir, bells. A turn-of-the-millennium anthem of its own |
 | Ode to Joy | Happy hardcore (Beethoven, 1824) | D major, 170-176, 1:53 | eclipse | piano, pad; hard kick, offbeat bass, hats and snare-roll builds, supersaw stabs, arp, choir, strings, a hoover, a string counter-melody. Each statement dressed anew: a lone piano, a half-time beat creeping in, two drops (the second skipping harder), a half-time break where a choir sings back every other two bars, a held breakdown, a build that pushes the tempo, two last drops a step up. The drops end their phrases on held chords |
 | Ode to Joy (Big Room) | Big room (Beethoven, 1824) | D major, 128, 2:45 | skyline | pad, piano; huge kick, sub, bouncing octave bass, claps, toms and rimshots, congas, supersaw chords, brass, choir. A piano, claps creeping in, two drops (rolling bass and toms in the second), a stripped groove where brass calls and the player answers, a held breakdown, the last drops a step up on festival horns, then with a supersaw counter-melody |
 | Hall of the Mountain King | Trance (Grieg, 1875) | B minor, 116-160, 2:12 | tunnel, green | plucked strings, strings; rolling bass, drums and snare-roll builds, a supersaw riff in the drops, timpani, brass, choir. Speeds up all the way, as Grieg's does; the tune up a fifth the third time |
@@ -384,7 +387,6 @@ In the menu's order, the gentlest first. All are written for BeatBoxed (no sampl
 | The Entertainer | Big beat (Joplin, 1902) | C major, 132, 2:47 | tunnel, amber | vinyl, a ragtime piano with a stride left hand; a chopped break, an acid line, an organ, brass stabs, bells. Joplin's introduction, his first strain on the piano alone, then whole with the break, his second strain on an acid lead, the drop on a big lead with held chords on the long notes, a held breakdown with turns, the last drop a step up. Each of his 2/4 bars is a bar, his sixteenths the chart's eighths |
 | Steamboat Bill | Electro swing (the Leighton Brothers, 1910) | G major, 120, 2:24 | skyline, sepia | vinyl, banjo on the off-beats, tuba; shaker, swung four-on-the-floor, a walking bass, xylophone, a horn section, choir. A steam whistle (held chords) and turns; the 1910 chorus on a tin whistle, then a ragtime piano; the deck, where the player plays horn chords; the drop on horns with held chords at the phrase ends; again an octave up on a clarinet; a breakdown of held whistles; the last drop a step up |
 | Can-Can | Electro house (Offenbach, 1858) | D major, 132, 2:25 | eclipse, pink and gold | strings, a pizzicato oom-pah; four-on-the-floor, an offbeat bass, a reese growl, arp, supersaw stabs, choir, ride. Brass hits and turns; the galop on a piccolo; the fortissimo strain; the race into the drop on his repeated notes; the galop on a big saw lead, the fortissimo strain in octaves; the dancers' chorus on brass and choir; a held breakdown; both again a step up. Two of his 2/4 bars make a bar |
-| Dust Engine | Trance (original) | F# minor, 136, 1:46 | tunnel, amber | kick, pad; rolling bass, hats and snare-roll builds, a sixteenth-note supersaw riff, stabs, choir, bells. A turn-of-the-millennium anthem of its own |
 
 **Easy** keeps the notes on the beat that are at least a beat and 0.7 s apart, so the fast tracks thin out too.
 

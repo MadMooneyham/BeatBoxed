@@ -5,19 +5,26 @@ makes all of the sound. The FM-1 is the controller. Play well and the music fill
 brighter sound and more space. Miss and it thins out again. It never goes silent, and the notes you hit are the
 melody itself.
 
-Lunar Eclipse Forge. First milestone: a playable browser prototype. Plain JavaScript, Web MIDI and Web Audio,
-no build step and no samples: every sound is synthesized in the browser.
+Lunar Eclipse Forge. Version 1.0. Plain JavaScript, Web MIDI and Web Audio, no build step and no samples:
+every sound is synthesized in the browser.
 
-## Run it
+Twenty-two tracks across twenty genres, from a gentle beginner's piano to drum & bass: thirteen of BeatBoxed's
+own, and nine classics whose melodies come straight from their public-domain scores (Beethoven, Grieg, Pachelbel,
+Tchaikovsky, Mozart, Joplin, Offenbach and the 1910 song Steamboat Bill), arranged anew. Each track builds as it
+goes: new instruments, drops, breakdowns, key changes, chords to press together and notes to hold.
+
+## Play it
+
+**https://madmooneyham.github.io/BeatBoxed/** in Chrome or Edge (Web MIDI needs one of those). The site is
+published by `.github/workflows/pages.yml` from every push to main.
+
+To run it locally:
 
 ```sh
 ./serve.sh            # in WSL: serves http://localhost:8010
 ```
 
-Open **http://localhost:8010** in Chrome or Edge (Web MIDI needs one of those, and localhost). Pick a track.
-
-The test site: **https://madmooneyham.github.io/BeatBoxed/** (GitHub Pages, published by `.github/workflows/pages.yml`
-from every push to main).
+Then open **http://localhost:8010** (Web MIDI needs localhost or https). Pick a track.
 
 ## The FM-1: the BeatBoxed controller firmware
 
@@ -26,7 +33,8 @@ silent controller: every key a fixed note, every knob a turn, every button a but
 and the combo on its screen.
 
 1. Plug the FM-1 in over USB. The first time, the browser asks to allow MIDI.
-2. Press **Install the controller firmware** (Setup) once. It replaces the firmware on your FM-1. Going back is
+2. Press **Install the controller firmware** (Setup) once, or install it from
+   [The Firmware Hub](https://thefirmwarehub.com/) or from the release's `.fwsc`. It replaces the firmware on your FM-1. Going back is
    up to you: install your previous firmware with its own installer (Penumbra's web installer can also put
    M-VAVE's own firmware back).
 3. Do the **Latency tap test** once, with the speakers or headphones you'll play on.
@@ -71,11 +79,14 @@ you play from the keyboard.
 - `LICENSE`, `LICENSING.md`: GPL-3.0-only, and where the code comes from
 - `js/render.js`: the picture (the eclipse, the highway, the drawn FM-1, the sparkle)
 - `js/fm1-colors.js`: the FM-1's seven finishes; `js/color.js`: colour helpers
-- `js/scenes.js`: the backgrounds behind the highway (eclipse, aurora), one per song
+- `js/scenes.js`: the backgrounds behind the highway (eclipse, aurora, tunnel, pixel, skyline), one per song
 - `js/menu.js`, `js/preview.js`: the song menu (genres, sorting, difficulty stars) and the preview of the highlighted song
 - `js/library.js`: every playable song (built-in tracks and levels dropped onto the menu), and level checking
 - `songs/`: the tracks. `songs/index.js` lists them
 - `tools/check-songs.mjs`: `node tools/check-songs.mjs` compiles every track and prints any warnings
+- `fmhub.json`, `assets/card.png`: The Firmware Hub's listing and its card; `tools/make-card.py` draws the card
+  (`python3 tools/make-card.py`, needs Pillow)
+- `RELEASE-1.0.md`: what's in the release
 
 Pick your FM-1's finish on the menu (the seven it is sold in), and the drawn one matches.
 

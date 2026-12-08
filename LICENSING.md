@@ -18,7 +18,7 @@ or anything derived from it, give your recipients its complete source under the 
 
 | What | Licence | Where |
 | --- | --- | --- |
-| Barlow Semi Condensed (The Barlow Project Authors), the firmware's screen face | SIL OFL 1.1 | `firmware/assets/fonts/` |
+| Barlow Semi Condensed (The Barlow Project Authors), the firmware's screen face, and the lettering on the hub card (`assets/card.png`) | SIL OFL 1.1 | `firmware/assets/fonts/` |
 | JieLi AC79 SDK: `uboot.boot`, `cfg_tool.bin`, `eq_cfg_hw.bin` are read from your SDK checkout at build time and placed in the package; no SDK files are in this tree | Apache-2.0 | <https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK> |
 
 ## Trademarks

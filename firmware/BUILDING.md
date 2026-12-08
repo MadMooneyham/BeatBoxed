@@ -52,3 +52,10 @@ firmware back.
 - `PROTOCOL.md`: the MIDI it speaks.
 
 Tested on David's FM-1 (2026-12-07): it installs from the game page, and the game plays well with it.
+
+## A release
+
+`./build.sh --release X.Y`, then copy `build/beatboxed-fm1-X.Y.fwsc` to `firmware/beatboxed-fm1.fwsc` (the page's
+installer serves it) and attach it to the GitHub release `vX.Y`. The Firmware Hub picks up each new release with
+its `.fwsc` by itself (its listing is `fmhub.json` in the repository root). 1.0's controller source is the
+2026-12-07 build that was tested, rebuilt with its version.

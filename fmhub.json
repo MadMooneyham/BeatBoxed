@@ -1,0 +1,9 @@
+{
+  "what": "A rhythm game: notes fall onto a drawn FM-1 in your browser, and you play them on its keys and knobs. Play well and the music fills out; miss and it thins. 22 synthesized tracks, originals and classics. This firmware makes the FM-1 the game's controller.",
+  "author": "Lunar Eclipse Forge",
+  "kinds": ["other"],
+  "play": "https://madmooneyham.github.io/BeatBoxed/",
+  "image": "assets/card.png",
+  "color": "#FF5FA2",
+  "sounds": "none"
+}
