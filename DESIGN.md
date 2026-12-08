@@ -284,6 +284,7 @@ end, and not where a section says `fill: false`.
 - `bpm: 140` changes the tempo from that section on; `bpm: [126, 134]` speeds up (or slows) across the section.
   Everything runs through the compiled song's tempo map (`secAt(beat)`, `beatAt(sec)`, `spbAt(beat)`), so the
   judging, the picture and the sound stay together however the tempo moves.
+- `lead: { inst, opts }`: the tune changes instrument in this section (a piano before the drop, a synth after).
 - `fx: { riser: 2, crash: true, impact: true, down: true }`: a white-noise riser over the section's last bars
   (`riser: n` bars, `true` = 2) into the next section; a crash cymbal or a deep impact on its downbeat; a
   falling sweep over its first two bars. They play whatever the fullness, louder the fuller it is.
@@ -360,7 +361,8 @@ In the menu's order, the gentlest first. All are original, written for BeatBoxed
 | Pixel Lantern Quest | Chiptune | C major, 140, 1:43 | pixel | pulse chords, noise hats; triangle bass, noise drums, fast arp, echo, harmony, bells. Last chorus up a step |
 | Velocity Bloom | Drum & bass | D minor, 172, 2:14 | tunnel | pad, shaker; reese bass, the break, piano, arp, strings, ride and claps, choir. The chart moves in quarter notes (half-time), so it stays playable |
 
-| Ode to Joy | Jungle (Beethoven, 1824) | D minor, 165, 2:08 | tunnel, green | dark strings, a sliding 808 sub; chopped breakbeats, reese, organ stabs, ride, pads, violins, choir. The tune on a piano at half the drums speed, then with quick notes between, a breakdown, the last time a half step up |
+| Ode to Joy | Happy hardcore (Beethoven, 1824) | D major, 170, 1:42 | eclipse | piano, pad; hard kick, offbeat bass, hats and snare-roll builds, supersaw stabs on the off-beats, arp, choir, strings. The tune on a lone piano, then on a supersaw after the drop; the last drop a step up |
+| Ode to Joy (Big Room) | Big room (Beethoven, 1824) | D major, 128, 2:30 | skyline | pad, piano; huge kick, sub, bouncing octave bass, claps, toms and rimshots, supersaw chords, brass, choir. The tune on a piano, then a fat square-saw lead; the last drop a step up |
 | Hall of the Mountain King | Trance (Grieg, 1875) | B minor, 116-160, 2:12 | tunnel, green | plucked strings, strings; rolling bass, drums and snare-roll builds, a supersaw riff in the drops, timpani, brass, choir. Speeds up all the way, as Grieg's does; the tune up a fifth the third time |
 | Dust Engine | Trance (original) | F# minor, 136, 1:46 | tunnel, amber | kick, pad; rolling bass, hats and snare-roll builds, a sixteenth-note supersaw riff, stabs, choir, bells. A turn-of-the-millennium anthem of its own |
 
