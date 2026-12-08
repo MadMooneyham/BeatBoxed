@@ -107,7 +107,7 @@ export class Renderer {
   // ------------------------------------------------------------------------------------------ frame ---
   draw(game, perfNow) {
     const { g } = this, song = game.song, spb = song.spb;
-    const dt = Math.min(0.1, (perfNow - this.last) / 1000); this.last = perfNow;
+    const dt = Math.max(0, Math.min(0.1, (perfNow - this.last) / 1000)); this.last = perfNow;   // (never backwards)
     const b = game.beatAt(perfNow), f = game.fullness;
     this.song = song; this.sNow = song.secAt(b);      // (zOf: how far ahead a beat is, in seconds, through the tempo map)
     const pulse = b >= 0 ? Math.exp(-(b - Math.floor(b)) * 5) : 0;
