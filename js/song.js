@@ -256,7 +256,7 @@ export function compile(def, { level = 'normal' } = {}) {
         if (pitch == null) { warn(`${secName}: bad melody token "${tok}"`); continue; }
         let len = 1;
         while (s + len < toks.length && toks[s + len] === '-') len++;
-        chart.push({ beat: at, pitch: pitch + tr, written: pitch, dur: len * stepB, kind: 'tap', accent });
+        chart.push({ beat: at, pitch: pitch + tr, written: pitch, dur: len * stepB, kind: 'tap', accent, voice: sec.lead });   // (sec.lead: the tune's instrument here)
       }
     }
     // the section's fx

@@ -118,7 +118,7 @@ export class Sequencer {
 
   /** The melody voice: what a hit (or Easy's auto notes) plays. At full fullness an octave sparkles above. */
   playLead(n, t, vel = 1) {
-    const L = this.song.def.lead;
+    const L = n.voice ?? this.song.def.lead;   // (a section can hand the tune to another instrument: sec.lead)
     const dur = Math.max(0.12, n.dur * this.song.spbAt(n.beat) * 0.95);
     this.e.play(L.inst, this.lead.input, t, n.pitch + (L.octave ?? 0) * 12, dur, vel, L.opts ?? {});
     if (this.getFullness() >= 0.85 && L.sparkle !== false)
