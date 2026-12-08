@@ -222,14 +222,14 @@ more than the 16 white keys.
 
 **Instruments** (`js/audio.js`): kick, snare, clap, hat, shaker, tick, pad, bass (an acid line is `bass` with a high
 `q` and `blip`), sub, pluck, bell (2-op FM), lead, flute, chip (pulse at any duty, or `wave: 'triangle'`), chipnoise
-(stepped-noise kick, snare or hat), reese (detuned saws, a breathing filter), keys (an FM electric piano), crackle
-(vinyl), riser.
+(stepped-noise kick, snare or hat), reese (detuned saws, a breathing filter), supersaw (seven saws spread in pitch and stereo), keys (an FM electric
+piano), crackle (vinyl), riser (the turn sounds).
 
 **Swing**: `swing: 0.22` (the song's, or a layer's own) makes each off-beat sixteenth of the backing late by that
 much of a sixteenth. The chart stays on the grid.
 
 **Scenes**: `eclipse`, `aurora`, `tunnel` (rings of light out of a core: the fast tracks), `pixel` (an 8-bit sky,
-a striped blocky sun).
+a striped blocky sun), `skyline` (a city either side of the highway, its windows lighting up as the music fills).
 
 ## Ready for the creator (later)
 
@@ -253,13 +253,20 @@ graphics. It isn't built yet; the base game is shaped so it won't need a rewrite
 
 ## Tracks
 
+In the menu's order, the gentlest first. All are original, written for BeatBoxed (no samples, no covers).
+
 | Track | Genre | Key, tempo, length | Scene | Core, then the layers fullness brings in |
 | --- | --- | --- | --- | --- |
+| First Light Steps | Beginner | C major, 76, 2:19 | aurora, dawn | marimba, sine pad; sub, shaker and soft kick, bells, birds, strings. Quarter notes on the beat: for learning the keys and knobs |
 | Neon Causeway | Synthwave | A minor, 104, 2:00 | eclipse | saw pad, hat clock; octave bass, four-on-the-floor, arp, bells, open hats and claps |
 | Tidepool Lanterns | Ambient | D major, 80, 2:12 | aurora | triangle drone; sine sub, soft kick and shaker, FM bells, glass pad, fireflies |
 | Rainy Window Study | Lo-fi (swung) | F major, 80, 2:12 | eclipse, warm | electric piano, vinyl crackle; round bass, dusty drums, guitar plucks, strings, bells |
+| Paper Kites | Boom bap (swung) | F minor, 88, 2:00 | eclipse, amber | electric piano, vinyl; sine bass, boom-bap drums, flute horns, vibes, strings |
 | Copper Tides | Downtempo | G minor, 92, 1:55 | aurora, copper | warm pad, shaker; bass, drums, electric piano, bells, strings |
+| Glitter Ferry | Disco | G major, 118, 1:46 | eclipse, pink and gold | strings, hats; octave bass, four-on-the-floor with claps, funk guitar, brass stabs, bells |
+| Open Late | House | C minor, 124, 1:41 | skyline | kick, piano stabs; offbeat bass, hats, claps and shaker, organ, chops, strings |
 | Concrete Lumen | Techno | E minor, 128, 1:38 | tunnel | kick, dark drone; offbeat bass, hats and claps, acid line, stabs, bells |
+| Summit Signal | Trance | B minor, 138, 1:30 | tunnel, ice | pad, kick; rolling bass, hats and claps, arp, gated supersaw, bells. Supersaw lead |
 | Pixel Lantern Quest | Chiptune | C major, 140, 1:29 | pixel | pulse chords, noise hats; triangle bass, noise drums, fast arp, harmony, bells |
 | Velocity Bloom | Drum & bass | D minor, 172, 1:40 | tunnel | pad, shaker; reese bass, the break, arp, stabs, ride and claps. The chart moves in quarter notes (half-time), so it stays playable |
 

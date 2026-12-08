@@ -211,6 +211,62 @@ class Pixel {
   }
 }
 
+/** A city at night either side of the highway: towers with windows that light up as the music fills, neon
+ *  strips on the roofs pulsing with the beat, searchlights, a bright moon where the highway starts. */
+class Skyline {
+  constructor(r) {
+    this.r = r;
+    this.towers = [];
+    let x = -0.02;
+    while (x < 1.02) {                                   // (positions in screen fractions: they fit any size)
+      const w = 0.03 + Math.random() * 0.05;
+      this.towers.push({ x, w, h: 0.08 + Math.random() * 0.24, seed: Math.random() * 1000, neon: Math.random() < 0.35 ? Math.floor(Math.random() * 4) : -1 });
+      x += w + 0.004;
+    }
+    this.stars = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random() * 0.3, tw: Math.random() * 6 }));
+  }
+
+  draw({ th, f, pulse, dt, now, spec }) {
+    const r = this.r, { g, w: W, h: H, vx, vy } = r, [h1, h2] = th.hues, hc = th.corona;
+    sky(g, W, H, h1, h2, f * 0.8);
+    for (const s of this.stars) {
+      g.fillStyle = `rgba(255,255,255,${0.3 + 0.5 * (0.5 + 0.5 * Math.sin(now / 600 + s.tw))})`;
+      g.fillRect(s.x * W, s.y * H, 1.5, 1.5);
+    }
+    r.add(() => {
+      const R = H * 0.05;
+      r.glow(vx, vy, R * (2.6 + 3 * f) * (1 + 0.12 * pulse), `hsl(${hc}, 100%, 62%)`, 0.55 + 0.4 * f);
+      spectrumRays(g, vx, vy, R, hc, f * 0.8, spec, now);
+      horizonGlow(g, W, H, H * 0.38, hc, f);
+      beams(g, W, H, f, pulse, now);
+    });
+    g.fillStyle = '#fff6e8'; g.beginPath(); g.arc(vx, vy, H * 0.05, 0, Math.PI * 2); g.fill();
+    // the towers, standing behind the FM-1's wings
+    const base = H * 0.42, beat = Math.floor(now / 400);
+    for (const t of this.towers) {
+      const x = t.x * W, w = t.w * W, top = base - t.h * H;
+      g.fillStyle = `hsl(${h1}, 35%, ${7 + 4 * f}%)`;
+      g.fillRect(x, top, w, base - top);
+      // windows: a grid, more of them lit as the music fills, a few changing every so often
+      const cols = Math.max(2, Math.floor(w / 9)), rows = Math.floor((base - top) / 11), cw = w / cols;
+      for (let row = 0; row < rows; row++) for (let c = 0; c < cols; c++) {
+        const hsh = Math.sin(t.seed + row * 12.9898 + c * 78.233 + Math.floor((beat + row) / 8) * 0.37) * 43758.5453;
+        if (hsh - Math.floor(hsh) > 0.12 + 0.6 * f) continue;
+        g.fillStyle = `hsla(${(hsh * 7) % 1 < 0.5 ? 45 : hc}, 90%, ${60 + 15 * pulse}%, ${0.55 + 0.35 * f})`;
+        g.fillRect(x + c * cw + cw * 0.25, top + 6 + row * 11, cw * 0.5, 5);
+      }
+      if (t.neon >= 0) {                                 // a neon strip on the roof, in a key group's colour
+        r.add(() => {
+          g.fillStyle = hexA(ZONE[t.neon], 0.5 + 0.5 * pulse * f + 0.2);
+          g.fillRect(x + 2, top - 3, w - 4, 3);
+          r.glow(x + w / 2, top - 2, w * 0.7, ZONE[t.neon], 0.25 + 0.4 * f * pulse);
+        });
+      }
+    }
+    void dt;
+  }
+}
+
 // ---------------------------------------------------------------------------- shared pieces ---
 function sky(g, W, H, h1, h2, f) {
   const gr = g.createLinearGradient(0, 0, 0, H);
@@ -255,4 +311,4 @@ function spectrumRays(g, x, y, R, hue, f, spec, now) {
   }
 }
 
-export const SCENES = { eclipse: Eclipse, aurora: Aurora, tunnel: Tunnel, pixel: Pixel };
+export const SCENES = { eclipse: Eclipse, aurora: Aurora, tunnel: Tunnel, pixel: Pixel, skyline: Skyline };

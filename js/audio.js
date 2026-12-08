@@ -292,6 +292,18 @@ export const INST = {
     v.frequency.setValueAtTime(mtof(n), t); v.start(t); v.stop(end);
     v.connect(g).connect(dest);
   },
+  // Trance's supersaw: seven saws spread in pitch and across the stereo field, through a bright low-pass.
+  supersaw(e, dest, t, n, dur, vel, o) {
+    const { ctx } = e, g = ctx.createGain(), f = lp(ctx, o.cutoff ?? 3500, o.q ?? 0.7);
+    const end = env(g, t, { a: o.a ?? 0.01, d: 0.3, s: 0.75, r: o.r ?? 0.35, peak: vel * 0.12 }, dur);
+    const spread = o.detune ?? 22;
+    for (let i = 0; i < 7; i++) {
+      const dt = (i - 3) * (spread / 3), p = ctx.createStereoPanner(), v = osc(ctx, 'sawtooth', mtof(n), t, end, dt);
+      p.pan.value = (i - 3) / 3 * 0.7;
+      v.connect(p).connect(f);
+    }
+    f.connect(g).connect(dest);
+  },
   // Drum & bass's reese: two saws detuned against each other, through a low-pass that breathes.
   reese(e, dest, t, n, dur, vel, o) {
     const { ctx } = e, g = ctx.createGain(), f = lp(ctx, o.cutoff ?? 600, o.q ?? 2);

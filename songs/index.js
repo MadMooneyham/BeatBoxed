@@ -1,10 +1,17 @@
 // The track list. To add a track: write songs/<id>.js (copy one of these) and add it here.
+// (In the menu's order: the gentlest first.)
+import firstLightSteps from './first-light-steps.js';
 import neonCauseway from './neon-causeway.js';
 import tidepoolLanterns from './tidepool-lanterns.js';
-import concreteLumen from './concrete-lumen.js';
 import rainyWindowStudy from './rainy-window-study.js';
-import velocityBloom from './velocity-bloom.js';
-import pixelLanternQuest from './pixel-lantern-quest.js';
+import paperKites from './paper-kites.js';
 import copperTides from './copper-tides.js';
+import glitterFerry from './glitter-ferry.js';
+import openLate from './open-late.js';
+import concreteLumen from './concrete-lumen.js';
+import summitSignal from './summit-signal.js';
+import pixelLanternQuest from './pixel-lantern-quest.js';
+import velocityBloom from './velocity-bloom.js';
 
-export default [neonCauseway, tidepoolLanterns, rainyWindowStudy, copperTides, concreteLumen, pixelLanternQuest, velocityBloom];
+export default [firstLightSteps, neonCauseway, tidepoolLanterns, rainyWindowStudy, paperKites, copperTides, glitterFerry,
+  openLate, concreteLumen, summitSignal, pixelLanternQuest, velocityBloom];
