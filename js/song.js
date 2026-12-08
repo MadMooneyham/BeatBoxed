@@ -103,6 +103,32 @@ const FX = {
   riser: (v, beats) => { const b = (v === true ? 2 : v) * 4; return [{ inst: 'uplifter', at: beats - b, dur: b, vel: 0.85 }]; },
 };
 
+/** The tempo map: segments of steady or ramping tempo, from the sections' `bpm` (a number, or [from, to] to
+ *  ramp across the section). secAt(beat) and beatAt(sec) convert, spbAt(beat) is the beat's length there.
+ *  In a ramp the tempo moves linearly with the beat: t(x) = 60/k ln((B0 + kx)/B0), k = (B1 - B0)/L. */
+function tempoMap(segs) {
+  for (let i = 0, sec = 0; i < segs.length; i++) {
+    const g = segs[i];
+    g.sec = sec;
+    g.k = (g.b1 - g.b0) / g.len;
+    sec += g.k ? (60 / g.k) * Math.log(g.b1 / g.b0) : (60 * g.len) / g.b0;
+  }
+  const at = (beat) => { let i = segs.length - 1; while (i > 0 && segs[i].beat > beat) i--; return segs[i]; };
+  const secIn = (g, x) => (g.k ? (60 / g.k) * Math.log((g.b0 + g.k * x) / g.b0) : (60 * x) / g.b0);
+  const secAt = (beat) => {   // (before the start or past the end, the nearest tempo goes on)
+    const g = at(beat), x = beat - g.beat;
+    return g.sec + (x <= g.len ? secIn(g, x) : secIn(g, g.len) + (60 * (x - g.len)) / g.b1);
+  };
+  const beatAt = (sec) => {
+    let i = segs.length - 1; while (i > 0 && segs[i].sec > sec) i--;
+    const g = segs[i], t = sec - g.sec, end = secIn(g, g.len);
+    if (t > end) return g.beat + g.len + ((t - end) * g.b1) / 60;                 // (past the end: the last tempo goes on)
+    return g.beat + (g.k ? (g.b0 * (Math.exp((g.k * t) / 60) - 1)) / g.k : (t * g.b0) / 60);
+  };
+  const spbAt = (beat) => { const g = at(beat), x = Math.max(0, Math.min(g.len, beat - g.beat)); return 60 / (g.b0 + g.k * x); };
+  return { secAt, beatAt, spbAt, steady: segs.every((g) => !g.k && g.b0 === segs[0].b0) };
+}
+
 export function compile(def, { level = 'normal' } = {}) {
   const easy = !!LEVELS[level]?.thin;
   const warn = (m) => console.warn(`[${def.id}] ${m}`);
@@ -110,6 +136,8 @@ export function compile(def, { level = 'normal' } = {}) {
   const layers = def.layers.map((l) => ({ ...l, events: [] }));
   const chart = [];
   const fx = [];     // the sections' build-ups and drops: { beat, inst, dur (beats), vel }
+  const tempo = [];  // the tempo map's segments: { beat, len, b0, b1 }
+  let bpmNow = def.bpm;
   const auto = [];   // melody notes played for the player (Easy mode thins the chart)
   let beat = 0;
 
@@ -126,6 +154,10 @@ export function compile(def, { level = 'normal' } = {}) {
       ? tokens(sec.chords).map((c) => (prev = c === '%' ? prev : shift(parseChord(c), tr)))
       : new Array(sec.bars ?? 0).fill(null);
     const secStart = beat, nBars = chords.length, secBeats = nBars * 4;
+    // the section's tempo: bpm: 140 (steady), bpm: [120, 150] (a ramp across it), or the last tempo going on
+    const [b0, b1] = Array.isArray(sec.bpm) ? sec.bpm : [sec.bpm ?? bpmNow, sec.bpm ?? bpmNow];
+    if (secBeats) tempo.push({ beat: secStart, len: secBeats, b0, b1 });
+    bpmNow = b1;
     chords.forEach((chord, i) => bars.push({ index: bars.length, startBeat: secStart + i * 4, chord, section: secName }));
 
     // --- the layers
@@ -164,6 +196,19 @@ export function compile(def, { level = 'normal' } = {}) {
           const chord = chords[Math.floor((s * stepB) / 4)];
           const base = chord.root + 12 * ((layer.octave ?? 3) + 1);
           layer.events.push({ beat: at, note: base + degree(tok.replace(/^[!]/, ''), chord), dur: len * stepB * (layer.legato ?? 0.9), vel: tok.startsWith('!') ? 1 : 0.8 });
+        }
+      } else if (layer.part === 'riff') {
+        // A riff: exact notes (a hook that keeps its shape over the chords), one token per `step` beats, looped
+        // through the section; '.' rests, '-' holds. It moves with a key change.
+        const toks = steps(pat ?? '.'), stepB = layer.step ?? 0.25, total = Math.round(secBeats / stepB);
+        for (let s = 0; s < total; s++) {
+          const tok = toks[s % toks.length];
+          if (tok === '.' || tok === '-') continue;
+          const loud = tok.startsWith('!'), n = noteNum(loud ? tok.slice(1) : tok);
+          if (n == null) { warn(`${layer.name}: bad riff note "${tok}"`); continue; }
+          let len = 1;
+          while (s + len < total && toks[(s + len) % toks.length] === '-') len++;
+          layer.events.push({ beat: secStart + s * stepB, note: n + tr, dur: len * stepB * (layer.legato ?? 0.9), vel: loud ? 1 : 0.8 });
         }
       } else if (layer.part === 'drums') {
         // A fill (layer.fill, a drum map; or { default, <section>: map }) takes over the section's last bar, into
@@ -308,9 +353,11 @@ export function compile(def, { level = 'normal' } = {}) {
     }
   }
 
+  if (!tempo.length) tempo.push({ beat: 0, len: Math.max(4, beat), b0: def.bpm, b1: def.bpm });
+  const tm = tempoMap(tempo);
   return {
     def, level, match: LEVELS[level]?.match ?? 'zones', knobs: LEVELS[level]?.knobs ?? 'any',
-    bpm: def.bpm, spb: 60 / def.bpm, bars, layers, fx, totalBeats: beat,
+    bpm: def.bpm, spb: 60 / def.bpm, ...tm, secs: tm.secAt(beat), bars, layers, fx, totalBeats: beat,
     chart: final.map((n, i) => ({ ...n, id: i, judged: null })),
     auto,
   };

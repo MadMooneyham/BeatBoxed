@@ -15,7 +15,7 @@ export function rate(def) {
   if (RATING.has(def.id)) return RATING.get(def.id);
   let r = { stars: 1, secs: 0, nps: 0 };
   try {
-    const s = compile(def, { level: 'normal' }), secs = s.totalBeats * s.spb;
+    const s = compile(def, { level: 'normal' }), secs = s.secs;
     const taps = s.chart.filter((n) => n.kind === 'tap').length, nps = taps / Math.max(1, secs);
     const score = nps * 2 + (def.bpm - 70) / 60;
     r = { stars: Math.max(1, Math.min(5, Math.round(score))), secs, nps };
@@ -25,6 +25,13 @@ export function rate(def) {
 }
 
 const stars = (n) => `<span class="on">${'★'.repeat(n)}</span><span class="off">${'★'.repeat(5 - n)}</span>`;
+/** The tempo as shown: one number, or a range when sections change it (bpm: 150, or a ramp [120, 160]). */
+export function bpmText(def) {
+  const all = [def.bpm];
+  for (const s of Object.values(def.sections ?? {})) if (s.bpm != null) all.push(...[].concat(s.bpm));
+  const lo = Math.min(...all), hi = Math.max(...all);
+  return lo === hi ? String(lo) : `${lo}–${hi}`;
+}
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 
 export class Menu {
@@ -89,8 +96,8 @@ export class Menu {
     for (const s of list) {
       const r = rate(s), best = this.store.get(`best.${s.id}.${this.level}`, null), li = document.createElement('li');
       li.className = 'song' + (s.id === this.selId ? ' sel' : '') + (s.origin === 'user' ? ' user' : '');
-      li.innerHTML = `<span class="t">${esc(s.title)}</span><span class="g">${esc(s.genre || 'Level')}</span>
-        <span class="bpm">${esc(s.bpm)}</span><span class="st" title="${r.stars} of 5">${stars(r.stars)}</span>
+      li.innerHTML = `<span class="t">${esc(s.title)}${s.after ? '<i class="classic">classic</i>' : ''}</span><span class="g">${esc(s.genre || 'Level')}</span>
+        <span class="bpm">${esc(bpmText(s))}</span><span class="st" title="${r.stars} of 5">${stars(r.stars)}</span>
         <span class="bs">${best ? best.score.toLocaleString() : ''}</span>`;
       li.onclick = () => this.select(s.id);
       li.ondblclick = () => this.playSel();
@@ -137,8 +144,9 @@ export class Menu {
     }).join('');
     box.innerHTML = `<div class="pgenre">${esc(s.genre || 'Level')}${s.origin === 'user' ? ' · your level' : ''}</div>
       <h2 class="ptitle">${esc(s.title)}</h2>
+      ${s.after ? `<p class="pafter">after ${esc(s.after)}</p>` : ''}
       <p class="pvibe">${esc(s.vibe)}</p>
-      <div class="stats"><div><b>${esc(s.bpm)}</b><span>BPM</span></div><div><b>${esc(s.key || '')}</b><span>key</span></div>
+      <div class="stats"><div><b>${esc(bpmText(s))}</b><span>BPM</span></div><div><b>${esc(s.key || '')}</b><span>key</span></div>
         <div><b>${mmss(r.secs)}</b><span>length</span></div><div><b class="stars">${stars(r.stars)}</b><span>difficulty</span></div></div>
       <div class="levels">${levels}</div>
       <button class="play primary" id="play-sel">Play</button>

@@ -10,7 +10,7 @@ import { INST } from './audio.js';
 import { SCENES } from './scenes.js';
 
 const STORE = 'beatboxed.levels';
-const PARTS = ['chords', 'line', 'drums', 'notes'];
+const PARTS = ['chords', 'line', 'riff', 'drums', 'notes'];
 
 export function userLevels() {
   try { return JSON.parse(localStorage.getItem(STORE) || '[]'); } catch { return []; }
@@ -44,7 +44,7 @@ export function validate(def) {
     try {
       const s = compile(def);
       if (!s.chart.length) bad.push('Its chart has no notes to play.');
-      if (s.totalBeats * s.spb > 15 * 60) bad.push('It is longer than 15 minutes.');
+      if (s.secs > 15 * 60) bad.push('It is longer than 15 minutes.');
     } catch (err) { bad.push(String(err.message || err)); }
   }
   return bad;

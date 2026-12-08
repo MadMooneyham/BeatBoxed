@@ -24,7 +24,7 @@ export class Preview {
     const e = this.e, song = compile(def, { level: 'normal' });
     const from = Preview.startBeat(song), to = Math.min(song.totalBeats, from + BARS * 4);
     const seq = (this.seq = new Sequencer(e, song, () => FULL));
-    seq.t0 = e.ctx.currentTime + 0.15 - from * song.spb;
+    seq.t0 = e.ctx.currentTime + 0.15 - song.secAt(from);
     seq.nextBar = Math.max(0, song.bars.findIndex((b) => b.startBeat >= from));
     for (const l of seq.layers) { const i = l.def.events.findIndex((ev) => ev.beat >= from); l.next = i < 0 ? l.def.events.length : i; }
     seq.fxNext = (() => { const i = (song.fx ?? []).findIndex((x) => x.beat >= from); return i < 0 ? (song.fx ?? []).length : i; })();
@@ -48,7 +48,7 @@ export class Preview {
   }
 
   /** The beat heard now (for the menu's scene to pulse with), or null when nothing plays. */
-  beat() { return this.seq ? (this.e.heardAt(performance.now()) - this.seq.t0) / this.song.spb : null; }
+  beat() { return this.seq ? this.song.beatAt(this.e.heardAt(performance.now()) - this.seq.t0) : null; }
 
   stop() {
     clearInterval(this.timer);

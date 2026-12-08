@@ -12,6 +12,9 @@ import concreteLumen from './concrete-lumen.js';
 import summitSignal from './summit-signal.js';
 import pixelLanternQuest from './pixel-lantern-quest.js';
 import velocityBloom from './velocity-bloom.js';
+import odeToJoy from './ode-to-joy.js';
+import mountainKing from './mountain-king.js';
+import dustEngine from './dust-engine.js';
 
 export default [firstLightSteps, neonCauseway, tidepoolLanterns, rainyWindowStudy, paperKites, copperTides, glitterFerry,
-  openLate, concreteLumen, summitSignal, pixelLanternQuest, velocityBloom];
+  openLate, concreteLumen, summitSignal, pixelLanternQuest, velocityBloom, odeToJoy, mountainKing, dustEngine];

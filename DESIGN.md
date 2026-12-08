@@ -248,6 +248,8 @@ export default {
   `,` down. `.` rests, `-` holds, and `!` accents. `octave` sets where the root sits.
 - `drums`: `{ voice: 'x...x...' }`, where `x` is normal, `X` loud, `g` a ghost and `o` an open hat. `kit` maps
   each voice to an instrument, a gain and opts.
+- `riff`: exact notes, a hook that keeps its shape whatever the chord: `'F#4 F#4 A4 F#4 C#5 ...'`, one per `step`
+  beats (0.25 as standard), looped through the section; `.` rests, `-` holds, `!` accents. A key change moves it.
 - `notes`: a list of notes, played as written: `notes: [{ beat, note, dur, vel }]`, beats from the song's start.
   This is what a MIDI track becomes.
 
@@ -279,6 +281,9 @@ end, and not where a section says `fill: false`.
 - `transpose: 2`: a key change, in semitones. The backing and the melody's sound move; the keys the notes land
   on don't, so the player plays the same shapes higher. Give the sections after it the same `transpose` to stay
   in the new key.
+- `bpm: 140` changes the tempo from that section on; `bpm: [126, 134]` speeds up (or slows) across the section.
+  Everything runs through the compiled song's tempo map (`secAt(beat)`, `beatAt(sec)`, `spbAt(beat)`), so the
+  judging, the picture and the sound stay together however the tempo moves.
 - `fx: { riser: 2, crash: true, impact: true, down: true }`: a white-noise riser over the section's last bars
   (`riser: n` bars, `true` = 2) into the next section; a crash cymbal or a deep impact on its downbeat; a
   falling sweep over its first two bars. They play whatever the fullness, louder the fuller it is.
@@ -292,6 +297,11 @@ layers). A song can skip `form` and `sections` altogether and give `bars: 64`: o
 **The chart as a list**: `chart: { notes: [{ beat, pitch, dur, black }], turns: [{ beat, end, dir }] }`,
 beats from the song's start, adds to (or replaces) the section melodies. This is what a MIDI melody track
 becomes.
+
+**Classics**: a song built on an out-of-copyright melody says so with `after: 'Composer, Work (year)'`; the menu
+shows it as a "classic" with the credit. The notes come from the composer's own score (never a modern
+arrangement or recording), and the arrangement is BeatBoxed's. Songs "in the style of" something have their own
+riff and melody: the style is borrowed, never the tune.
 
 **Which key a note lands on** comes from its pitch and the song's `key` (see "Difficulty and lanes").
 `node tools/check-songs.mjs` prints how a chart spreads over the zones and keys, and warns when a melody spans
@@ -349,6 +359,10 @@ In the menu's order, the gentlest first. All are original, written for BeatBoxed
 | Summit Signal | Trance | B minor, 138, 1:58 | tunnel, ice | pad, kick; rolling bass, hats and claps, snare-roll builds, arp, choir, gated supersaw, bells. Supersaw lead; last chorus up a step |
 | Pixel Lantern Quest | Chiptune | C major, 140, 1:43 | pixel | pulse chords, noise hats; triangle bass, noise drums, fast arp, echo, harmony, bells. Last chorus up a step |
 | Velocity Bloom | Drum & bass | D minor, 172, 2:14 | tunnel | pad, shaker; reese bass, the break, piano, arp, strings, ride and claps, choir. The chart moves in quarter notes (half-time), so it stays playable |
+
+| Ode to Joy | Classical (Beethoven, 1824) | C major, 84, 2:40 | aurora | piano, strings; cellos, soft drums with timpani fills, harp, glockenspiel, brass for the last time through, choir. Moves by step: for beginners. Last time a step up |
+| Hall of the Mountain King | Trance (Grieg, 1875) | B minor, 116-160, 2:12 | tunnel, green | plucked strings, strings; rolling bass, drums and snare-roll builds, a supersaw riff in the drops, timpani, brass, choir. Speeds up all the way, as Grieg's does; the tune up a fifth the third time |
+| Dust Engine | Trance (original) | F# minor, 136, 1:46 | tunnel, amber | kick, pad; rolling bass, hats and snare-roll builds, a sixteenth-note supersaw riff, stabs, choir, bells. A turn-of-the-millennium anthem of its own |
 
 **Easy** keeps the notes on the beat that are at least a beat and 0.7 s apart, so the fast tracks thin out too.
 

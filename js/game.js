@@ -50,7 +50,7 @@ export class Game {
       if (n.beat < from) n.judged = 'skip';
       else if (n.kind === 'turn' && this.knobMode === 'auto') n.judged = 'auto';   // (plays itself: update)
     }
-    this.t0 = ctx.currentTime + LEAD_IN - from * this.song.spb;
+    this.t0 = ctx.currentTime + LEAD_IN - this.song.secAt(from);
     this.seq.start(this.t0);
     this.lastFrame = performance.now();
     this.ended = false;
@@ -60,7 +60,7 @@ export class Game {
   heardAt(perfMs) { return this.e.heardAt(perfMs); }
   /** Song position in beats as heard at perfMs. `input` applies the tap calibration offset. */
   beatAt(perfMs, input = false) {
-    return (this.heardAt(perfMs) - this.t0 - (input ? this.offset : 0)) / this.song.spb;
+    return this.song.beatAt(this.heardAt(perfMs) - this.t0 - (input ? this.offset : 0));   // (through the tempo map)
   }
 
   judge(note, j, dtSec) {
@@ -99,11 +99,11 @@ export class Game {
   press(row, index, perfMs) {
     if (this.ended) return;
     this.keyHits[row][index] = performance.now();
-    const b = this.beatAt(perfMs, true), spb = this.song.spb;
+    const b = this.beatAt(perfMs, true), bs = this.song.secAt(b);
     let best = null, bestDt = 0, bestM = 0, bestScore = 1e9;
     for (const n of this.song.chart) {
       if (n.judged || n.kind !== 'tap') continue;
-      const dt = (b - n.beat) * spb;
+      const dt = bs - this.song.secAt(n.beat);
       if (dt < -WINDOWS.ok) break;     // the chart is in time order: everything after is later still
       const m = this.matches(n, row, index);
       if (!m || Math.abs(dt) > WINDOWS.ok) continue;
@@ -165,7 +165,7 @@ export class Game {
     if (this.ended) return;
     const dt = Math.min(0.1, (perfNow - this.lastFrame) / 1000);
     this.lastFrame = perfNow;
-    const b = this.beatAt(perfNow, true), spb = this.song.spb;
+    const b = this.beatAt(perfNow, true), bs = this.song.secAt(b);
 
     for (const n of this.song.chart) {
       if (n.beat > b + 2) break;
@@ -175,7 +175,7 @@ export class Game {
         continue;
       }
       if (n.judged) continue;
-      if (n.kind === 'tap' && (b - n.beat) * spb > WINDOWS.ok) this.judge(n, 'miss', 0);
+      if (n.kind === 'tap' && bs - this.song.secAt(n.beat) > WINDOWS.ok) this.judge(n, 'miss', 0);
       if (n.kind === 'turn') {
         if (!n.riser && b >= n.beat - 0.05) this.startRiser(n);
         if (b > n.end + 0.25) {
@@ -207,7 +207,7 @@ export class Game {
    *  K4 a rising tone), so learning the knobs is also learning what they do; elsewhere, the noise sweep. */
   startRiser(n) {
     const t = Math.max(this.e.ctx.currentTime, this.seq.time(n.beat));
-    const dur = (n.end - n.beat) * this.song.spb;
+    const dur = this.song.secAt(n.end) - this.song.secAt(n.beat);
     const kind = this.knobMode === 'named' ? ['noise', 'zap', 'swell', 'tone'][n.knob] : 'noise';
     this.e.play('riser', this.seq.lead.input, t, 0, dur, 0.6, {
       kind,

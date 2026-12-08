@@ -45,7 +45,7 @@ export class Sequencer {
     setTimeout(() => buses.forEach((b) => b.release()), 4000);
   }
 
-  time(beat) { return this.t0 + beat * this.song.spb; }
+  time(beat) { return this.t0 + this.song.secAt(beat); }   // (the tempo map: steady, or speeding up)
 
   /** Every frame: fullness shapes the sound continuously, between the bar-line layer changes. The music
    *  opens up (Engine.setFullness), and each layer swells from 70% at its threshold to full 0.25 above it. */
@@ -76,7 +76,7 @@ export class Sequencer {
         const g = l.gate.gain;
         g.cancelScheduledValues(t);
         g.setValueAtTime(want ? 0 : 1, t);
-        const fade = (want ? l.def.fadeIn ?? 1 : l.def.fadeOut ?? 2) * song.spb;
+        const fade = (want ? l.def.fadeIn ?? 1 : l.def.fadeOut ?? 2) * song.spbAt(bar.startBeat);
         g.linearRampToValueAtTime(want ? 1 : 0, t + fade);
         l.liveUntil = want ? Infinity : t + fade;
         this.changes.push({ name: l.def.name, on: want, t });   // for the screen, shown when heard
@@ -92,9 +92,9 @@ export class Sequencer {
         if (l.def.part === 'drums') {
           const k = l.def.kit?.[e.voice] ?? { inst: e.voice };
           this.e.play(k.inst ?? e.voice, l.gate, t, 0, 0.1, e.vel * (k.gain ?? 1), { ...k.opts, open: e.open });
-          if ((k.inst ?? e.voice) === 'kick' && song.def.duck) this.e.duckAt(t, song.spb);   // (the pump)
+          if ((k.inst ?? e.voice) === 'kick' && song.def.duck) this.e.duckAt(t, song.spbAt(e.beat));   // (the pump)
         } else {
-          this.e.play(l.def.inst, l.gate, t, e.note, e.dur * song.spb, e.vel, l.def.opts ?? {});
+          this.e.play(l.def.inst, l.gate, t, e.note, e.dur * song.spbAt(e.beat), e.vel, l.def.opts ?? {});
         }
       }
     }
@@ -105,7 +105,7 @@ export class Sequencer {
     while (this.fxNext < fx.length && this.time(fx[this.fxNext].beat) < horizon) {
       const f = fx[this.fxNext++], t = this.time(f.beat);
       if (t < ctx.currentTime - 0.02) continue;
-      this.e.play(f.inst, this.fx.input, t, 60, f.dur * song.spb, f.vel * (0.45 + 0.55 * this.getFullness()), {});
+      this.e.play(f.inst, this.fx.input, t, 60, song.secAt(f.beat + f.dur) - song.secAt(f.beat), f.vel * (0.45 + 0.55 * this.getFullness()), {});
     }
 
     // Easy mode: the melody notes left out of the chart play by themselves.
@@ -119,7 +119,7 @@ export class Sequencer {
   /** The melody voice: what a hit (or Easy's auto notes) plays. At full fullness an octave sparkles above. */
   playLead(n, t, vel = 1) {
     const L = this.song.def.lead;
-    const dur = Math.max(0.12, n.dur * this.song.spb * 0.95);
+    const dur = Math.max(0.12, n.dur * this.song.spbAt(n.beat) * 0.95);
     this.e.play(L.inst, this.lead.input, t, n.pitch + (L.octave ?? 0) * 12, dur, vel, L.opts ?? {});
     if (this.getFullness() >= 0.85 && L.sparkle !== false)
       this.e.play('bell', this.lead.input, t, n.pitch + 12, dur, vel * 0.35, { decay: 1.4, index: 1.2, ratio: 2 });

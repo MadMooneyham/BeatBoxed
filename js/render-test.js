@@ -16,7 +16,7 @@ export async function renderTrack(def, { seconds = 16, fullness = 1, from = 32 }
   const sr = 48000, ctx = new OfflineAudioContext(2, sr * seconds, sr);
   const e = new Engine(ctx), song = compile(def);
   const seq = new Sequencer(e, song, () => fullness);
-  seq.t0 = -from * song.spb;                        // so beat `from` is at time 0
+  seq.t0 = -song.secAt(from);                        // so beat `from` is at time 0
   // skip what comes before `from`
   seq.nextBar = song.bars.findIndex((b) => b.startBeat >= from);
   for (const l of seq.layers) { l.next = l.def.events.findIndex((ev) => ev.beat >= from); if (l.next < 0) l.next = l.def.events.length; }

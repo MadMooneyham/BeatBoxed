@@ -109,6 +109,7 @@ export class Renderer {
     const { g } = this, song = game.song, spb = song.spb;
     const dt = Math.min(0.1, (perfNow - this.last) / 1000); this.last = perfNow;
     const b = game.beatAt(perfNow), f = game.fullness;
+    this.song = song; this.sNow = song.secAt(b);      // (zOf: how far ahead a beat is, in seconds, through the tempo map)
     const pulse = b >= 0 ? Math.exp(-(b - Math.floor(b)) * 5) : 0;
     const th = song.def.theme ?? { hues: [260, 190], corona: 280 };
     // heat (Game.heat, the combo's tiers) turns everything up: the scene, the edges, the sparks, a glow round the
@@ -212,8 +213,9 @@ export class Renderer {
         }
       }
       // beat lines rushing in, in the track's colour; bar lines brighter
-      for (let beat = Math.ceil(b); beat < b + look / spb + 1; beat++) {
-        const z = (beat - b) * spb;
+      for (let beat = Math.ceil(b); ; beat++) {
+        const z = this.zOf(beat);
+        if (z > look * 1.05) break;
         if (z < zNear) continue;
         const p0 = this.P(L, k.wyc, z), p1 = this.P(R, k.wyc, z), bar = beat % 4 === 0;
         g.strokeStyle = bar ? `hsla(${th.corona}, 100%, 75%, ${0.45 * p0.f + 0.05})` : `hsla(${th.hues[1]}, 100%, 70%, ${0.16 * p0.f})`;
@@ -278,6 +280,8 @@ export class Renderer {
     g.strokeStyle = shade(pal.keybed, -0.35); g.lineWidth = 2; g.stroke();
   }
 
+  zOf(beat) { return this.song.secAt(beat) - this.sNow; }
+
   /** How far ahead (in beats) a note's key lights: the setting's share of the highway, at least a beat. */
   leadBeats(spb) { return Math.max(1, (this.lightLead * this.lookSec) / spb); }
 
@@ -285,7 +289,7 @@ export class Renderer {
   upcoming(game, b) {
     // (knobs: how strongly each of K1-K4 glows for a turn coming; any knob will do except on Expert)
     const lit = { white: new Array(16).fill(0), black: new Array(11).fill(0), knobs: [0, 0, 0, 0] };
-    const lead = this.leadBeats(game.song.spb);
+    const lead = this.leadBeats(game.song.spbAt(b));
     for (const n of game.song.chart) {
       if (n.beat > b + lead) break;
       if (n.judged) continue;
@@ -484,14 +488,14 @@ export class Renderer {
     const { g, k } = this, look = this.lookSec;
     const list = [];
     for (const n of game.song.chart) {
-      const z = (n.beat - b) * spb;
+      const z = this.zOf(n.beat);
       if (z > look) break;
-      if (n.kind === 'turn' ? (n.end - b) * spb < -0.3 : z < -0.25) continue;
+      if (n.kind === 'turn' ? this.zOf(n.end) < -0.3 : z < -0.25) continue;
       if (n.judged && n.judged !== 'miss' && n.kind === 'tap') continue;
       list.push(n);
     }
     for (let i = list.length - 1; i >= 0; i--) {     // far to near
-      const n = list[i], z = (n.beat - b) * spb, missed = n.judged === 'miss';
+      const n = list[i], z = this.zOf(n.beat), missed = n.judged === 'miss';
       if (n.kind === 'turn') { this.drawTurn(n, b, spb, now); continue; }
       const col = missed ? '#5a5a66' : this.noteColor(n);
       const { xb, wb, hy } = this.noteGeom(n, k);
@@ -550,7 +554,7 @@ export class Renderer {
     const { g, k } = this, mode = this.knobMode;
     let L = k.kbX + k.m, R = k.kbX + k.kbW - k.m;
     if (mode === 'named') { const q = (R - L) / 4; L += n.knob * q + 3; R = L + q - 6; }   // (Expert: its own quarter)
-    const z0 = Math.max(this.zNear ?? 0, (n.beat - b) * spb), z1 = (n.end - b) * spb;
+    const z0 = Math.max(this.zNear ?? 0, this.zOf(n.beat)), z1 = this.zOf(n.end);
     if (z1 <= z0) return;
     const active = b >= n.beat && b <= n.end, missed = n.judged === 'miss', auto = n.judged === 'auto';
     const col = mode === 'named' ? ZONE[n.knob] : KNOB_C;
@@ -560,7 +564,7 @@ export class Renderer {
     const slices = Math.ceil((n.end - n.beat) / 0.5);
     g.textAlign = 'center';
     for (let s = 0; s < slices; s++) {
-      const zz = (n.beat + s * 0.5 + 0.25 - b) * spb;
+      const zz = this.zOf(n.beat + s * 0.5 + 0.25);
       if (zz < (this.zNear ?? 0) || zz > this.lookSec) continue;
       const p = this.P((L + R) / 2, k.wyc, zz), on = n.ticks?.has(s);
       if (auto) { this.add(() => this.glow(p.x, p.y, 50 * p.f, col, 0.25)); continue; }

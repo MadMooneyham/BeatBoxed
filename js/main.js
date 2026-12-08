@@ -238,7 +238,7 @@ let seenJudge = 0;
 function toFM1(g, now) {
   if (!input.fm1) return;
   const want = new Array(27).fill(0), b = g.beatAt(now), zones = g.song.match === 'zones';
-  const lead = renderer.leadBeats(g.song.spb);   // (the same as the drawn keys: Setup's "Lights come on")
+  const lead = renderer.leadBeats(g.song.spbAt(b));   // (the same as the drawn keys: Setup's "Lights come on")
   for (const n of g.song.chart) {
     if (n.beat > b + lead) break;
     if (n.judged || n.kind !== 'tap' || n.beat < b - 0.25) continue;
@@ -263,7 +263,7 @@ function autoplay(g, now) {
   for (const n of g.song.chart) {
     if (n.beat > b) break;
     if (n.judged || n.auto) continue;
-    const at = now - (b - n.beat) * g.song.spb * 1000;   // stamped at the note's own time, as MIDI events are
+    const at = now - (g.song.secAt(b) - g.song.secAt(n.beat)) * 1000;   // stamped at the note's own time, as MIDI events are
     if (n.kind === 'tap') {
       n.auto = true;
       if (Math.random() < rate) g.press(n.row, g.song.match === 'zones' && n.row === 'white' ? n.zone * 4 + ((n.key + 1) % 4) : n.key, at);
@@ -271,7 +271,7 @@ function autoplay(g, now) {
       n.lastAuto ??= n.beat - 0.25;
       while (n.lastAuto + 0.25 <= Math.min(b, n.end - 0.01)) {
         n.lastAuto += 0.25;
-        if (Math.random() < rate) g.turn(n.dir, now - (b - n.lastAuto) * g.song.spb * 1000, n.knob ?? 0);
+        if (Math.random() < rate) g.turn(n.dir, now - (g.song.secAt(b) - g.song.secAt(n.lastAuto)) * 1000, n.knob ?? 0);
       }
     }
   }
