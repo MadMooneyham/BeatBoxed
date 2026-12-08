@@ -10,6 +10,7 @@ export default {
   bpm: 104,
   key: 'A minor',
   theme: { scene: 'eclipse', hues: [300, 190], corona: 320 },   // the scene, its colours (HSL hues)
+  duck: 0.35,                                    // the sidechain pump: layers dip under each kick
   delay: { beats: 0.75, feedback: 0.42 },
   lead: { inst: 'lead', opts: { cutoff: 3000, vibrato: 14 }, bus: { reverb: 0.35, delay: 0.3 } },
 

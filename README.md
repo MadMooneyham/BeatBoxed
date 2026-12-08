@@ -74,6 +74,9 @@ Pick your FM-1's finish on the menu (the seven it is sold in), and the drawn one
 
 A level file (`.json`, see DESIGN.md "Ready for the creator") dropped onto the menu joins the track list.
 
+Checking the mix: on the page's console, `(await import('./js/render-test.js')).checkAll()` renders every track
+offline and reports peak, loudness and clipping.
+
 Debugging: `?autoplay` plays the chart by itself, `?autoplay=0.5` hits about half the notes, `?from=36`
 starts a track at bar 36, and `?dpr=1` draws at one pixel per CSS pixel (for screenshots).
 

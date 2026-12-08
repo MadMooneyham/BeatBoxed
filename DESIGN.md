@@ -111,6 +111,31 @@ One number from 0 to 1 that moves slowly.
   note on the track's lead voice. A missed note doesn't sound. From 0.85 up, an octave bell sparkles above
   each hit.
 
+## The sound
+
+Not limited by the FM-1's hardware (David, 2026-12-08: "use very good sounding voices"), the voices spend what
+a browser can. Still all synthesized, no samples.
+
+- **The master chain**: a low shelf (+2 dB at 90 Hz), a dip in the mud (-2 dB at 320 Hz), air (+2.5 dB at 9 kHz),
+  a glue compressor (2.5:1), soft saturation for warmth, and a limiter at -2 dB. The input sits low enough that the
+  glue and the limiter only touch the peaks, so the mix keeps its punch and fullness keeps its range.
+- **The room**: a stereo hall, rendered once: 18 ms pre-delay, early reflections different on each side, then a
+  dense tail whose highs die faster than its lows. A high-pass keeps the bass out of it.
+- **The delay**: tape-ish, darker and a little dirtier each repeat.
+- **The chorus**: two short delays swaying out of step, one each side. Pads, keys and supersaws send to it unless
+  their bus says otherwise (`bus.chorus`).
+- **The sidechain pump**: `duck: 0.3-0.5` in a song makes every layer but the drums dip under each kick and swell
+  back over most of a beat (Neon Causeway, Glitter Ferry, Open Late, Concrete Lumen, Summit Signal).
+- **The voices**: a layered kick (a falling sine sub, a short body a fifth up, a click, through drive); a snare of
+  two tuned shells, a bright rattle and a crack; 808-style metallic hats (six square waves at inharmonic pitches,
+  rendered once, so a hat costs one buffer playback); pads of five voices spread across the stereo field with a
+  filter that drifts by itself; a driven, doubled bass over a sine sub; a stereo pluck with a breath of noise; an
+  FM bell with a detuned twin; a wider, slightly driven lead; an electric piano whose brightness follows the
+  velocity, with a tine "bark" and stereo tremolo; the supersaw.
+- **Checking a mix without ears**: `js/render-test.js` renders tracks offline and measures them. Every track at
+  full and at low fullness: no clipping, peaks under -0.5 dB, loudness mostly -8 to -10 dB RMS at full (Pixel
+  Lantern Quest's chip voices around -12).
+
 ## Hitting
 
 - Windows, either side of the note: perfect ±50 ms, good ±100 ms, ok ±150 ms. All three are generous on

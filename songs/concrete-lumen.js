@@ -9,6 +9,7 @@ export default {
   bpm: 128,
   key: 'E minor',
   theme: { scene: 'tunnel', hues: [200, 270], corona: 185 },
+  duck: 0.45,                                    // the sidechain pump: layers dip under each kick
   delay: { beats: 0.75, feedback: 0.45 },
   lead: { inst: 'lead', opts: { cutoff: 2200, vibrato: 8, voices: [['square', -5], ['sawtooth', 5]] }, bus: { reverb: 0.3, delay: 0.3 } },
 

@@ -9,6 +9,7 @@ export default {
   bpm: 124,
   key: 'C minor',
   theme: { scene: 'skyline', hues: [280, 330], corona: 300 },
+  duck: 0.5,                                    // the sidechain pump: layers dip under each kick
   delay: { beats: 0.75, feedback: 0.4 },
   lead: { inst: 'lead', opts: { cutoff: 2500, vibrato: 8, voices: [['square', 0], ['sawtooth', 6]] }, bus: { reverb: 0.3, delay: 0.3 } },
 

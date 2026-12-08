@@ -9,6 +9,7 @@ export default {
   bpm: 118,
   key: 'G major',
   theme: { scene: 'eclipse', hues: [320, 45], corona: 330 },
+  duck: 0.3,                                    // the sidechain pump: layers dip under each kick
   delay: { beats: 0.75, feedback: 0.35 },
   lead: { inst: 'lead', opts: { cutoff: 3000, vibrato: 14 }, bus: { reverb: 0.3, delay: 0.25 } },
 

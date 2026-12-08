@@ -7,8 +7,12 @@ const HYST = 0.06;        // a layer leaves only when fullness falls this far be
 export class Sequencer {
   constructor(engine, song, getFullness) {
     this.e = engine; this.song = song; this.getFullness = getFullness;
+    // The sidechain pump (song.duck, how deep: 0.3-0.5 on the dance tracks): every layer but the drums dips
+    // under each kick. Pads, keys and supersaws get some chorus unless their bus says otherwise.
+    const duck = song.def.duck ?? 0;
     this.layers = song.layers.map((l) => {
-      const bus = engine.bus(l.bus);
+      const chorus = l.bus?.chorus ?? (['pad', 'keys', 'supersaw'].includes(l.inst) ? 0.3 : 0);
+      const bus = engine.bus({ ...l.bus, chorus, duck: l.part === 'drums' ? 0 : duck });
       const gate = engine.ctx.createGain();
       const swell = engine.ctx.createGain();      // the continuous part of fullness (shape)
       swell.gain.value = 0.7;
@@ -51,8 +55,9 @@ export class Sequencer {
   /** Which layers are playing (or fading in), for the screen. */
   states() { return this.layers.map((l) => ({ name: l.def.name, core: !!l.def.core, enter: l.def.enter ?? 0, on: l.on })); }
 
-  tick() {
-    const { ctx } = this.e, song = this.song, horizon = ctx.currentTime + LOOKAHEAD;
+  /** horizonAt: schedule up to this time instead of a lookahead from now (an offline render schedules it all). */
+  tick(horizonAt) {
+    const { ctx } = this.e, song = this.song, horizon = horizonAt ?? ctx.currentTime + LOOKAHEAD;
 
     // Bar lines inside the horizon: decide who plays this bar.
     while (this.nextBar < song.bars.length && this.time(song.bars[this.nextBar].startBeat) < horizon) {
@@ -81,6 +86,7 @@ export class Sequencer {
         if (l.def.part === 'drums') {
           const k = l.def.kit?.[e.voice] ?? { inst: e.voice };
           this.e.play(k.inst ?? e.voice, l.gate, t, 0, 0.1, e.vel * (k.gain ?? 1), { ...k.opts, open: e.open });
+          if ((k.inst ?? e.voice) === 'kick' && song.def.duck) this.e.duckAt(t, song.spb);   // (the pump)
         } else {
           this.e.play(l.def.inst, l.gate, t, e.note, e.dur * song.spb, e.vel, l.def.opts ?? {});
         }
