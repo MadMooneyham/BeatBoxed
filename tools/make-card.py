@@ -143,8 +143,9 @@ flat = ImageChops.screen(flat, Image.merge('RGB', [sheen.filter(ImageFilter.Gaus
 fmask = Image.new('L', (RW, RH), 0)
 ImageDraw.Draw(fmask).rounded_rectangle([0, 0, RW - 1, RH - 1], radius=int(RH * 0.07), fill=255)
 # its place: keys toward us, the panel toward the sun
-FB, FF = H * 0.655, H * 0.965                         # back and front edges on screen
-BW, FW = W * 0.60, W * 0.97
+FB, FF = H * 0.665, H * 0.965                         # back and front edges on screen
+FW = W * 0.97                                         # sides aimed at the vanishing point, like the lane
+BW = FW * (FB - HZ) / (FF - HZ)
 DST = [(CX - BW / 2, FB), (CX + BW / 2, FB), (CX + FW / 2, FF), (CX - FW / 2, FF)]
 # the lane, out of the sun and onto the FM-1
 lane_half = BW * 0.30
