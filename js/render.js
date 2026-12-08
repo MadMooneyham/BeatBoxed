@@ -496,7 +496,7 @@ export class Renderer {
       if (n.judged && n.judged !== 'miss' && n.kind === 'tap' && !(n.end && n.held !== 'full')) continue;
       list.push(n);
     }
-    for (let i = list.length - 1; i >= 0; i--) if (list[i].end) this.drawTail(list[i], k, now);   // tails under everything
+    for (let i = list.length - 1; i >= 0; i--) if (list[i].kind === 'tap' && list[i].end) this.drawTail(list[i], k, now);   // tails under everything
     // Two passes: every note's light first, then every note's body, so no note's glow ever lands on another note.
     // (A glow is sized by the note's height, never by a wide bar: on Easy and Normal a black note is a bar across
     // the whole highway, and a glow as wide as that washed the lane white.)
