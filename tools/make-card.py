@@ -148,19 +148,19 @@ FW = W * 0.97                                         # sides aimed at the vanis
 BW = FW * (FB - HZ) / (FF - HZ)
 DST = [(CX - BW / 2, FB), (CX + BW / 2, FB), (CX + FW / 2, FF), (CX - FW / 2, FF)]
 # the lane, out of the sun and onto the FM-1
-lane_half = BW * 0.30
-lane = [(CX - 6 * S, HZ), (CX + 6 * S, HZ), (CX + lane_half, FB + 4 * S), (CX - lane_half, FB + 4 * S)]
+lane_half = BW / 2                                    # the FM-1's own sides, carried back to the sun
+lane = [(CX, HZ), (CX, HZ), (CX + lane_half, FB + 4 * S), (CX - lane_half, FB + 4 * S)]
 img = glow(img, lambda g: g.polygon(lane, fill=120), VIOLET, 10 * S)
 d = ImageDraw.Draw(img)
 d.polygon(lane, fill=(24, 6, 44))
 for k in (-0.5, 0, 0.5):
-    d.line([(CX + k * 12 * S, HZ), (CX + k * 2 * lane_half, FB)], fill=(110, 50, 160), width=S)
+    d.line([(CX, HZ), (CX + k * 2 * lane_half, FB)], fill=(110, 50, 160), width=S)
 for side, col in ((-1, CYAN), (1, PINK)):
-    edge = [(CX + side * 6 * S, HZ), (CX + side * lane_half, FB + 4 * S)]
+    edge = [(CX, HZ), (CX + side * lane_half, FB + 4 * S)]
     img = glow(img, lambda g: g.line(edge, fill=255, width=8 * S), col, 7 * S)
     ImageDraw.Draw(img).line(edge, fill=(255, 255, 255), width=2 * S)
 # notes rushing down the lane, streaking
-def lane_at(y): return 6 * S + (lane_half - 6 * S) * (y - HZ) / (FB - HZ)
+def lane_at(y): return lane_half * (y - HZ) / (FB - HZ)
 for t, ln, col in ((0.12, 0, CYAN), (0.22, 2, GOLD), (0.36, 1, LIME), (0.55, 3, PINK), (0.80, 1, LIME), (0.80, 2, GOLD)):
     y = HZ + t * (FB - HZ)
     h = lane_at(y)
