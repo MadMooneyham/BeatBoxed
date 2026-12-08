@@ -131,9 +131,10 @@ export class Renderer {
     this.drawBody(th, f, pulse);
     this.drawKeys(game, b, perfNow);
     this.drawWings(game, b, f, pulse, fever, th, perfNow);
-    this.drawNotes(game, b, spb, perfNow);
+    // the sparks, rings and beams go under the notes: however bright the bloom, the next notes stay readable
     this.spawnFromFlashes(game);
     this.drawParticles(dt);
+    this.drawNotes(game, b, spb, perfNow);
     this.drawJudgements(game, perfNow);
     this.drawBanners(game, th, perfNow);
     this.drawHud(game, b, pulse, th);
@@ -519,6 +520,13 @@ export class Renderer {
         });
       }
       g.globalAlpha = a;
+      // a dark edge round every note, so it reads on the brightest glow behind it
+      if (!missed) {
+        const pad = Math.max(2, 4 * p.f);
+        roundRect(g, p.x - ww / 2 - pad, p.y - hh * (black && !this.zones ? 1.05 : 0.5) - pad, ww + 2 * pad,
+          hh * (black && !this.zones ? 2.1 : 1) + 2 * pad, (hh + 2 * pad) / 2);
+        g.fillStyle = 'rgba(6, 4, 16, 0.6)'; g.fill();
+      }
       const rim = black ? Math.max(2.2, 3.5 * p.f) : Math.max(1.5, 3 * p.f);
       if (n.row === 'black' && !this.zones) {         // a dark gem, rimmed in white
         g.beginPath();

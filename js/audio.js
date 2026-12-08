@@ -655,7 +655,13 @@ export const INST = {
     g.gain.setValueAtTime(vel * (o.gain ?? 0.55), at);
     g.gain.setTargetAtTime(0.0001, at + len, o.mute ? 0.03 : 0.12);
     const body = lp(ctx, 3000 + (o.bright ?? 0.6) * 4000, 0.5);
-    s.connect(body).connect(g).connect(dest);
+    if (o.drive) {   // distortion (metal): pushed hard into the shaper, then a speaker cabinet's top cut and a mid bump
+      const pre = ctx.createGain(), cab = lp(ctx, 4200, 0.9), mid = ctx.createBiquadFilter(), post = ctx.createGain();
+      pre.gain.value = 1 + o.drive * 2.5;
+      mid.type = 'peaking'; mid.frequency.value = 900; mid.gain.value = 4; mid.Q.value = 0.8;
+      post.gain.value = 0.55 / Math.sqrt(1 + o.drive);
+      s.connect(pre).connect(driver(ctx, o.drive)).connect(mid).connect(cab).connect(post).connect(g).connect(dest);
+    } else s.connect(body).connect(g).connect(dest);
     s.start(at); s.stop(at + len + 1);
   },
   // A piano: rendered once per pitch and loudness (Engine.pianoNote): stretched partials, two strings a hair

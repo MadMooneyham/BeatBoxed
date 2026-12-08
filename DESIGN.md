@@ -360,7 +360,7 @@ In the menu's order, the gentlest first. All are original, written for BeatBoxed
 | Pixel Lantern Quest | Chiptune | C major, 140, 1:43 | pixel | pulse chords, noise hats; triangle bass, noise drums, fast arp, echo, harmony, bells. Last chorus up a step |
 | Velocity Bloom | Drum & bass | D minor, 172, 2:14 | tunnel | pad, shaker; reese bass, the break, piano, arp, strings, ride and claps, choir. The chart moves in quarter notes (half-time), so it stays playable |
 
-| Ode to Joy | Classical (Beethoven, 1824) | C major, 84, 2:40 | aurora | piano, strings; cellos, soft drums with timpani fills, harp, glockenspiel, brass for the last time through, choir. Moves by step: for beginners. Last time a step up |
+| Ode to Joy | Metal (Beethoven, 1824) | D minor, 168, 1:26 | tunnel, red | double-tracked distorted guitars; double kick and ride, bass, strings, organ, choir, brass. The tune in sixteenths, then shredded, a half-time breakdown, the last run a half step up. Nasty on purpose |
 | Hall of the Mountain King | Trance (Grieg, 1875) | B minor, 116-160, 2:12 | tunnel, green | plucked strings, strings; rolling bass, drums and snare-roll builds, a supersaw riff in the drops, timpani, brass, choir. Speeds up all the way, as Grieg's does; the tune up a fifth the third time |
 | Dust Engine | Trance (original) | F# minor, 136, 1:46 | tunnel, amber | kick, pad; rolling bass, hats and snare-roll builds, a sixteenth-note supersaw riff, stabs, choir, bells. A turn-of-the-millennium anthem of its own |
 
