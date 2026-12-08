@@ -184,6 +184,14 @@ scores, and Play. From the FM-1: SELECT or K1-K4 scroll, ALGORITHM picks the lev
   turn, the turn's sound follows your hand.
 - **Easy** keeps the notes on the beat that are at least a beat and 0.7 s apart, and plays the turns itself. The notes it leaves
   out play by themselves, so the melody stays whole.
+- **Chords** (David, 2026-12-08: "We can have chords and holds"): notes on the same beat are pressed together,
+  each judged on its own key. On the zone levels, a chord's notes in the same zone (or two black notes) are one
+  press, the top one; on Easy a chord is its top note. The notes taken out still sound, played for the player.
+- **Holds**: a note written with `=` has a tail up the lane to where it can be let go. The head is judged like
+  any note; then each beat the key stays down scores 80 points (times the combo bonus), and a hold kept to the end
+  (a quarter beat short still counts) adds a little fullness and shows HELD!. Letting go early only ends the
+  bonus: it is never a miss. Held, the tail lights up and shortens into the key, and the FM-1's key stays lit.
+  Releases come from the keyboard's key-up and the controller's note-off.
 
 ## The FM-1: the BeatBoxed controller firmware
 
@@ -262,13 +270,16 @@ section, into whatever comes next. Not when the same section follows (a fill mar
 end, and not where a section says `fill: false`.
 
 **Sections**: `chords` gives one chord per bar (`%` repeats the last), and that sets the section's length.
+`'D,A'` splits a bar between two chords (`'D,A,Bm,F#m'` four), for harmony that moves faster than the bar.
 `melody` is the chart, one token per `step` beats (0.5, eighths, as standard):
 
 | Token | Means |
 | --- | --- |
 | `E5`, `C#4`, `Bb3` | A note to hit on the white keys |
 | `*A5` | A note to hit on the black keys (accents) |
+| `D5+F#5` | A chord: the keys pressed together (`*` works on each) |
 | `-` | The note before goes on sounding (it doesn't need holding) |
+| `=` | The note before is held: keep the key down until here (see "Hitting") |
 | `.` | Rest |
 | `~>` / `~<` | A knob turn starts, ↻ or ↺; `~2>` names the knob (K2) for Expert |
 | `~` | The turn goes on |
@@ -347,7 +358,7 @@ graphics. It isn't built yet; the base game is shaped so it won't need a rewrite
 
 ## Tracks
 
-In the menu's order, the gentlest first. All are original, written for BeatBoxed (no samples, no covers).
+In the menu's order, the gentlest first. All are written for BeatBoxed (no samples, no covers); the classics take a public-domain composer's melody, credited, and the arrangement is BeatBoxed's own.
 
 | Track | Genre | Key, tempo, length | Scene | Core, then the layers fullness brings in |
 | --- | --- | --- | --- | --- |
@@ -364,9 +375,12 @@ In the menu's order, the gentlest first. All are original, written for BeatBoxed
 | Pixel Lantern Quest | Chiptune | C major, 140, 1:43 | pixel | pulse chords, noise hats; triangle bass, noise drums, fast arp, echo, harmony, bells. Last chorus up a step |
 | Velocity Bloom | Drum & bass | D minor, 172, 2:14 | tunnel | pad, shaker; reese bass, the break, piano, arp, strings, ride and claps, choir. The chart moves in quarter notes (half-time), so it stays playable |
 
-| Ode to Joy | Happy hardcore (Beethoven, 1824) | D major, 170, 1:42 | eclipse | piano, pad; hard kick, offbeat bass, hats and snare-roll builds, supersaw stabs on the off-beats, arp, choir, strings. The tune on a lone piano, then on a supersaw after the drop; the last drop a step up |
-| Ode to Joy (Big Room) | Big room (Beethoven, 1824) | D major, 128, 2:30 | skyline | pad, piano; huge kick, sub, bouncing octave bass, claps, toms and rimshots, supersaw chords, brass, choir. The tune on a piano, then a fat square-saw lead; the last drop a step up |
+| Ode to Joy | Happy hardcore (Beethoven, 1824) | D major, 170-176, 1:53 | eclipse | piano, pad; hard kick, offbeat bass, hats and snare-roll builds, supersaw stabs, arp, choir, strings, a hoover, a string counter-melody. Each statement dressed anew: a lone piano, a half-time beat creeping in, two drops (the second skipping harder), a half-time break where a choir sings back every other two bars, a held breakdown, a build that pushes the tempo, two last drops a step up. The drops end their phrases on held chords |
+| Ode to Joy (Big Room) | Big room (Beethoven, 1824) | D major, 128, 2:45 | skyline | pad, piano; huge kick, sub, bouncing octave bass, claps, toms and rimshots, congas, supersaw chords, brass, choir. A piano, claps creeping in, two drops (rolling bass and toms in the second), a stripped groove where brass calls and the player answers, a held breakdown, the last drops a step up on festival horns, then with a supersaw counter-melody |
 | Hall of the Mountain King | Trance (Grieg, 1875) | B minor, 116-160, 2:12 | tunnel, green | plucked strings, strings; rolling bass, drums and snare-roll builds, a supersaw riff in the drops, timpani, brass, choir. Speeds up all the way, as Grieg's does; the tune up a fifth the third time |
+| Canon in D | Progressive house (Pachelbel, c. 1680-1706) | D major, 124, 2:19 | aurora | pad, a cello on the ground; kick, offbeat bass, hats, stabs, arp. A canon: each line the player plays goes on behind the next (strings, choir, pluck, bell): the ground, the two violin lines held, the quarter-note line, the running eighths in the drop; the breakdown plays both violins at once in held chords; the last drop a step up, every line at once. Chords change each half bar |
+| Swan Lake | Darksynth (Tchaikovsky, 1876) | B minor, 112-120, 2:17 | eclipse, violet | pad, a harp, trembling strings; driving sixteenth bass, gated snare and tom fills, arp, synth brass, a reese growl, choir. The theme on an oboe, a synth, a big saw lead (held chords at each end), then an octave down on an overdriven guitar with power chords; the last drop with the strings an octave up |
+| Eine kleine Nachtmusik | Nu-disco (Mozart, 1787) | G major, 120, 2:08 | skyline, gold | strings, a harpsichord-like pluck; octave bass, four-on-the-floor, congas and cowbell, funk guitar, horn stabs, choir. A rondo: Mozart's opening on strings, with the beat, in the drop (then an octave up); between, BeatBoxed's own interludes where the player plays chord stabs, then held chords; the last drop a step up |
 | Dust Engine | Trance (original) | F# minor, 136, 1:46 | tunnel, amber | kick, pad; rolling bass, hats and snare-roll builds, a sixteenth-note supersaw riff, stabs, choir, bells. A turn-of-the-millennium anthem of its own |
 
 **Easy** keeps the notes on the beat that are at least a beat and 0.7 s apart, so the fast tracks thin out too.

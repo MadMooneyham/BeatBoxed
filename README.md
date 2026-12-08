@@ -46,6 +46,9 @@ The screen shows the whole FM-1, and the notes land on its keys: what you see is
 
 Without an FM-1 the knob turns play themselves on every level.
 
+Notes on the same beat are chords: press them together. A note with a tail is a hold: keep the key down to the
+end of the tail for bonus points (letting go early is never a miss).
+
 **Setup → Notes** has the note speed, when the keys light up (on the FM-1 and on screen: as the note appears,
 halfway, or just before it lands), the note size, light trails, and Full or Calm effects.
 
