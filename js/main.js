@@ -66,6 +66,16 @@ window.addEventListener('drop', async (e) => {
 // ------------------------------------------------------------------ setup ---
 $('speed').value = store.get('speed', 1.4);
 $('speed').oninput = () => store.set('speed', +$('speed').value);
+// Note settings (Setup, "Notes"): each control kept in localStorage and handed to the renderer at play()
+const NOTE_SETTINGS = { lightLead: ['lights', 0.9], noteScale: ['notesize', 1], trails: ['trails', true], fx: ['fx', 1] };
+for (const [, [id, def]] of Object.entries(NOTE_SETTINGS)) {
+  const el = $(id), v = store.get(id, def);
+  if (el.type === 'checkbox') { el.checked = v; el.onchange = () => store.set(id, el.checked); }
+  else { el.value = v; el.oninput = el.onchange = () => store.set(id, +el.value); }
+}
+function applyNoteSettings(r) {
+  for (const [key, [id, def]] of Object.entries(NOTE_SETTINGS)) r[key] = store.get(id, def);
+}
 
 let finish = store.get('fm1color', 'black');     // your FM-1's finish: the drawn one matches it
 renderer.setColor(finish);
@@ -202,6 +212,7 @@ function play(def, level = menu.level) {
   $('stage').hidden = false;
   renderer.resize();
   renderer.lookSec = 2.5 / (+$('speed').value || 1.4);
+  applyNoteSettings(renderer);
   input.wheelOn = true;
   // with no FM-1 connected, the knob turns play themselves (a keyboard has no K1-K4); the level decides otherwise
   game = new Game(e, song, { offsetMs: store.get('offset', 0), onEnd: (r) => results(def, r), knobs: input.fm1 || FORCE_KNOBS ? undefined : 'auto' });
@@ -227,10 +238,11 @@ let seenJudge = 0;
 function toFM1(g, now) {
   if (!input.fm1) return;
   const want = new Array(27).fill(0), b = g.beatAt(now), zones = g.song.match === 'zones';
+  const lead = renderer.leadBeats(g.song.spb);   // (the same as the drawn keys: Setup's "Lights come on")
   for (const n of g.song.chart) {
-    if (n.beat > b + 1.5) break;
+    if (n.beat > b + lead) break;
     if (n.judged || n.kind !== 'tap' || n.beat < b - 0.25) continue;
-    const lvl = n.beat - b < 0.5 ? 2 : 1;
+    const lvl = n.beat - b < Math.max(0.5, lead * 0.3) ? 2 : 1;   // bright as it lands
     let keys;
     if (n.row === 'black') keys = zones ? KEY_OF.black : [KEY_OF.black[n.key]];
     else keys = zones ? [0, 1, 2, 3].map((i) => KEY_OF.white[n.zone * 4 + i]) : [KEY_OF.white[n.key]];

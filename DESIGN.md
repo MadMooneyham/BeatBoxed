@@ -154,6 +154,13 @@ What you hear and see answers how you play, beyond fullness:
   edges glow (a rainbow from 50), the sparks thicken, the combo number grows. A miss cools it at once.
 - **A miss** drains the colour from the picture for a moment and flashes the edges red.
 
+## Note settings
+
+Setup → Notes, kept in the browser: note speed; when a note's key lights, on the FM-1 and on the drawn keys (a
+share of the highway's length: as the note appears, soon after (the default), halfway, just before it lands; David,
+2026-12-08: the lights came on too late, with the note almost halfway down); note size; light trails; and effects,
+Full or Calm (fewer sparks, a gentler heat and miss flash).
+
 ## The menu
 
 Songs in a list, filtered by genre (chips) and sorted by difficulty, tempo, title or genre. Difficulty is worked

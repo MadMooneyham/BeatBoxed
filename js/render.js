@@ -31,6 +31,9 @@ export class Renderer {
   constructor(canvas) {
     this.c = canvas; this.g = canvas.getContext('2d');
     this.lookSec = 1.8;
+    // The player's settings (Setup, "Notes"): when a note's key lights (a share of the highway's length: 1 = as
+    // the note appears), how big the notes are, their light trails, how strong the effects are (1 full, 0.4 calm).
+    this.lightLead = 0.9; this.noteScale = 1; this.trails = true; this.fx = 1;
     this.sprites = new Map();
     this.particles = [];
     this.banners = [];
@@ -110,7 +113,7 @@ export class Renderer {
     const th = song.def.theme ?? { hues: [260, 190], corona: 280 };
     // heat (Game.heat, the combo's tiers) turns everything up: the scene, the edges, the sparks, a glow round the
     // screen; 'fever' (all-out colour) comes with a full meter or a long run
-    const heat = game.heat ?? 0, fever = f >= 0.86 || heat >= 0.8;
+    const heat = (game.heat ?? 0) * this.fx, fever = f >= 0.86 || heat >= 0.8;
     this.heat = heat;
     this.zones = song.match === 'zones';
     this.knobMode = game.knobMode;
@@ -118,7 +121,7 @@ export class Renderer {
     if (an) { an.getByteFrequencyData(game.e.spectrum); this.spec = game.e.spectrum; }
 
     const ms = game.milestone, msAge = ms ? perfNow - ms.at : 1e9;
-    const shake = msAge < 260 ? (1 - msAge / 260) * 7 : 0;
+    const shake = msAge < 260 ? (1 - msAge / 260) * 7 * this.fx : 0;
     g.save();
     if (shake) g.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
 
@@ -275,14 +278,18 @@ export class Renderer {
     g.strokeStyle = shade(pal.keybed, -0.35); g.lineWidth = 2; g.stroke();
   }
 
+  /** How far ahead (in beats) a note's key lights: the setting's share of the highway, at least a beat. */
+  leadBeats(spb) { return Math.max(1, (this.lightLead * this.lookSec) / spb); }
+
   /** Where the upcoming notes will land, lit before they get there. */
   upcoming(game, b) {
     // (knobs: how strongly each of K1-K4 glows for a turn coming; any knob will do except on Expert)
     const lit = { white: new Array(16).fill(0), black: new Array(11).fill(0), knobs: [0, 0, 0, 0] };
+    const lead = this.leadBeats(game.song.spb);
     for (const n of game.song.chart) {
-      if (n.beat > b + 1.5) break;
+      if (n.beat > b + lead) break;
       if (n.judged) continue;
-      const a = Math.max(0, Math.min(1, 1 - (n.beat - b) / 1.5));
+      const a = Math.max(0, Math.min(1, 1 - (n.beat - b) / lead));
       if (n.kind === 'turn') {
         if (b < n.end) for (let k = 0; k < 4; k++) if (game.knobMode !== 'named' || k === n.knob) lit.knobs[k] = Math.max(lit.knobs[k], b >= n.beat ? 1 : a);
         continue;
@@ -398,6 +405,7 @@ export class Renderer {
   /** A knob; col: its glow (amber, or its group's colour on Expert), ring: a coloured ring round it, always. */
   drawKnob(x, y, r, label, angle, glowA, font, col = KNOB_C, ring = false) {
     const g = this.g, pal = this.pal;
+    if (!(r > 0) || !Number.isFinite(x + y)) return;   // (a layout with no room yet: the page still sizing)
     if (glowA > 0) this.add(() => this.glow(x, y, r * 3.2, col, glowA));
     g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.arc(x + 1, y + 3, r + 1, 0, Math.PI * 2); g.fill();
     if (ring) { g.strokeStyle = hexA(col, 0.55 + 0.45 * glowA); g.lineWidth = 3; g.beginPath(); g.arc(x, y, r + 4, 0, Math.PI * 2); g.stroke(); }
@@ -489,17 +497,20 @@ export class Renderer {
       const { xb, wb, hy } = this.noteGeom(n, k);
       const p = this.P(xb, hy, z), black = n.row === 'black';
       // (a minimum size, so far notes still read; black gems a little larger than their key, and taller)
-      const ww = Math.max(black && !this.zones ? 12 : 8, (black && !this.zones ? k.pitch * 0.62 : wb) * p.f);
-      const hh = Math.max(black ? 9 : 6, (black ? (this.zones ? k.bh * 0.36 : k.pitch * 0.5) : k.kw * 0.42) * p.f);
+      const ns = this.noteScale;
+      const ww = Math.max(black && !this.zones ? 12 : 8, (black && !this.zones ? k.pitch * 0.62 * ns : wb) * p.f);
+      const hh = Math.max(black ? 9 : 6, (black ? (this.zones ? k.bh * 0.36 : k.pitch * 0.5) : k.kw * 0.42) * ns * p.f);
       const a = missed ? Math.max(0, 0.6 + z * 2) : 1;
       if (!missed) {
         this.add(() => {
           // a light trail behind it, back toward the eclipse
+          if (this.trails) {
           const pt = this.P(xb, hy, z + 0.16), tw = wb * pt.f * 0.5;
           const tg = g.createLinearGradient(0, pt.y, 0, p.y);
           tg.addColorStop(0, hexA(col, 0)); tg.addColorStop(1, hexA(col, 0.5));
           g.fillStyle = tg; g.beginPath();
           g.moveTo(pt.x - tw / 2, pt.y); g.lineTo(pt.x + tw / 2, pt.y); g.lineTo(p.x + ww * 0.3, p.y); g.lineTo(p.x - ww * 0.3, p.y); g.fill();
+          }
           this.glow(p.x, p.y, Math.max(ww, hh) * (black ? 1.5 : 0.8), col, black ? 0.9 : 0.65);
         });
       }
@@ -591,7 +602,7 @@ export class Renderer {
       this.seenFlash = fl.at;
       if (fl.j === 'miss') continue;
       const { x, y } = this.flashPos(fl), col = this.flashColor(fl);
-      const n = Math.round((fl.j === 'perfect' ? 34 : fl.j === 'good' ? 22 : 12) * (1 + (game.heat ?? 0) * 1.5));   // (more as it heats)
+      const n = Math.round((fl.j === 'perfect' ? 34 : fl.j === 'good' ? 22 : 12) * (1 + this.heat * 1.5) * (0.4 + 0.6 * this.fx));   // (more as it heats)
       for (let i = 0; i < n; i++) {
         const a = Math.random() * Math.PI * 2, v = 120 + Math.random() * (fl.j === 'perfect' ? 520 : 320);
         this.particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 220, life: 1, decay: 1.1 + Math.random() * 1.2,
@@ -727,7 +738,7 @@ export class Renderer {
     }
     const age = now - (game.lastMiss ?? -1e9);
     if (age < 450) {
-      const k = 1 - age / 450;
+      const k = (1 - age / 450) * (0.35 + 0.65 * this.fx);
       g.save();
       g.globalCompositeOperation = 'saturation';     // the colour drains for a moment
       g.fillStyle = `rgba(128,128,128,${0.6 * k})`; g.fillRect(0, 0, W, H);

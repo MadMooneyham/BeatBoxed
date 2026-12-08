@@ -46,6 +46,9 @@ The screen shows the whole FM-1, and the notes land on its keys: what you see is
 
 Without an FM-1 the knob turns play themselves on every level.
 
+**Setup → Notes** has the note speed, when the keys light up (on the FM-1 and on screen: as the note appears,
+halfway, or just before it lands), the note size, light trails, and Full or Calm effects.
+
 No FM-1? The computer keyboard is laid out like Penumbra's web emulator: white keys 1-8 on Q-I, 9-16 on A-K,
 black keys 1-11 on 1-0 and -, and ← → or the mouse wheel for the knobs. The drawn keys show their letters once
 you play from the keyboard.

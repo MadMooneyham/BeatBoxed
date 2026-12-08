@@ -34,8 +34,9 @@ A key that is held lights at once, before the game answers.
 - Keys: white key *i* and black key *j* by row (`js/input.js`, `KEYS` and `KEY_OF`).
 - Knob turns count for turn notes. MASTER is the game's volume. PLAY starts a track (the last one played, or the
   first) on the menu or the results screen, and HOME leaves one.
-- Lights: the keys the next notes land on light dim as the notes come (1.5 beats ahead) and lit just before (half
-  a beat). On the zone levels that's the zone's four keys, and every black key, dim, for a black note.
+- Lights: the keys the next notes land on light dim as the notes come (Setup's "Lights come on": by default soon
+  after the note appears on the highway, at least a beat ahead) and lit as they land (the last 30% of that, at
+  least half a beat). On the zone levels that's the zone's four keys, and every black key, dim, for a black note.
 - The screen gets the fullness, the combo and each judgement. It is extra colour: nothing on it is needed to play.
 
 The update protocol (M-UPGRADE, SysEx) is Felucca's, unchanged, so Penumbra's, M-VAVE's and other web installers
