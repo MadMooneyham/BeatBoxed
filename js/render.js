@@ -108,7 +108,10 @@ export class Renderer {
     const b = game.beatAt(perfNow), f = game.fullness;
     const pulse = b >= 0 ? Math.exp(-(b - Math.floor(b)) * 5) : 0;
     const th = song.def.theme ?? { hues: [260, 190], corona: 280 };
-    const fever = f >= 0.86;
+    // heat (Game.heat, the combo's tiers) turns everything up: the scene, the edges, the sparks, a glow round the
+    // screen; 'fever' (all-out colour) comes with a full meter or a long run
+    const heat = game.heat ?? 0, fever = f >= 0.86 || heat >= 0.8;
+    this.heat = heat;
     this.zones = song.match === 'zones';
     this.knobMode = game.knobMode;
     const an = game.e.analyser;
@@ -119,7 +122,7 @@ export class Renderer {
     g.save();
     if (shake) g.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
 
-    this.drawSky(th, f, pulse, dt, b, perfNow);
+    this.drawSky(th, Math.min(1, f + heat * 0.4), Math.min(1, pulse * (1 + heat)), dt * (1 + heat), b, perfNow);
     this.drawHighway(game, b, spb, f, pulse, fever, th, perfNow);
     this.drawBody(th, f, pulse);
     this.drawKeys(game, b, perfNow);
@@ -132,6 +135,7 @@ export class Renderer {
     this.drawHud(game, b, pulse, th);
     g.restore();
 
+    this.drawHeat(game, th, pulse, perfNow);
     if (msAge < 1400) this.drawMilestone(ms, msAge, th);
   }
 
@@ -218,7 +222,7 @@ export class Renderer {
         const xb = side < 0 ? L : R, p0 = this.P(xb, k.wyc, look * 1.05), p1 = this.P(xb, k.wyc, zNear);
         const col = fever ? `hsl(${(now / 6 + (side > 0 ? 180 : 0)) % 360}, 100%, 65%)` : side < 0 ? ZONE[0] : ZONE[3];
         g.strokeStyle = col;
-        for (const [lw, al] of [[3 + pulse * 3 * f, 0.85], [12, 0.15 + 0.2 * f]]) {
+        for (const [lw, al] of [[(3 + pulse * 3 * f) * (1 + this.heat), 0.85], [12 * (1 + this.heat), 0.15 + 0.2 * f + 0.3 * this.heat]]) {
           g.lineWidth = lw; g.globalAlpha = al;
           g.beginPath(); g.moveTo(p0.x, p0.y); g.lineTo(p1.x, p1.y); g.stroke();
         }
@@ -532,7 +536,9 @@ export class Renderer {
    *  says "this way"). Expert: in its knob's colour, labelled K1-K4. Auto (Easy, or no FM-1): a faint shimmer
    *  that plays itself. */
   drawTurn(n, b, spb, now) {
-    const { g, k } = this, L = k.kbX + k.m, R = k.kbX + k.kbW - k.m, mode = this.knobMode;
+    const { g, k } = this, mode = this.knobMode;
+    let L = k.kbX + k.m, R = k.kbX + k.kbW - k.m;
+    if (mode === 'named') { const q = (R - L) / 4; L += n.knob * q + 3; R = L + q - 6; }   // (Expert: its own quarter)
     const z0 = Math.max(this.zNear ?? 0, (n.beat - b) * spb), z1 = (n.end - b) * spb;
     if (z1 <= z0) return;
     const active = b >= n.beat && b <= n.end, missed = n.judged === 'miss', auto = n.judged === 'auto';
@@ -551,7 +557,7 @@ export class Renderer {
       g.fillStyle = on ? '#ffffff' : hexA(mode === 'named' ? shade(col, 0.5) : '#ffe0b8', 0.55 + 0.3 * (sweep < 1 ? 1 : 0));
       g.font = `800 ${Math.round(34 * p.f)}px system-ui`;
       const arrow = n.dir > 0 ? '↻' : '↺';
-      const marks = mode === 'named' ? [[-0.3, arrow], [0, `K${n.knob + 1}`], [0.3, arrow]] : [[-0.3, arrow], [0, arrow], [0.3, arrow]];
+      const marks = mode === 'named' ? [[0, s % 2 ? arrow : `K${n.knob + 1}`]] : [[-0.3, arrow], [0, arrow], [0.3, arrow]];
       for (const [off, t] of marks) g.fillText(t, p.x + off * (R - L) * p.f, p.y + 12 * p.f);
       if (on) this.add(() => this.glow(p.x, p.y, 70 * p.f, col, 0.7));
     }
@@ -566,7 +572,11 @@ export class Renderer {
   // ------------------------------------------------------------------------- hits and sparkle ---
   flashPos(fl) {
     const k = this.k;
-    if (fl.row === 'knob') return { x: this.w / 2, y: k.wyc - 30 };
+    if (fl.row === 'knob') {
+      if (this.knobMode !== 'named') return { x: this.w / 2, y: k.wyc - 30 };
+      const L = k.kbX + k.m, q = (k.kbW - 2 * k.m) / 4;
+      return { x: L + ((fl.knob ?? 0) + 0.5) * q, y: k.wyc - 30 };   // (Expert: the knob's quarter)
+    }
     if (fl.row === 'black') return { x: this.zones ? this.w / 2 : this.bx(fl.key), y: k.byc };
     return { x: this.zones ? this.zx(fl.zone) : this.wx(fl.key), y: k.wyc };
   }
@@ -581,7 +591,7 @@ export class Renderer {
       this.seenFlash = fl.at;
       if (fl.j === 'miss') continue;
       const { x, y } = this.flashPos(fl), col = this.flashColor(fl);
-      const n = fl.j === 'perfect' ? 34 : fl.j === 'good' ? 22 : 12;
+      const n = Math.round((fl.j === 'perfect' ? 34 : fl.j === 'good' ? 22 : 12) * (1 + (game.heat ?? 0) * 1.5));   // (more as it heats)
       for (let i = 0; i < n; i++) {
         const a = Math.random() * Math.PI * 2, v = 120 + Math.random() * (fl.j === 'perfect' ? 520 : 320);
         this.particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 220, life: 1, decay: 1.1 + Math.random() * 1.2,
@@ -688,7 +698,7 @@ export class Renderer {
     if (game.combo >= 10) {
       const s = 1 + pulse * 0.08;
       g.textAlign = 'center';
-      g.font = `900 ${Math.round(56 * s)}px system-ui`;
+      g.font = `900 ${Math.round(56 * s * (1 + 0.35 * this.heat))}px system-ui`;
       g.fillStyle = `hsla(${th.corona}, 100%, 82%, 0.92)`;
       g.fillText(game.combo, W / 2, H * 0.42);
       g.font = '800 13px system-ui'; g.fillStyle = 'rgba(255,255,255,0.7)';
@@ -701,6 +711,30 @@ export class Renderer {
       g.fillText(`${game.song.def.genre} · ${game.song.bpm} BPM · ${game.song.level}`, W / 2, H * 0.36 + 28);
       const n = Math.ceil(-b);
       if (n <= 4) { g.font = '900 64px system-ui'; g.fillStyle = `hsl(${th.corona}, 100%, 75%)`; g.fillText(n, W / 2, H * 0.52); }
+    }
+  }
+
+  /** The screen's edges: a glow in shifting colours as the combo heats up; a red pulse and a moment of washed-out
+   *  colour on a miss (reward and punishment you can see without reading a number). */
+  drawHeat(game, th, pulse, now) {
+    const { g, w: W, h: H } = this, heat = this.heat;
+    if (heat > 0.3) {
+      const a = (heat - 0.3) / 0.7, hue = heat >= 0.8 ? (now / 8) % 360 : th.corona;
+      const gr = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
+      gr.addColorStop(0, 'rgba(0,0,0,0)');
+      gr.addColorStop(1, `hsla(${hue}, 100%, 60%, ${(0.18 + 0.22 * pulse) * a})`);
+      this.add(() => { g.fillStyle = gr; g.fillRect(0, 0, W, H); });
+    }
+    const age = now - (game.lastMiss ?? -1e9);
+    if (age < 450) {
+      const k = 1 - age / 450;
+      g.save();
+      g.globalCompositeOperation = 'saturation';     // the colour drains for a moment
+      g.fillStyle = `rgba(128,128,128,${0.6 * k})`; g.fillRect(0, 0, W, H);
+      g.restore();
+      const gr = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.7);
+      gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, `rgba(255,40,70,${0.35 * k})`);
+      g.fillStyle = gr; g.fillRect(0, 0, W, H);
     }
   }
 

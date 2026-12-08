@@ -10,6 +10,10 @@ export const WINDOWS = { perfect: 0.05, good: 0.1, ok: 0.15 };
 // is and anything better fills it up. Stray presses cost nothing.
 const GAIN = { perfect: 0.035, good: 0.028, ok: 0.018, miss: -0.035 };
 const POINTS = { perfect: 300, good: 200, ok: 100, miss: 0 };
+// What each judgement does to the effects mix (wet): misses dry it out faster than hits fill it.
+const WET = { perfect: 0.05, good: 0.035, ok: 0.015, miss: -0.12 };
+/** The picture's heat for a combo: tiers at 10, 25, 50 and 100 (render.js turns it into intensity). */
+const heatFor = (c) => (c >= 100 ? 1 : c >= 50 ? 0.8 : c >= 25 ? 0.6 : c >= 10 ? 0.4 : c * 0.03);
 const START_FULLNESS = 0.22;
 const LEAD_IN = 2.0;          // seconds from START to the first bar
 
@@ -28,6 +32,13 @@ export class Game {
     this.keyHits = { white: new Array(16).fill(-1e9), black: new Array(11).fill(-1e9) };   // when each key went down
     this.knobs = [0, 1, 2, 3].map(() => ({ angle: 0, at: -1e9 }));
     this.milestone = null;
+    // Reward and punishment you can feel, on top of fullness (which decides what plays):
+    //   wet   how lush it sounds: a run of hits opens the room, the delay, the chorus and the stereo field;
+    //         misses dry it out and narrow it (Engine.setWet). 0..1, eased.
+    //   heat  how intense the picture is: it climbs with the combo (tiers at 10, 25, 50, 100) and cools fast on
+    //         a miss (render.js). 0..1, eased.
+    this.wetTarget = this.wet = 0.6;
+    this.heat = 0; this.lastMiss = -1e9;
     this.seq = new Sequencer(engine, song, () => this.fullness);
     this.turnWin = 0.5 * song.spb;     // a knob tick counts toward the turn slice it falls in, +/- this
   }
@@ -44,7 +55,7 @@ export class Game {
     this.lastFrame = performance.now();
     this.ended = false;
   }
-  stop() { this.seq.stop(); this.ended = true; }
+  stop() { this.seq.stop(); this.ended = true; this.e.setWet(0.6); }
 
   heardAt(perfMs) { return this.e.heardAt(perfMs); }
   /** Song position in beats as heard at perfMs. `input` applies the tap calibration offset. */
@@ -57,7 +68,8 @@ export class Game {
     this.counts[j]++;
     this.target = Math.min(1, Math.max(0, this.target + GAIN[j]));
     const now = performance.now();
-    if (j === 'miss') { this.combo = 0; }
+    this.wetTarget = Math.min(1, Math.max(0.05, this.wetTarget + WET[j]));
+    if (j === 'miss') { this.combo = 0; this.lastMiss = now; }
     else {
       this.combo++; this.maxCombo = Math.max(this.maxCombo, this.combo);
       if (MILESTONES.includes(this.combo) || (this.combo > 200 && this.combo % 100 === 0)) this.milestone = { n: this.combo, at: now };
@@ -179,6 +191,11 @@ export class Game {
     this.fullness += (this.target - this.fullness) * (1 - Math.exp(-dt / 1.2));
     this.peak = Math.max(this.peak, this.fullness);
     this.seq.shape(this.fullness);
+    // the effects mix eases toward the run (0.6 s); the heat climbs over ~1.5 s and cools in ~0.4 s
+    this.wet += (this.wetTarget - this.wet) * (1 - Math.exp(-dt / 0.6));
+    this.e.setWet(this.wet);
+    const h = heatFor(this.combo);
+    this.heat += (h - this.heat) * (1 - Math.exp(-dt / (h > this.heat ? 1.5 : 0.4)));
 
     if (b > this.song.totalBeats + 2 && !this.ended) {
       this.stop();
