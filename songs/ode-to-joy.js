@@ -1,7 +1,7 @@
-// Ode to Joy: a classic, as metal. Beethoven's tune (the Ninth Symphony's finale, 1824, public domain), turned
-// to D minor and played at 168 BPM: double-tracked palm-muted guitars, double kick, an orchestra and a choir behind.
-// The tune twice as it is, then shredded into sixteenths, a half-time breakdown, and the whole thing again a half
-// step up. Nasty on purpose. The leading note (C#) is a black key.
+// Ode to Joy: a classic, as jungle. Beethoven's tune (the Ninth Symphony's finale, 1824, public domain), turned
+// to D minor over chopped breakbeats at 165 BPM: a deep sub that slides, a reese, organ stabs, dark strings, a
+// choir. The tune rides at half the speed of the drums; the second time it's dressed with quick notes, then a
+// breakdown, and the last time a half step up. Played on a piano, as jungle loves. C# (the leading note) is a black key.
 // Format: see DESIGN.md "Song files".
 
 export default {
@@ -9,84 +9,85 @@ export default {
   id: 'ode-to-joy',
   title: 'Ode to Joy',
   after: 'Ludwig van Beethoven, Symphony No. 9 (1824)',
-  genre: 'Metal',
-  vibe: 'Beethoven with the gain all the way up',
-  bpm: 168,
+  genre: 'Jungle',
+  vibe: 'Beethoven down a dark alley, breakbeats rolling',
+  bpm: 165,
   key: 'D minor',
-  theme: { scene: 'tunnel', hues: [0, 25], corona: 8 },
-  delay: { beats: 0.75, feedback: 0.25 },
-  lead: { inst: 'guitar', opts: { bright: 0.95, decay: 1.2, drive: 3, gain: 0.7, strum: 0 }, bus: { reverb: 0.25, delay: 0.15 } },
+  theme: { scene: 'tunnel', hues: [95, 45], corona: 75 },
+  delay: { beats: 0.75, feedback: 0.4 },
+  lead: { inst: 'piano', opts: { gain: 0.85, r: 0.25 }, bus: { reverb: 0.35, delay: 0.25 } },
 
   layers: [
-    // core: the rhythm guitars, double-tracked (one each side), chugging the roots
-    { name: 'guitar L', core: true, part: 'line', inst: 'guitar', octave: 2, pattern: '1 1 1 . 1 1 1 . 1 1 1 . 1 . 5 .',
-      opts: { mute: true, drive: 4, bright: 0.85, gain: 0.7, strum: 0.004 }, bus: { gain: 0.8, reverb: 0.1, pan: -0.55 } },
-    { name: 'guitar R', core: true, part: 'line', inst: 'guitar', octave: 2, pattern: '1 1 1 . 1 1 1 . 1 1 1 . 1 . 5 .',
-      opts: { mute: true, drive: 4, bright: 0.75, gain: 0.7, strum: 0.006 }, bus: { gain: 0.8, reverb: 0.1, pan: 0.55 } },
-    { name: 'drums', enter: 0.15, part: 'drums',
+    // core: dark strings and the sub
+    { name: 'strings', core: true, part: 'chords', inst: 'strings', center: 60, legato: 1.05,
+      opts: { a: 0.6, r: 1.4, cutoff: 1800, vibrato: 6 }, bus: { gain: 0.6, reverb: 0.65, chorus: 0.2 } },
+    { name: 'sub', core: true, part: 'line', inst: 'bass808', octave: 1, step: 1, pattern: '1 - - 1 - - 5, -', legato: 1,
+      opts: { glide: 1.25, decay: 1.6, drive: 0.6 }, bus: { gain: 0.75, reverb: 0 } },
+    // the break: chopped, ghost notes on the snare, rolls into each new section
+    { name: 'break', enter: 0.15, part: 'drums',
       pattern: {
-        default: { kick: 'x.x.x.x.x.x.x.x.', snare: '....x.......x...', ride: 'x.x.x.x.x.x.x.x.' },
-        theme2: { kick: 'xxxxxxxxxxxxxxxx', snare: '....x.......x...', ride: 'x...x...x...x...' },
-        breakdown: { kick: 'x..x..x...x..x..', snare: '........x.......', crash: 'x...............' },
-        build: { kick: 'x.x.x.x.x.x.x.x.', snare: 'x.x.x.x.x.x.x.x.' },
+        default: { kick: 'x.........x.....', snare: '....x..g.g..x..g', hat: 'x.x.xxx.x.x.x.xx' },
+        theme2: { kick: 'x.x.......xx....', snare: '....x..g.g.gx.gx', hat: 'xgx.xxxgx.xgx.xx' },
+        breakdown: { kick: 'x...............', snare: '........x.......', hat: 'x...x...x...x...' },
+        build: { kick: 'x.........x.....', snare: 'x.x.x.x.x.x.x.x.', hat: 'x.x.x.x.x.x.x.x.' },
       },
-      fill: { kick: 'x.x.x.x.........', snare: 'x.x.............', tomH: '....xx..........', tomM: '......xx.xx.....', tomL: '...........xxxxx' },
-      kit: { kick: { inst: 'kick', gain: 0.9, opts: { start: 160, end: 50, decay: 0.18, click: 0.45 } },
-             snare: { inst: 'snare', gain: 0.85, opts: { decay: 0.18, freq: 1900 } }, ride: { inst: 'ride', gain: 0.35 },
-             crash: { inst: 'crash', gain: 0.6 },
-             tomH: { inst: 'tom', gain: 0.7, opts: { pitch: 200 } }, tomM: { inst: 'tom', gain: 0.7, opts: { pitch: 140 } },
-             tomL: { inst: 'tom', gain: 0.75, opts: { pitch: 90 } } },
+      fill: { kick: 'x.........x.....', snare: '....x..gx.xxXxXX', hat: 'x.x.xxx.........' },
+      kit: { kick: { inst: 'kick', gain: 0.9, opts: { start: 150, end: 50, decay: 0.22, click: 0.35 } },
+             snare: { inst: 'snare', gain: 0.85, opts: { decay: 0.16, freq: 2100 } }, hat: { inst: 'hat', gain: 0.45 } },
       bus: { gain: 0.95, reverb: 0.2 } },
-    { name: 'bass', enter: 0.32, part: 'line', inst: 'bass', octave: 1, step: 0.5, pattern: '1 1 1 1 1 1 5, 1',
-      opts: { cutoff: 900, q: 1, blip: 2, sustain: 0.7 }, bus: { gain: 0.9, reverb: 0.05 } },
-    { name: 'strings', enter: 0.5, part: 'chords', inst: 'strings', center: 64, legato: 1.02,
-      opts: { a: 0.25, r: 0.8, cutoff: 3600, vibrato: 8 }, bus: { gain: 0.55, reverb: 0.55, chorus: 0.15 } },
-    { name: 'organ', enter: 0.6, part: 'chords', inst: 'organ', center: 55, legato: 1,
-      opts: { bars: [8, 8, 6, 4, 0, 2], rotor: 'fast' }, bus: { gain: 0.35, reverb: 0.35, pan: -0.25 } },
-    { name: 'choir', enter: 0.7, part: 'chords', inst: 'choir', center: 67, legato: 1.05,
-      opts: { vowel: 'ah', a: 0.3, r: 0.9 }, bus: { gain: 0.6, reverb: 0.7 } },
-    { name: 'brass', enter: 0.86, part: 'chords', inst: 'brass', center: 62, pattern: 'x.......x.......', legato: 0.9,
-      opts: { cutoff: 3000, a: 0.03, r: 0.2 }, bus: { gain: 0.5, reverb: 0.45, pan: 0.25 } },
+    { name: 'reese', enter: 0.32, skip: ['breakdown'], part: 'line', inst: 'reese', octave: 1, step: 0.5,
+      pattern: '1 - - - - - - - 1 - - - 1 - 8 -', legato: 1, opts: { cutoff: 600, detune: 18, rate: 0.6 },
+      bus: { gain: 0.6, reverb: 0.05 } },
+    { name: 'stabs', enter: 0.5, part: 'chords', inst: 'organ', center: 64, pattern: '......x.........', legato: 0.25,
+      opts: { bars: [0, 8, 8, 6, 4, 0], rotor: 'fast' }, bus: { gain: 0.45, reverb: 0.5, delay: 0.45, pan: -0.25 } },
+    { name: 'ride', enter: 0.6, skip: ['intro', 'breakdown'], part: 'drums', pattern: { ride: 'x.x.x.x.x.x.x.x.', shaker: '..x...x...x...x.' },
+      kit: { ride: { inst: 'ride', gain: 0.35 }, shaker: { inst: 'shaker', gain: 0.45 } }, bus: { gain: 0.7, reverb: 0.3, pan: 0.25 } },
+    { name: 'pads', enter: 0.7, part: 'chords', inst: 'pad', center: 72, legato: 1.05,
+      opts: { cutoff: 2600, a: 0.8, r: 1.6, detune: 12 }, bus: { gain: 0.45, reverb: 0.7, pan: 0.2 } },
+    { name: 'violins', enter: 0.75, only: ['theme2', 'breakdown'], part: 'line', inst: 'strings', octave: 5, step: 1,
+      pattern: '8 - - - 10 - - - 12 - - - 10 - 9 -', legato: 1, opts: { a: 0.3, r: 0.8, cutoff: 5000, vibrato: 9 },
+      bus: { gain: 0.4, reverb: 0.65, pan: -0.3 } },
+    { name: 'choir', enter: 0.86, part: 'chords', inst: 'choir', center: 67, legato: 1.05,
+      opts: { vowel: 'ah', a: 0.5, r: 1.2 }, bus: { gain: 0.5, reverb: 0.8 } },
   ],
 
-  // step: 0.25 (sixteenths): the tune's quarter notes are eighths here, so each bar carries two of Beethoven's
+  // step: 0.5 (eighths): the tune's quarter notes are quarter notes; the drums run twice as fast around them
   sections: {
     intro: {
-      chords: 'Dm A Dm A', mute: ['drums', 'bass'], step: 0.25,
+      chords: 'Dm % A % Dm % A %', mute: ['break', 'reese'],
       melody: `D5 - - - . . . . ~> ~ ~ ~ . . . . | A4 - - - . . . . ~< ~ ~ ~ . . . . |
                D5 - - - . . . . ~> ~ ~ ~ . . . . | *C#5 - - - . . . . ~< ~ ~ ~ . . . .`,
     },
     theme: {   // the tune, in minor: twice, the middle, home again
-      chords: 'Dm A Dm Dm Bb A Dm Dm', step: 0.25,
+      chords: 'Dm % A % Dm % Dm % Bb % A % Dm % Dm %', fx: { crash: true },
       melody: `F5 - F5 - G5 - A5 - A5 - G5 - F5 - E5 - | D5 - D5 - E5 - F5 - F5 - - E5 E5 - - - |
                F5 - F5 - G5 - A5 - A5 - G5 - F5 - E5 - | D5 - D5 - E5 - F5 - E5 - - D5 D5 - - - |
                E5 - E5 - F5 - D5 - E5 - F5 G5 F5 - D5 - | E5 - F5 G5 F5 - E5 - D5 - E5 - A4 - - - |
                F5 - F5 - G5 - A5 - A5 - G5 - F5 - E5 - | D5 - D5 - E5 - F5 - E5 - - D5 D5 - - -`,
     },
-    theme2: {  // shredded: every note turned into a run
+    theme2: {  // dressed up: quick notes between the tune's own
       extends: 'theme',
-      melody: `F5 E5 F5 G5 A5 G5 A5 Bb5 A5 G5 F5 G5 F5 E5 D5 E5 | D5 E5 D5 E5 F5 E5 F5 G5 F5 - - E5 E5 - *C#5 - |
-               F5 E5 F5 G5 A5 G5 A5 Bb5 A5 G5 F5 G5 F5 E5 D5 E5 | D5 E5 D5 E5 F5 E5 F5 G5 E5 - - D5 D5 - - - |
-               E5 F5 E5 F5 F5 G5 D5 E5 E5 F5 F5 G5 F5 E5 D5 E5 | E5 F5 F5 G5 F5 E5 E5 D5 D5 E5 E5 F5 A4 - *C#5 - |
-               F5 E5 F5 G5 A5 G5 A5 Bb5 A5 G5 F5 G5 F5 E5 D5 E5 | D5 E5 D5 E5 F5 E5 F5 G5 E5 - - D5 D5 - - -`,
+      melody: `F5 - F5 G5 A5 - A5 - A5 Bb5 A5 G5 F5 - E5 - | D5 - D5 E5 F5 - F5 - F5 - - E5 E5 - *C#5 - |
+               F5 - F5 G5 A5 - A5 - A5 Bb5 A5 G5 F5 - E5 - | D5 - D5 E5 F5 - F5 G5 E5 - - D5 D5 - - - |
+               E5 - E5 F5 F5 - D5 - E5 - F5 G5 F5 - D5 - | E5 - F5 G5 F5 - E5 - D5 - E5 F5 A4 - *C#5 - |
+               F5 - F5 G5 A5 - A5 - A5 Bb5 A5 G5 F5 - E5 - | D5 - D5 E5 F5 - F5 G5 E5 - - D5 D5 - - -`,
     },
     build: {
-      chords: 'Gm Gm A A', step: 0.25, fx: { riser: 4 },
+      chords: 'Gm % Gm % A % A %', fx: { riser: 4 },
       melody: `A4 - A4 - A4 - A4 - Bb4 - Bb4 - Bb4 - Bb4 - | C5 - C5 - C5 - C5 - D5 - D5 - D5 - D5 - |
                E5 - E5 - E5 - E5 - F5 - F5 - F5 - F5 - | G5 - G5 - A5 - A5 - Bb5 - Bb5 - A5 - - -`,
     },
-    breakdown: {   // half time: heavy, slow, the knobs
-      chords: 'Bb % A %', step: 0.25, mute: ['organ'], fx: { down: true },
+    breakdown: {
+      chords: 'Bb % Bb % A % A %', mute: ['stabs'], fx: { down: true },
       melody: `D5 - - - - - - - . . . . . . . . | ~> ~ ~ ~ ~ ~ ~ ~ . . . . . . . . |
                A4 - - - - - - - . . . . . . . . | ~< ~ ~ ~ ~ ~ ~ ~ . . . . . . . .`,
     },
-    final: { extends: 'theme2', transpose: 1, fx: { crash: true, impact: true } },   // a half step up: nastier
-    final2: { extends: 'theme', transpose: 1, fx: { crash: true } },
+    final: { extends: 'theme2', transpose: 1, fx: { crash: true, impact: true } },   // a half step up
     outro: {
-      chords: 'Dm A Dm Dm', step: 0.25, transpose: 1, fx: { crash: true },
+      chords: 'Dm % A % Dm % Dm %', transpose: 1, mute: ['reese'],
       melody: `A5 - - - G5 - - - F5 - - - E5 - - - | D5 - - - - - - - . . . . . . . . |
                *C#5 - - - - - - - . . . . . . . . | D5 - - - . . ~> ~ ~ ~ . . . . . .`,
     },
   },
-  form: ['intro', 'theme', 'theme', 'build', 'theme2', 'breakdown', 'build', 'final', 'final2', 'outro'],
+  form: ['intro', 'theme', 'build', 'theme2', 'breakdown', 'build', 'final', 'outro'],
 };
