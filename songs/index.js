@@ -19,7 +19,9 @@ import dustEngine from './dust-engine.js';
 import canonInD from './canon-in-d.js';
 import swanLake from './swan-lake.js';
 import nachtmusik from './nachtmusik.js';
+import entertainer from './entertainer.js';
+import steamboatBill from './steamboat-bill.js';
 
 export default [firstLightSteps, neonCauseway, tidepoolLanterns, rainyWindowStudy, paperKites, copperTides, glitterFerry,
   openLate, concreteLumen, summitSignal, pixelLanternQuest, velocityBloom, odeToJoy, odeToJoyBigRoom, mountainKing, dustEngine,
-  canonInD, swanLake, nachtmusik];
+  canonInD, swanLake, nachtmusik, entertainer, steamboatBill];
