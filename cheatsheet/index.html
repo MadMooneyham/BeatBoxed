@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BeatBoxed Cheat Sheet</title>
+<meta name="description" content="BeatBoxed, the rhythm game for the M-VAVE FM-1, on one page: how to start, the keys and knobs, the notes, the levels and the score.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
+<style>
+/* paper first: made to be printed (one landscape page, A4 or Letter); a night version on screen when asked */
+:root { --paper: #fbfaf7; --ink: #17182a; --muted: #5d6078; --rule: #cfd0dc; --accent: #c2185b; --face: #fff; --fill: #eeedf3;
+        --key: #fff; --keyb: #2a2c3a; --keyb-ink: #fff; color-scheme: light; }
+@media screen and (prefers-color-scheme: dark) {
+  :root { --paper: #07080f; --ink: #ecebf6; --muted: #9a9fbd; --rule: #2a2d44; --accent: #ff5fa2; --face: #10121e;
+          --fill: #181a2a; --key: #e6e5f0; --keyb: #3a3d52; --keyb-ink: #fff; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 13px/1.38 "Barlow", "Helvetica Neue", Arial, sans-serif; }
+.sheet { max-width: 1120px; margin: 0 auto; padding: 22px 16px 28px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem 1rem; border-bottom: 2px solid var(--ink); padding-bottom: .35rem; }
+h1 { font: 700 26px/1 "Barlow Semi Condensed", sans-serif; letter-spacing: .14em; margin: 0; }
+header .sub { color: var(--muted); font-size: 14px; }
+header .links { margin-left: auto; display: flex; gap: 1rem; font-size: 13px; }
+a { color: var(--accent); }
+h2 { font: 700 12px/1.2 "Barlow Semi Condensed", sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin: 0 0 .3rem; }
+.start { display: grid; grid-template-columns: auto repeat(5, 1fr); gap: 4px 14px; align-items: baseline; margin: 7px 0 0;
+         padding: 0 0 6px; border-bottom: 1px solid var(--rule); font-size: 12.5px; }
+.start h2 { margin: 0; }
+.start p { margin: 0; }
+.start p b:first-child { color: var(--accent); }
+svg.panel { display: block; width: 100%; height: auto; margin: 10px 0 6px; }
+svg text { font-family: "Barlow Semi Condensed", "Arial Narrow", Arial, sans-serif; }
+.p-body { fill: var(--fill); stroke: var(--rule); stroke-width: 1.5; }
+.p-tray { fill: none; stroke: var(--rule); stroke-width: 1.2; stroke-dasharray: 3 3; }
+.p-off { opacity: .4; }
+.t-off { opacity: .45; }
+.p-key { fill: var(--key); stroke: var(--ink); stroke-width: 1.2; }
+.p-keyb { fill: var(--keyb); stroke: var(--keyb); }
+.p-ctl { fill: var(--face); stroke: var(--ink); stroke-width: 1.4; }
+.p-screen { fill: #07080f; stroke: var(--ink); stroke-width: 1.4; }
+.t-name { fill: var(--ink); font-weight: 700; font-size: 13px; letter-spacing: .05em; }
+.t-does { fill: var(--accent); font-weight: 600; font-size: 11.5px; }
+.t-small { fill: var(--muted); font-weight: 500; font-size: 10.5px; }
+.t-key { fill: #17182a; font-weight: 700; font-size: 13px; }
+.t-keyn { fill: #5d6078; font-weight: 500; font-size: 10.5px; }
+.t-keyb { fill: var(--keyb-ink); font-weight: 700; font-size: 11px; }
+.t-scr { fill: #ecebf6; font-weight: 600; font-size: 11px; letter-spacing: .06em; }
+.t-scr2 { fill: #ff5fa2; font-weight: 600; font-size: 10px; }
+.cols { display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 14px 22px; }
+@media screen and (max-width: 860px) { .cols, .start { grid-template-columns: 1fr; } .panelbox { overflow-x: auto; } svg.panel { min-width: 760px; } }
+table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+th, td { text-align: left; padding: 2px 6px 2px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font: 600 11px "Barlow Semi Condensed", sans-serif; letter-spacing: .06em; color: var(--muted); text-transform: uppercase; }
+td b { font-weight: 600; }
+section { break-inside: avoid; }
+section + section { margin-top: 10px; }
+.note { color: var(--muted); font-size: 12px; margin: .3rem 0 0; }
+ul.tight { margin: 0; padding-left: 1rem; }
+ul.tight li { margin: 0 0 1px; }
+footer { margin-top: 10px; padding-top: 6px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 11.5px; display: flex; flex-wrap: wrap; gap: .2rem 1.2rem; }
+@media print {
+  @page { size: landscape; margin: 9mm; }
+  body { font-size: 11.2px; background: #fff; }
+  .sheet { max-width: none; padding: 0; zoom: .82; }
+  header .links { display: none; }
+  table { font-size: 10.8px; }
+  .note, footer { font-size: 10px; }
+  svg.panel { width: 64%; max-width: 570px; margin: 2px auto 0; }
+  .start { font-size: 11px; margin-top: 4px; padding-bottom: 4px; }
+}
+</style>
+</head>
+<body>
+<div class="sheet">
+<header>
+  <h1>BEATBOXED</h1>
+  <span class="sub">1.0 · a rhythm game for the M-VAVE FM-1 · cheat sheet</span>
+  <nav class="links" aria-label="BeatBoxed pages"><a href="../">Play it</a><a href="https://github.com/MadMooneyham/BeatBoxed#readme">Read me</a><a href="https://github.com/MadMooneyham/BeatBoxed/releases">Releases</a></nav>
+</header>
+
+<div class="start">
+  <h2>Start</h2>
+  <p><b>1</b> Open <a href="../">the game</a> in <b>Chrome or Edge</b> (they have Web MIDI). No FM-1? Play on the computer keyboard right away.</p>
+  <p><b>2</b> Plug the FM-1 in over USB. The first time, allow MIDI when the browser asks.</p>
+  <p><b>3</b> <b>Your FM-1 → Install the controller firmware</b>, once. The FM-1 goes silent: the browser makes all the sound.</p>
+  <p><b>4</b> <b>Setup → Latency tap test</b>, once, on the speakers or headphones you'll play on.</p>
+  <p><b>5</b> Pick a track and a level, press <b>PLAY</b>. Notes fall onto the drawn FM-1: press the key they land on.</p>
+</div>
+
+<div class="panelbox">
+<svg class="panel" viewBox="0 0 1000 508" role="img" aria-labelledby="panel-t panel-d">
+  <title id="panel-t">The FM-1's panel, labelled for BeatBoxed</title>
+  <desc id="panel-d">The 16 white keys and 11 black keys are where the notes land: press the one a note falls onto. Knobs 1 to 4 play the turn notes.
+    MASTER is the volume. In the menu: SELECT and the knobs scroll the songs, ALGORITHM picks the level, PRESETS the genre, PLAY plays.
+    In a song, HOME leaves it. The other buttons do nothing in the game. On the computer keyboard: white keys Q to I and A to K,
+    black keys 1 to 0 and minus, the arrow keys or the mouse wheel for the knobs, Enter to play, Esc to leave.</desc>
+  <rect class="p-body" x="2" y="2" width="996" height="504" rx="34"/>
+
+  <!-- the left knobs -->
+  <g>
+    <circle class="p-ctl" cx="95" cy="70" r="20"/><text class="t-name" x="95" y="40" text-anchor="middle">MASTER</text>
+    <text class="t-does" x="95" y="106" text-anchor="middle">volume</text>
+    <circle class="p-ctl" cx="215" cy="70" r="20"/><text class="t-name" x="215" y="40" text-anchor="middle">SELECT</text>
+    <text class="t-does" x="215" y="106" text-anchor="middle">menu: scroll songs</text><text class="t-small" x="215" y="119" text-anchor="middle">keyboard: ↑ ↓</text>
+    <circle class="p-ctl" cx="95" cy="176" r="20"/><text class="t-name" x="95" y="147" text-anchor="middle">PRESETS</text>
+    <text class="t-does" x="95" y="212" text-anchor="middle">menu: genre</text>
+    <circle class="p-ctl" cx="215" cy="176" r="20"/><text class="t-name" x="215" y="147" text-anchor="middle">ALGORITHM</text>
+    <text class="t-does" x="215" y="212" text-anchor="middle">menu: level</text>
+  </g>
+  <g>
+    <rect class="p-ctl p-off" x="52" y="244" width="78" height="28" rx="7"/><text class="t-name t-off" x="91" y="263" text-anchor="middle">OCT−</text>
+    <rect class="p-ctl p-off" x="156" y="244" width="78" height="28" rx="7"/><text class="t-name t-off" x="195" y="263" text-anchor="middle">OCT+</text>
+  </g>
+
+  <!-- the screen -->
+  <rect class="p-screen" x="300" y="26" width="236" height="236" rx="18"/>
+  <circle cx="418" cy="104" r="44" fill="none" stroke="#3a3d52" stroke-width="7"/>
+  <path d="M418 60 A44 44 0 1 1 375 115" fill="none" stroke="#ff5fa2" stroke-width="7" stroke-linecap="round"/>
+  <text class="t-scr" x="418" y="108" text-anchor="middle" style="font-size:22px">99</text>
+  <text class="t-scr2" x="418" y="124" text-anchor="middle" style="fill:#9a9fbd">COMBO</text>
+  <text class="t-scr" x="418" y="186" text-anchor="middle" style="font-size:17px;fill:#fff3a0">PERFECT</text>
+  <text class="t-scr" x="418" y="214" text-anchor="middle" style="fill:#9a9fbd">78% FULL</text>
+  <text class="t-scr2" x="418" y="244" text-anchor="middle">the ring fills with the music</text>
+  <text class="t-small" x="418" y="282" text-anchor="middle">extra colour: nothing on it is needed to play</text>
+
+  <!-- the four knobs -->
+  <g>
+    <circle class="p-ctl" cx="610" cy="70" r="19"/><text class="t-name" x="610" y="44" text-anchor="middle">KNOB 1</text>
+    <circle class="p-ctl" cx="714" cy="70" r="19"/><text class="t-name" x="714" y="44" text-anchor="middle">KNOB 2</text>
+    <circle class="p-ctl" cx="818" cy="70" r="19"/><text class="t-name" x="818" y="44" text-anchor="middle">KNOB 3</text>
+    <circle class="p-ctl" cx="922" cy="70" r="19"/><text class="t-name" x="922" y="44" text-anchor="middle">KNOB 4</text>
+    <text class="t-does" x="766" y="106" text-anchor="middle">turn notes ↻ ↺ (Expert names the knob) · menu: scroll</text>
+    <text class="t-small" x="766" y="120" text-anchor="middle">keyboard: ← → or the mouse wheel</text>
+  </g>
+
+  <!-- the buttons -->
+  <g id="btns"></g>
+
+  <!-- the keys -->
+  <g id="keys"></g>
+  <text class="t-small" x="40" y="497">On each key: the computer key that stands in for it (the drawn FM-1 shows them once you play from the keyboard).</text>
+  <text class="t-does" x="960" y="497" text-anchor="end">the notes land on these keys: press the one they fall onto</text>
+</svg>
+</div>
+<script>
+// the buttons and keys, drawn from two lists (the FM-1's own places, as Penumbra's cheat sheet draws them)
+(function () {
+  const NS = 'http://www.w3.org/2000/svg';
+  function el(parent, tag, attrs, text) {
+    const e = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    if (text !== undefined) e.textContent = text;
+    parent.appendChild(e);
+    return e;
+  }
+  const ROW1 = [['FX'], ['SEL'], ['ENV'], ['LFO'], ['EDIT'], ['GLO']];
+  const ROW2 = [['HOME', 'leave the song', 'menu: songs · Esc'], ['SAVE'], ['ARP'], ['SEQ'], ['PLAY', 'play the song', 'results: again · Enter'], ['REC']];
+  const btns = document.getElementById('btns');
+  el(btns, 'rect', { class: 'p-tray', x: 568, y: 136, width: 412, height: 186, rx: 14 });
+  [ROW1, ROW2].forEach((row, r) => row.forEach(([name, does, more], i) => {
+    const x = 578 + i * 67, y = 146 + r * 88, off = !does;
+    el(btns, 'rect', { class: 'p-ctl' + (off ? ' p-off' : ''), x, y, width: 58, height: 38, rx: 8 });
+    el(btns, 'text', { class: 't-name' + (off ? ' t-off' : ''), x: x + 29, y: y + 24, 'text-anchor': 'middle' }, name);
+    if (does) el(btns, 'text', { class: 't-does', x: x + 29, y: y + 54, 'text-anchor': 'middle' }, does);
+    if (more) el(btns, 'text', { class: 't-small', x: x + 29, y: y + 67, 'text-anchor': 'middle' }, more);
+  }));
+  el(btns, 'text', { class: 't-small', x: 774, y: 314, 'text-anchor': 'middle' }, 'the greyed ones do nothing in the game');
+  const keys = document.getElementById('keys');
+  const x0 = 36, y0 = 340, w = 928, h = 138, pitch = (w - 24) / 16, kw = pitch * 0.8;
+  const WHITE = 'QWERTYUIASDFGHJK', BLACK = '1234567890-';
+  el(keys, 'rect', { class: 'p-tray', x: x0, y: y0, width: w, height: h, rx: 14 });
+  for (let i = 0; i < 16; i++) {
+    const x = x0 + 12 + i * pitch + (pitch - kw) / 2;
+    el(keys, 'rect', { class: 'p-key', x, y: y0 + 68, width: kw, height: 60, rx: kw / 2 });
+    el(keys, 'text', { class: 't-key', x: x + kw / 2, y: y0 + 104, 'text-anchor': 'middle' }, WHITE[i]);
+    el(keys, 'text', { class: 't-keyn', x: x + kw / 2, y: y0 + 120, 'text-anchor': 'middle' }, String(i + 1));
+  }
+  const AFTER = [0, 1, 2, 4, 5, 7, 8, 9, 11, 12, 14];
+  AFTER.forEach((a, k) => {
+    const cx = x0 + 12 + (a + 1) * pitch;
+    el(keys, 'rect', { class: 'p-keyb', x: cx - kw / 2, y: y0 + 12, width: kw, height: 54, rx: kw / 2 });
+    el(keys, 'text', { class: 't-keyb', x: cx, y: y0 + 44, 'text-anchor': 'middle' }, BLACK[k]);
+  });
+})();
+</script>
+
+<div class="cols">
+  <div>
+    <section>
+      <h2>The notes</h2>
+      <table>
+        <tr><td><b>Tap</b></td><td>Press the key the note lands on, as it lands.</td></tr>
+        <tr><td><b>Black note</b></td><td>The black key it falls toward (the tune's sharps and flats).</td></tr>
+        <tr><td><b>Chord</b></td><td>Notes on the same beat: press them together.</td></tr>
+        <tr><td><b>Hold</b></td><td>A note with a tail: keep the key down to the end for bonus points. Letting go early is never a miss.</td></tr>
+        <tr><td><b>Turn</b></td><td>A band marked ↻ or ↺: turn a knob that way while it passes. On Expert it names the knob (K1-K4, in its colour).</td></tr>
+      </table>
+    </section>
+    <section>
+      <h2>Fullness: the music is the meter</h2>
+      <ul class="tight">
+        <li>Hit notes and the track fills out: more instruments come in, the sound brightens, the room and the stereo open.</li>
+        <li>Miss and it thins and dries out again. It never falls silent, and the notes you hit are the melody itself.</li>
+        <li>A long combo heats up the picture (at 10, 25, 50 and 100); a miss cools it.</li>
+      </ul>
+    </section>
+  </div>
+  <div>
+    <section>
+      <h2>The levels</h2>
+      <table>
+        <tr><th>Level</th><th>Keys</th><th>Turns</th></tr>
+        <tr><td><b>Easy</b></td><td>Zones: any white key in the lit group of four, any black key for a black note. Only the main notes; the rest play by themselves.</td><td>Play themselves</td></tr>
+        <tr><td><b>Normal</b></td><td>Zones, every note.</td><td>Any knob</td></tr>
+        <tr><td><b>Hard</b></td><td>The real keys. A neighbouring key still counts (up to good).</td><td>Any knob, the right way</td></tr>
+        <tr><td><b>Expert</b></td><td>The real keys, exactly.</td><td>The named knob, the right way</td></tr>
+      </table>
+      <p class="note">Without an FM-1 the turns play themselves on every level.</p>
+    </section>
+    <section>
+      <h2>Setup → Notes</h2>
+      <p style="margin:0">Note speed; when the keys light up (as a note appears, halfway, or just before it lands), on the FM-1 and on screen; note size; light trails; Full or Calm effects.</p>
+    </section>
+  </div>
+  <div>
+    <section>
+      <h2>The score</h2>
+      <table>
+        <tr><th>Judgement</th><th>Timing</th><th>Points</th></tr>
+        <tr><td><b>Perfect</b></td><td>within 50 ms</td><td>300</td></tr>
+        <tr><td><b>Good</b></td><td>within 100 ms</td><td>200</td></tr>
+        <tr><td><b>OK</b></td><td>within 150 ms</td><td>100</td></tr>
+        <tr><td><b>Miss</b></td><td>later, or not at all</td><td>0, the combo ends</td></tr>
+      </table>
+      <p class="note">The combo multiplies the points, up to double at 50 in a row. Holds add a bonus for every beat held.</p>
+      <table style="margin-top:6px">
+        <tr><th>Result</th><th>Accuracy</th></tr>
+        <tr><td><b>Radiant</b></td><td>90% and up</td></tr>
+        <tr><td><b>Glowing</b></td><td>75% and up</td></tr>
+        <tr><td><b>Bright</b></td><td>55% and up</td></tr>
+        <tr><td><b>Warm</b></td><td>below that</td></tr>
+      </table>
+    </section>
+    <section>
+      <h2>Going back</h2>
+      <p style="margin:0">BeatBoxed's firmware replaces the one on your FM-1. To return, install your previous firmware with its own installer (Penumbra's web installer can also put M-VAVE's own firmware back).</p>
+    </section>
+  </div>
+</div>
+
+<footer>
+  <span>BeatBoxed by Lunar Eclipse Forge · GPL-3.0</span>
+  <span>22 tracks: BeatBoxed's own, and classics from their public-domain scores</span>
+  <span>madmooneyham.github.io/BeatBoxed</span>
+</footer>
+</div>
+</body>
+</html>

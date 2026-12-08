@@ -26,6 +26,9 @@ To run it locally:
 
 Then open **http://localhost:8010** (Web MIDI needs localhost or https). Pick a track.
 
+Everything on one page, made to print: the
+**[cheat sheet](https://madmooneyham.github.io/BeatBoxed/cheatsheet/)** (`cheatsheet/index.html`).
+
 ## The FM-1: the BeatBoxed controller firmware
 
 The game plays with an FM-1 running BeatBoxed's own controller firmware (`firmware/`). It makes the FM-1 a plain,
@@ -86,6 +89,7 @@ you play from the keyboard.
 - `tools/check-songs.mjs`: `node tools/check-songs.mjs` compiles every track and prints any warnings
 - `fmhub.json`, `assets/card.png`: The Firmware Hub's listing and its card; `tools/make-card.py` draws the card
   (`python3 tools/make-card.py`, needs Pillow)
+- `cheatsheet/`: the one-page cheat sheet (the hub's sheet key links to it)
 - `RELEASE-1.0.md`: what's in the release
 
 Pick your FM-1's finish on the menu (the seven it is sold in), and the drawn one matches.

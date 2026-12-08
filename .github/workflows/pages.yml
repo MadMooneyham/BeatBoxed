@@ -1,5 +1,6 @@
 # Publish the game to GitHub Pages: the page, its scripts, the tracks, and the controller firmware package
 # (firmware/beatboxed-fm1.fwsc, for the page's installer). Static files, no build: what's in main is the site.
+# The cheat sheet (cheatsheet/) goes with it: The Firmware Hub links to it from the card.
 # Runs on every push to main, or by hand (Actions > Pages > Run workflow).
 name: Pages
 
@@ -25,7 +26,7 @@ jobs:
       - name: Gather the site
         run: |
           mkdir -p _site/firmware
-          cp -r index.html css js songs LICENSE _site/
+          cp -r index.html css js songs cheatsheet LICENSE _site/
           cp firmware/beatboxed-fm1.fwsc _site/firmware/
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v5
