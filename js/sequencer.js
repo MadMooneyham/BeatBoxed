@@ -23,6 +23,7 @@ export class Sequencer {
       return { def: l, gate, swell, bus, on, liveUntil: on ? Infinity : -1, next: 0 };
     });
     this.lead = engine.bus({ reverb: 0.3, delay: 0.2, ...song.def.lead.bus, direct: true });
+    this.voiceBuses = new Map();                  // (a section's voice with a bus of its own: busFor)
     this.fx = engine.bus({ gain: 0.8, reverb: 0.45, delay: 0.15 });   // (builds and crashes: song.js fx)
     this.autoNext = 0;
     this.fxNext = 0;
@@ -41,7 +42,7 @@ export class Sequencer {
     const now = this.e.ctx.currentTime;
     for (const l of this.layers) { l.gate.gain.cancelScheduledValues(now); l.gate.gain.setTargetAtTime(0, now, 0.3); }
     // let the tails ring out, then give the channels back (off the pump's list, disconnected)
-    const buses = [...this.layers.map((l) => l.bus), this.lead, this.fx];
+    const buses = [...this.layers.map((l) => l.bus), this.lead, this.fx, ...this.voiceBuses.values()];
     setTimeout(() => buses.forEach((b) => b.release()), 4000);
   }
 
@@ -117,14 +118,22 @@ export class Sequencer {
     }
   }
 
+  /** The bus a melody voice plays on: the lead's, or the voice's own when it has one (`bus` on a section's lead:
+   *  its own sends and inserts, a lo-fi piano say), made the first time it's heard. */
+  busFor(L) {
+    if (!L.bus || L === this.song.def.lead) return this.lead;
+    if (!this.voiceBuses.has(L)) this.voiceBuses.set(L, this.e.bus({ reverb: 0.3, delay: 0.2, ...L.bus, direct: true }));
+    return this.voiceBuses.get(L);
+  }
+
   /** The melody voice: what a hit (or Easy's auto notes) plays. At full fullness an octave sparkles above. */
   playLead(n, t, vel = 1) {
     const L = n.voice ?? this.song.def.lead;   // (a section can hand the tune to another instrument: sec.lead)
-    const dur = Math.max(0.12, n.dur * this.song.spbAt(n.beat) * 0.95);
-    this.e.play(L.inst, this.lead.input, t, n.pitch + (L.octave ?? 0) * 12, dur, vel, L.opts ?? {});
+    const dur = Math.max(0.12, n.dur * this.song.spbAt(n.beat) * 0.95), out = this.busFor(L).input;
+    this.e.play(L.inst, out, t, n.pitch + (L.octave ?? 0) * 12, dur, vel, L.opts ?? {});
     // the stack: other voices doubling the tune (lead.with: [{ inst, opts, octave, gain }]), so it sounds produced
-    for (const w of L.with ?? []) this.e.play(w.inst, this.lead.input, t, n.pitch + (w.octave ?? 0) * 12, dur, vel * (w.gain ?? 0.5), w.opts ?? {});
+    for (const w of L.with ?? []) this.e.play(w.inst, out, t, n.pitch + (w.octave ?? 0) * 12, dur, vel * (w.gain ?? 0.5), w.opts ?? {});
     if (this.getFullness() >= 0.85 && L.sparkle !== false)
-      this.e.play('bell', this.lead.input, t, n.pitch + 12, dur, vel * 0.35, { decay: 1.4, index: 1.2, ratio: 2 });
+      this.e.play('bell', out, t, n.pitch + 12, dur, vel * 0.35, { decay: 1.4, index: 1.2, ratio: 2 });
   }
 }

@@ -101,6 +101,10 @@ const FX = {
   impact: () => [{ inst: 'impact', at: 0, dur: 0.1, vel: 0.9 }],
   down: () => [{ inst: 'downlifter', at: 0, dur: 8, vel: 0.8 }],
   riser: (v, beats) => { const b = (v === true ? 2 : v) * 4; return [{ inst: 'uplifter', at: beats - b, dur: b, vel: 0.85 }]; },
+  // the backing thinned from the bottom up over the last v bars (a high-pass opening), back full on the next bar
+  sweep: (v, beats) => { const b = (v === true ? 2 : v) * 4; return [{ inst: 'sweep', at: beats - b, dur: b, vel: 1 }]; },
+  // turntable scratches on the section's last beats
+  scratch: (_v, beats) => [{ inst: 'scratch', at: beats - 2, dur: 0.2, vel: 0.8 }, { inst: 'scratch', at: beats - 1, dur: 0.2, vel: 0.9 }],
 };
 
 /** The tempo map: segments of steady or ramping tempo, from the sections' `bpm` (a number, or [from, to] to

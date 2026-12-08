@@ -1,20 +1,28 @@
 // The Entertainer: a ragtime classic, as big beat. Joplin's first two strains exactly as he wrote them (The
 // Entertainer, 1902, public domain; from the original edition), C major, 132 BPM. Each of his 2/4 bars is one
 // bar here, his sixteenths the chart's eighths.
-//   his introduction; the first strain on a ragtime piano over a stride left hand; the whole strain again with the
-//   break kicking in; the second strain on an acid lead, an organ behind; a build; the drop (the first strain on a
-//   big lead with held chords); a held breakdown with turns; the last drop a step up.
+//   his introduction, off a dusty old record; the first strain on that sampled piano, a break thumping through the
+//   wall; the strain again with the break kicked in hard (crushed, overdriven), a fuzz bass; the second strain on a
+//   squelching 303, its acid line under it; a filter-sweep build with scratches; the drop (the first strain on a
+//   big distorted saw over the break, the 303 and an overdriven organ); a breakdown with turns; the last drop a
+//   step up.
 // The chromatic notes (D#, F#, A#) are the black keys.
 // Format: see DESIGN.md "Song files".
 
-const RAG = { inst: 'piano', opts: { gain: 0.9, r: 0.3 },
-  with: [{ inst: 'piano', octave: -1, gain: 0.35, opts: { gain: 0.7 } }] };    // Joplin doubles his tune in octaves
-const ACID = { inst: 'lead', opts: { cutoff: 2200, vibrato: 4, voices: [['square', 0], ['sawtooth', -12]] },
-  with: [{ inst: 'bass', octave: -1, gain: 0.3, opts: { cutoff: 1400, q: 9, blip: 4 } }, { inst: 'piano', gain: 0.35, opts: { gain: 0.8 } }] };
-const BIG = { inst: 'lead', opts: { cutoff: 3600, vibrato: 6, voices: [['sawtooth', -12], ['sawtooth', 12], ['square', 0]] },
-  with: [{ inst: 'piano', gain: 0.45, opts: { gain: 0.85 } }, { inst: 'brass', gain: 0.3, opts: { cutoff: 3000, a: 0.01, r: 0.15 } },
-         { inst: 'bell', octave: 1, gain: 0.12, opts: { decay: 0.6, index: 1, ratio: 2 } }] };
-const ORGAN = { inst: 'organ', opts: { bars: [8, 8, 6, 0, 0, 4], rotor: 'fast' },
+// the sampled 78: the ragtime piano, crunchy and dusty (Joplin doubles his tune in octaves)
+const RAG = { inst: 'piano', opts: { gain: 0.9, r: 0.25 }, bus: { gain: 0.75, lofi: [180, 5200], crush: 7, drive: 0.8, reverb: 0.2, delay: 0.1 },
+  with: [{ inst: 'piano', octave: -1, gain: 0.35, opts: { gain: 0.7 } }] };
+// the same sample, cleaned up and pushed hard with an organ behind it (the strain over the full break)
+const RAG2 = { inst: 'piano', opts: { gain: 0.9, r: 0.25 }, bus: { gain: 0.8, lofi: [120, 9000], crush: 10, drive: 1.2, reverb: 0.25, delay: 0.2 },
+  with: [{ inst: 'piano', octave: -1, gain: 0.35, opts: { gain: 0.7 } }, { inst: 'organ', gain: 0.3, opts: { bars: [0, 8, 8, 4, 0, 2], rotor: 'fast' } }] };
+// a 303 squelching the second strain, another an octave down on a square
+const ACID = { inst: 'acid', opts: { cutoff: 650, q: 16, env: 6, decay: 0.22, drive: 1.6 }, bus: { drive: 0.5, reverb: 0.15, delay: 0.3 },
+  with: [{ inst: 'acid', octave: -1, gain: 0.55, opts: { cutoff: 320, q: 12, env: 8, wave: 'square', drive: 2 } }, { inst: 'piano', gain: 0.3, opts: { gain: 0.8 } }] };
+// the drop: a big distorted saw, a 303 under it, the piano and an organ for the rag in it
+const BIG = { inst: 'supersaw', opts: { cutoff: 4800, detune: 22, env: 3, drive: 1.3, sub: 0.3, r: 0.2 }, bus: { drive: 0.4, reverb: 0.3, delay: 0.25 },
+  with: [{ inst: 'acid', octave: -1, gain: 0.45, opts: { cutoff: 500, q: 14, env: 6, drive: 2 } }, { inst: 'piano', gain: 0.45, opts: { gain: 0.85 } },
+         { inst: 'organ', gain: 0.25, opts: { bars: [8, 8, 8, 0, 0, 4], rotor: 'fast' } }] };
+const ORGAN = { inst: 'organ', opts: { bars: [8, 8, 6, 0, 0, 4], rotor: 'slow' }, bus: { drive: 0.9, reverb: 0.45, delay: 0.2 },
   with: [{ inst: 'piano', gain: 0.4, opts: { gain: 0.8 } }] };
 
 // Joplin's first strain, sixteen bars (each sixteenth an eighth step), first and second endings
@@ -50,38 +58,49 @@ export default {
   bpm: 132,
   key: 'C major',
   theme: { scene: 'tunnel', hues: [20, 160], corona: 30 },
-  duck: 0.4,
+  duck: 0.35,
   delay: { beats: 0.75, feedback: 0.35 },
-  lead: { ...BIG, bus: { reverb: 0.3, delay: 0.25 } },
+  lead: { ...BIG },
 
   layers: [
-    { name: 'vinyl', core: true, only: ['intro', 'a1', 'outro'], part: 'drums', pattern: { crackle: 'x...x...x...x...' },
-      kit: { crackle: { inst: 'crackle', gain: 0.6 } }, bus: { gain: 0.5 } },
-    // the stride left hand: a low note on one and three, the chord on two and four (his bass eighths)
+    { name: 'crackle', core: true, only: ['intro', 'a1', 'breakdown', 'outro'], part: 'drums', pattern: { crackle: 'x...x...x...x...' },
+      kit: { crackle: { inst: 'crackle', gain: 0.7 } }, bus: { gain: 0.5 } },
+    // the sampled stride left hand, looped: a low note on one and three, the chord on two and four, crushed
     { name: 'stride', core: true, skip: ['breakdown'], part: 'line', inst: 'piano', octave: 2, step: 0.5, pattern: '1 . . . 5, . . .',
-      opts: { gain: 0.8, r: 0.3 }, legato: 0.8, bus: { gain: 0.6, reverb: 0.25 } },
+      opts: { gain: 0.85, r: 0.25 }, legato: 0.8, bus: { gain: 0.5, lofi: [120, 5000], crush: 7, drive: 1, reverb: 0.2 } },
     { name: 'chords', core: true, skip: ['breakdown'], part: 'chords', inst: 'piano', center: 60, pattern: '....x.......x...', legato: 0.4,
-      opts: { gain: 0.7, r: 0.2 }, bus: { gain: 0.5, reverb: 0.25 } },
+      opts: { gain: 0.75, r: 0.2 }, bus: { gain: 0.42, lofi: [200, 5000], crush: 7, drive: 1, reverb: 0.2 } },
     { name: 'pad', core: true, only: ['breakdown'], part: 'chords', inst: 'strings', center: 64, legato: 1.05,
-      opts: { a: 0.4, r: 1, cutoff: 2800, vibrato: 6 }, bus: { gain: 0.5, reverb: 0.6 } },
-    // the break: a chopped big-beat kit
-    { name: 'drums', enter: 0.25, skip: ['intro', 'a1', 'breakdown', 'outro'], part: 'drums',
-      pattern: { default: { kick: 'x.....x...x.....', snare: '....x.......x...', hat: 'x.xxx.x.x.xxx.x.', open: '..............o.' },
-                 a2: { kick: 'x.......x.......', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.' },
-                 build: { kick: 'x...x...x...x...', snare: 'x.x.x.x.x.x.x.x.' } },
-      fill: { kick: 'x.....x...x.....', snare: '........x.xxxxXX' },
-      kit: { kick: { inst: 'kick', gain: 0.95, opts: { start: 120, end: 45, decay: 0.35, click: 0.4 } },
-             snare: { inst: 'snare', gain: 0.75, opts: { decay: 0.18, freq: 1800 } }, hat: { inst: 'hat', gain: 0.35 }, open: { inst: 'hat', gain: 0.6 } },
-      bus: { gain: 0.95, reverb: 0.15 } },
-    // a squelching acid line under the second strain and the drops
-    { name: 'acid', enter: 0.4, only: ['b', 'drop', 'final'], part: 'line', inst: 'bass', octave: 1,
-      pattern: '1 1 8 1 . 1 5 . 1 1 8 1 . 5 3 .', opts: { cutoff: 800, q: 12, blip: 5, sustain: 0.3 }, legato: 0.6, bus: { gain: 0.6, reverb: 0.05, delay: 0.1 } },
+      opts: { a: 0.4, r: 1, cutoff: 2400, vibrato: 6 }, bus: { gain: 0.5, reverb: 0.6, lofi: [200, 6000] } },
+    // the break heard through the wall (the first strain), then kicked in: crushed and overdriven
+    { name: 'wall', enter: 0.1, only: ['a1', 'breakdown'], part: 'drums',
+      pattern: { kick: 'x.........x.....', snare: '....x..g.g..x...', hat: 'x.x.x.x.x.x.x.x.' },
+      kit: { kick: { inst: 'kick', gain: 1, opts: { start: 110, end: 45, decay: 0.4 } }, snare: { inst: 'snare', gain: 0.8, opts: { decay: 0.2, freq: 1800 } },
+             hat: { inst: 'hat', gain: 0.4 } }, bus: { gain: 0.8, lp: 650, drive: 1, reverb: 0.1 } },
+    { name: 'break', enter: 0.2, skip: ['intro', 'a1', 'breakdown', 'outro'], part: 'drums',
+      pattern: { default: { kick: 'x.........x.x...', snare: '....x..g.g..x..g', hat: 'x.xgx.xgx.xgx.xg', open: '..............o.' },
+                 build: { kick: 'x...x...x...x...', snare: 'x.x.x.x.x.x.x.x.', hat: 'xgxgxgxgxgxgxgxg' } },
+      fill: { kick: 'x.........x.....', snare: '....x.g.x.xxxxXX' },
+      kit: { kick: { inst: 'kick', gain: 1, opts: { start: 115, end: 44, decay: 0.38, click: 0.5, drive: 1 } },
+             snare: { inst: 'snare', gain: 0.85, opts: { decay: 0.22, freq: 1700 } }, hat: { inst: 'hat', gain: 0.38, opts: { freq: 6500 } },
+             open: { inst: 'hat', gain: 0.6, opts: { freq: 6500 } } },
+      bus: { gain: 0.6, drive: 1.6, crush: 10, reverb: 0.12 } },
+    { name: 'tamb', enter: 0.55, only: ['a2', 'drop', 'final'], part: 'drums', pattern: { shake: 'x.xxx.xxx.xxx.xx' },
+      kit: { shake: { inst: 'shaker', gain: 0.45 } }, bus: { gain: 0.55, reverb: 0.15, pan: 0.35 } },
+    // a fuzz bass under the strain; the 303 under the second strain and the drops
+    { name: 'fuzz', enter: 0.3, only: ['a2'], part: 'line', inst: 'electro', octave: 1,
+      pattern: '1 . . 1 . . 1 . . . 1 . 8 . 5 .', opts: { cutoff: 450, env: 4, drive: 2, top: 3000 }, legato: 0.7, bus: { gain: 0.85, reverb: 0.05 } },
+    { name: 'acid', enter: 0.35, only: ['b', 'build', 'drop', 'final'], part: 'line', inst: 'acid', octave: 2,
+      pattern: '1 1 8 1 . !1 5 . 1 1 !8 1 . 5 !3 .', opts: { cutoff: 300, q: 15, env: 8, decay: 0.16, drive: 1.6 }, legato: 0.6,
+      bus: { gain: 0.7, reverb: 0.05, delay: 0.12 } },
     { name: 'organ', enter: 0.5, only: ['b', 'final'], part: 'chords', inst: 'organ', center: 64, legato: 1,
-      opts: { bars: [8, 6, 4, 0, 0, 0], rotor: 'slow' }, bus: { gain: 0.35, reverb: 0.3, pan: -0.25 } },
-    { name: 'brass', enter: 0.65, only: ['drop', 'final'], part: 'chords', inst: 'brass', center: 70, pattern: 'x.....x.....x...', legato: 0.35,
-      opts: { cutoff: 3200, r: 0.1 }, bus: { gain: 0.45, reverb: 0.3, pan: 0.3 } },
-    { name: 'sparkle', enter: 0.85, skip: ['intro', 'a1', 'breakdown'], part: 'line', inst: 'bell', octave: 6, step: 0.5, pattern: '8 . . 12 . . 10 .',
-      opts: { decay: 1, index: 1, ratio: 2 }, bus: { gain: 0.28, reverb: 0.5, delay: 0.4 } },
+      opts: { bars: [8, 6, 4, 0, 0, 0], rotor: 'slow' }, bus: { gain: 0.35, drive: 0.8, reverb: 0.3, pan: -0.25 } },
+    // distorted saw stabs on the drop's push
+    { name: 'stabs', enter: 0.65, only: ['drop', 'final'], part: 'chords', inst: 'supersaw', center: 67, pattern: 'x.....x.....x...', legato: 0.3,
+      opts: { cutoff: 2600, detune: 18, env: 4, snap: 0.08, drive: 1.5, r: 0.15 }, bus: { gain: 0.45, reverb: 0.3, pan: 0.25 } },
+    // the DJ: a scratch every other bar
+    { name: 'decks', enter: 0.8, only: ['a2', 'b', 'drop', 'final'], part: 'drums', pattern: { scratch: '..............................x.' },
+      kit: { scratch: { inst: 'scratch', gain: 0.8, opts: { len: 0.22, strokes: 2 } } }, bus: { gain: 0.6, reverb: 0.15, pan: -0.3 } },
   ],
 
   sections: {
@@ -89,16 +108,16 @@ export default {
       chords: 'G7 G7 G7 G7', lead: RAG,
       melody: 'D6 E6 C6 A5 - B5 G5 - | D5 E5 C5 A4 - B4 G4 - | ~> ~ ~ ~ . . . . | G4+D5 . . . . . D4 *D#4 | ',
     },
-    a1: { chords: A_HALF, lead: RAG, melody: A1 + A2 },                          // the piano, alone with its stride
-    a2: { chords: A_CHORDS, lead: RAG, melody: A3 + A2 + A3 + A4 + END2 },        // the break kicks in
-    b: { chords: B_CHORDS, lead: ACID, melody: B1 + B2 + B3 + B4 },               // the second strain
+    a1: { chords: A_HALF, lead: RAG, melody: A1 + A2, fx: { scratch: true } },        // the record, the break through the wall
+    a2: { chords: A_CHORDS, lead: RAG2, melody: A3 + A2 + A3 + A4 + END2 },           // the break kicks in
+    b: { chords: B_CHORDS, lead: ACID, melody: B1 + B2 + B3 + B4 },                   // the second strain on a 303
     build: {
-      chords: 'F F#dim C,G7 G7', lead: BIG, fx: { riser: 4 },
+      chords: 'F F#dim C,G7 G7', lead: BIG, fx: { riser: 4, sweep: 4, scratch: true },
       melody: 'A4 . A4 . C5 . C5 . | A4 . A4 . C5 . *D#5 . | E5 . E5 . G5 . G5 . | G5 G5 G5 G5 G5 . D4 *D#4 | ',
     },
     drop: { chords: A_CHORDS, lead: BIG, melody: A1_BIG + A2_BIG + A3_BIG + A4 + END_BIG, fx: { crash: true, impact: true } },
-    breakdown: { chords: 'C F C F C F G7 G7', lead: ORGAN, melody: HELD, fx: { down: true, riser: 2 } },
-    final: { extends: 'drop', transpose: 2, lead: { ...BIG, with: [...BIG.with, { inst: 'organ', gain: 0.3, opts: { bars: [8, 8, 8, 0, 0, 0] } }] } },
+    breakdown: { chords: 'C F C F C F G7 G7', lead: ORGAN, melody: HELD, fx: { down: true, riser: 2, sweep: 2 } },
+    final: { extends: 'drop', transpose: 2 },
     outro: {
       chords: 'C,C7 C,G7 C C', lead: RAG, transpose: 2,
       melody: 'E6 C6 D6 E6 - C6 D6 C6 | E6 C6 D6 E6 - B5 D6 - | ~> ~ ~ ~ . . . . | E5+C6 = = = = = . . | ',

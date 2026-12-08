@@ -247,7 +247,8 @@ export default {
 ```
 
 **Layers**: `{ name, core: true | enter: 0..1, part, inst, opts, bus: { gain, reverb, delay, pan } }`, where
-`part` is one of these:
+`part` is one of these (a bus can also take inserts, in this order: `lofi` (true, or `[low, high]` Hz: an old
+record's band and honk), `hp`, `lp` (Hz), `drive` (0..3, saturation to distortion), `crush` (bits: a sampler's grit)):
 
 - `chords`: the bar's chord voiced near `center` (each tone placed as close to it as possible, so the voice
   leading takes care of itself), plus the root in octave `root` if given. `pattern` is a rhythm: `'x'` holds
@@ -297,12 +298,18 @@ end, and not where a section says `fill: false`.
   Everything runs through the compiled song's tempo map (`secAt(beat)`, `beatAt(sec)`, `spbAt(beat)`), so the
   judging, the picture and the sound stay together however the tempo moves.
 - `lead: { inst, opts }`: the tune changes instrument in this section (a piano before the drop, a synth after).
+  It can bring a `bus` of its own (its sends and inserts: a lo-fi sampled piano, say).
 - **The lead stack** (David, 2026-12-08: a single instrument on the tune sounded off): a song's or a section's
   `lead` can carry `with: [{ inst, opts, octave, gain }]`, voices doubling the tune quieter than the main one (a
   supersaw with a piano and a bell an octave up, say). Every track has one that suits its genre.
-- `fx: { riser: 2, crash: true, impact: true, down: true }`: a white-noise riser over the section's last bars
-  (`riser: n` bars, `true` = 2) into the next section; a crash cymbal or a deep impact on its downbeat; a
-  falling sweep over its first two bars. They play whatever the fullness, louder the fuller it is.
+- `fx: { riser: 2, crash: true, impact: true, down: true, sweep: 4, scratch: true }`: a white-noise riser over the
+  section's last bars (`riser: n` bars, `true` = 2) into the next section; a crash cymbal or a deep impact on its
+  downbeat; a falling sweep over its first two bars; `sweep: n`, the whole backing thinned from the bottom up
+  over the last n bars (a high-pass opening, back full on the next downbeat); `scratch`, two turntable scratches
+  on its last beats. They play whatever the fullness, louder the fuller it is.
+- **Sound like the genre** (David, 2026-12-08: the first classics sounded like a toy synth): each track leans
+  on its genre's own voices and production (electro swing's muted trumpets and old-record band, big beat's
+  crushed break and 303, electro house's dirty bass and pumping saws), not the soft general-purpose voices.
 
 The tracks follow a shape like: intro, verse, a build with a riser, chorus (crash), the verse again with a new
 tune, build, chorus, a breakdown, the last chorus up a step, outro.
@@ -327,9 +334,12 @@ more than the 16 white keys.
 `q` and `blip`), sub, pluck, bell (2-op FM), lead, flute, chip (pulse at any duty, or `wave: 'triangle'`), chipnoise
 (stepped-noise kick, snare or hat), reese (detuned saws, a breathing filter), supersaw (seven saws spread in pitch and stereo), keys (an FM electric
 piano), crackle (vinyl), riser (the turn sounds); and the genre voices: guitar (`bright`, `decay`, `mute`), piano,
-strings (`a`, `r`, `cutoff`, `vibrato`), brass (the same), organ (`bars`: six drawbar levels 0-8, `rotor`: 'fast'
+strings (`a`, `r`, `cutoff`, `vibrato`), brass (the same), trumpet (`mute`: 'open', 'harmon', 'wah'; `scoop`,
+`vibrato`), clarinet (`dark`), upright (a plucked double bass), organ (`bars`: six drawbar levels 0-8, `rotor`: 'fast'
 or 'slow'), choir (`vowel`), bass808 (`glide`, `decay`, `drive`), tom (`pitch`), rim, cowbell, conga (`pitch`,
-`slap`), crash, ride, uplifter, downlifter, impact. `checkVoices()` in `js/render-test.js` renders each one alone.
+`slap`), crash, ride, uplifter, downlifter, impact; the dance voices: acid (a 303: `cutoff`, `q`, `env`, `decay`,
+`drive`; a '!' note is an accent), electro (the dirty electro-house bass: `cutoff`, `env`, `drive`, `wobble`), scratch
+(`len`, `strokes`); supersaw also takes `env` (a stab's filter snap), `drive` and `sub`. `checkVoices()` in `js/render-test.js` renders each one alone.
 
 **Swing**: `swing: 0.22` (the song's, or a layer's own) makes each off-beat sixteenth of the backing late by that
 much of a sixteenth. The chart stays on the grid.
@@ -384,9 +394,9 @@ original score, credited, and the arrangement is BeatBoxed's own.
 | Canon in D | Progressive house (Pachelbel, c. 1680-1706) | D major, 124, 2:19 | aurora | pad, a cello on the ground; kick, offbeat bass, hats, stabs, arp. A canon: each line the player plays goes on behind the next (strings, choir, pluck, bell): the ground, the two violin lines held, the quarter-note line, the running eighths in the drop; the breakdown plays both violins at once in held chords; the last drop a step up, every line at once. Chords change each half bar |
 | Swan Lake | Darksynth (Tchaikovsky, 1876) | B minor, 112-120, 2:17 | eclipse, violet | pad, a harp, trembling strings; driving sixteenth bass, gated snare and tom fills, arp, synth brass, a reese growl, choir. The theme on an oboe, a synth, a big saw lead (held chords at each end), then an octave down on an overdriven guitar with power chords; the last drop with the strings an octave up |
 | Eine kleine Nachtmusik | Nu-disco (Mozart, 1787) | G major, 120, 2:08 | skyline, gold | strings, a harpsichord-like pluck; octave bass, four-on-the-floor, congas and cowbell, funk guitar, horn stabs, choir. A rondo: Mozart's opening on strings, with the beat, in the drop (then an octave up); between, BeatBoxed's own interludes where the player plays chord stabs, then held chords; the last drop a step up |
-| The Entertainer | Big beat (Joplin, 1902) | C major, 132, 2:47 | tunnel, amber | vinyl, a ragtime piano with a stride left hand; a chopped break, an acid line, an organ, brass stabs, bells. Joplin's introduction, his first strain on the piano alone, then whole with the break, his second strain on an acid lead, the drop on a big lead with held chords on the long notes, a held breakdown with turns, the last drop a step up. Each of his 2/4 bars is a bar, his sixteenths the chart's eighths |
-| Steamboat Bill | Electro swing (the Leighton Brothers, 1910) | G major, 120, 2:24 | skyline, sepia | vinyl, banjo on the off-beats, tuba; shaker, swung four-on-the-floor, a walking bass, xylophone, a horn section, choir. A steam whistle (held chords) and turns; the 1910 chorus on a tin whistle, then a ragtime piano; the deck, where the player plays horn chords; the drop on horns with held chords at the phrase ends; again an octave up on a clarinet; a breakdown of held whistles; the last drop a step up |
-| Can-Can | Electro house (Offenbach, 1858) | D major, 132, 2:25 | eclipse, pink and gold | strings, a pizzicato oom-pah; four-on-the-floor, an offbeat bass, a reese growl, arp, supersaw stabs, choir, ride. Brass hits and turns; the galop on a piccolo; the fortissimo strain; the race into the drop on his repeated notes; the galop on a big saw lead, the fortissimo strain in octaves; the dancers' chorus on brass and choir; a held breakdown; both again a step up. Two of his 2/4 bars make a bar |
+| The Entertainer | Big beat (Joplin, 1902) | C major, 132, 2:47 | tunnel, amber | crackle, a sampled ragtime piano and stride (crushed, overdriven); a break through the wall, then the full break crushed and driven, a tambourine, a fuzz bass, a 303 acid line, an overdriven organ, distorted saw stabs, scratches. Joplin's introduction off an old record, his first strain on the sampled piano, then whole with the break kicked in, his second strain on a squelching 303, a filter-sweep build, the drop on a big distorted saw with a 303 under it and held chords on the long notes, a held breakdown with turns, the last drop a step up. Each of his 2/4 bars is a bar, his sixteenths the chart's eighths |
+| Steamboat Bill | Electro swing (the Leighton Brothers, 1910) | G major, 120, 2:24 | skyline, sepia | crackle, an old 78's band (a slapped upright and banjo in two-beat, brushes, through a gramophone's band); a walking upright, swung four-on-the-floor, a pumping house bass, chopped piano, a trumpet section, trombones, choir, shaker. A steam whistle (held chords) and turns; the 1910 chorus as an old record on a Harmon-muted trumpet, then on a clarinet as the club takes over; the deck, where the player plays horn chords; a filter-sweep build with scratches; the drop on open trumpets with held chords at the phrase ends; again an octave up on clarinet and wah trumpet; a breakdown back on the record; the last drop a step up |
+| Can-Can | Electro house (Offenbach, 1858) | D major, 132, 2:25 | eclipse, pink and gold | a pumping saw pad; four-on-the-floor, the rolling dirty electro bass, a wobbling growl, a 303 arp, distorted saw stabs, choir, shaker and ride. Distorted saw hits and turns; the galop on a plucky saw; the fortissimo strain; the race into the drop on his repeated notes (a filter sweep); the galop on the dirty electro lead itself, the fortissimo strain in octaves on a huge saw; the dancers' chorus as piano house; a held breakdown; both again a step up. Two of his 2/4 bars make a bar |
 
 **Easy** keeps the notes on the beat that are at least a beat and 0.7 s apart, so the fast tracks thin out too.
 
