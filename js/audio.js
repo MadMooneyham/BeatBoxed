@@ -318,7 +318,8 @@ export class Engine {
   play(inst, dest, t, note, dur, vel = 1, opts = {}) {
     const f = INST[inst];
     if (!f) throw new Error(`Unknown instrument "${inst}"`);
-    f(this, dest, t, note, dur, vel, opts);
+    // (a note a hair late, as when a track starts partway in, plays now: Web Audio refuses a start in the past)
+    f(this, dest, Math.max(t, this.ctx.currentTime), note, dur, vel, opts);
   }
 }
 
