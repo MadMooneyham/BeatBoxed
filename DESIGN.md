@@ -132,9 +132,35 @@ a browser can. Still all synthesized, no samples.
   filter that drifts by itself; a driven, doubled bass over a sine sub; a stereo pluck with a breath of noise; an
   FM bell with a detuned twin; a wider, slightly driven lead; an electric piano whose brightness follows the
   velocity, with a tine "bark" and stereo tremolo; the supersaw.
+- **The genre voices** (David, 2026-12-08: "more genre-appropriate instruments"): a guitar (a plucked string,
+  Karplus-Strong, rendered once per pitch; chords strum, `mute` for funk), a piano (stretched partials, two strings
+  a hair apart and a felt hammer, rendered once per pitch and loudness), a string section (six bowed saws, late
+  vibrato), a brass section (the filter blats open as the pitch scoops in), a drawbar organ (the footages, key
+  click, a rotary speaker), a choir (two voices through a vowel's formants: `ah`, `oo`, `eh`), an 808 bass that
+  drops into its note, toms, a rimshot, an 808 cowbell, congas (open or slapped), a crash and a ride (rendered
+  once), and the build-up effects: uplifter, downlifter, impact.
 - **Checking a mix without ears**: `js/render-test.js` renders tracks offline and measures them. Every track at
   full and at low fullness: no clipping, peaks under -0.5 dB, loudness mostly -8 to -10 dB RMS at full (Pixel
   Lantern Quest's chip voices around -12).
+
+## Reward and punishment
+
+What you hear and see answers how you play, beyond fullness:
+
+- **The effects mix**: hits add to the reverb, delay and chorus and widen the stereo field; misses take it away
+  fast (perfect +0.05, good +0.035, ok +0.015, a miss -0.12). A run of misses leaves the music dry, narrow and
+  close; play back into it and the space opens up again.
+- **Heat**: the combo heats the picture in tiers (10, 25, 50, 100): the scene pulses harder and moves faster, the
+  edges glow (a rainbow from 50), the sparks thicken, the combo number grows. A miss cools it at once.
+- **A miss** drains the colour from the picture for a moment and flashes the edges red.
+
+## The menu
+
+Songs in a list, filtered by genre (chips) and sorted by difficulty, tempo, title or genre. Difficulty is worked
+out from each chart (notes a second at Normal, and the tempo), 1-5 stars, so it stays honest as songs are added.
+The highlighted song previews: its chorus plays (16 bars, looping, at near-full fullness) and its scene animates
+behind the menu. The panel beside the list shows its tempo, key, length, difficulty, the four levels with your best
+scores, and Play. From the FM-1: SELECT or K1-K4 scroll, ALGORITHM picks the level, PRESETS the genre, PLAY plays.
 
 ## Hitting
 
@@ -199,7 +225,7 @@ export default {
   delay: { beats: 0.75, feedback: 0.4 },         // the shared delay's time, in beats
   lead: { inst: 'lead', opts: {...}, bus: {...} }, // the voice the player's hits play
   layers: [ ... ],
-  sections: { name: { chords, melody, step, mute }, ... },
+  sections: { name: { chords, melody, step, mute, extends, transpose, fx, fill }, ... },
   form: ['intro', 'verse', 'chorus', ...],
 };
 ```
@@ -219,7 +245,12 @@ export default {
   This is what a MIDI track becomes.
 
 A `pattern` can also be `{ default: ..., <section>: ... }` to change per section. A section's `mute: [...]`
-holds a layer out of that section whatever the fullness.
+holds a layer out of that section whatever the fullness; a layer's `only: [sections]` keeps it to those (a
+counter-melody for the choruses, say), and `skip: [sections]` keeps it out of them.
+
+**Fills**: a drums layer's `fill` (a drum map, or `{ default, <section>: map }`) takes over the last bar of each
+section, into whatever comes next. Not when the same section follows (a fill marks a change), not at the song's
+end, and not where a section says `fill: false`.
 
 **Sections**: `chords` gives one chord per bar (`%` repeats the last), and that sets the section's length.
 `melody` is the chart, one token per `step` beats (0.5, eighths, as standard):
@@ -233,6 +264,20 @@ holds a layer out of that section whatever the fullness.
 | `~>` / `~<` | A knob turn starts, ↻ or ↺; `~2>` names the knob (K2) for Expert |
 | `~` | The turn goes on |
 | `\|` | A bar mark, for reading only |
+
+**Building a song up**: a section can be a variation of another, and can carry its build-ups and drops:
+
+- `extends: 'chorus'`: the chorus's chords and settings, with this section's own changes (a new `melody`, say).
+  Layer patterns, `only` and fills keyed by the base section apply to its variations too.
+- `transpose: 2`: a key change, in semitones. The backing and the melody's sound move; the keys the notes land
+  on don't, so the player plays the same shapes higher. Give the sections after it the same `transpose` to stay
+  in the new key.
+- `fx: { riser: 2, crash: true, impact: true, down: true }`: a white-noise riser over the section's last bars
+  (`riser: n` bars, `true` = 2) into the next section; a crash cymbal or a deep impact on its downbeat; a
+  falling sweep over its first two bars. They play whatever the fullness, louder the fuller it is.
+
+The tracks follow a shape like: intro, verse, a build with a riser, chorus (crash), the verse again with a new
+tune, build, chorus, a breakdown, the last chorus up a step, outro.
 
 A section can give `bars: 8` instead of `chords` when no layer needs chords (only `drums` and `notes`
 layers). A song can skip `form` and `sections` altogether and give `bars: 64`: one long section.
@@ -248,7 +293,10 @@ more than the 16 white keys.
 **Instruments** (`js/audio.js`): kick, snare, clap, hat, shaker, tick, pad, bass (an acid line is `bass` with a high
 `q` and `blip`), sub, pluck, bell (2-op FM), lead, flute, chip (pulse at any duty, or `wave: 'triangle'`), chipnoise
 (stepped-noise kick, snare or hat), reese (detuned saws, a breathing filter), supersaw (seven saws spread in pitch and stereo), keys (an FM electric
-piano), crackle (vinyl), riser (the turn sounds).
+piano), crackle (vinyl), riser (the turn sounds); and the genre voices: guitar (`bright`, `decay`, `mute`), piano,
+strings (`a`, `r`, `cutoff`, `vibrato`), brass (the same), organ (`bars`: six drawbar levels 0-8, `rotor`: 'fast'
+or 'slow'), choir (`vowel`), bass808 (`glide`, `decay`, `drive`), tom (`pitch`), rim, cowbell, conga (`pitch`,
+`slap`), crash, ride, uplifter, downlifter, impact. `checkVoices()` in `js/render-test.js` renders each one alone.
 
 **Swing**: `swing: 0.22` (the song's, or a layer's own) makes each off-beat sixteenth of the backing late by that
 much of a sixteenth. The chart stays on the grid.
@@ -282,18 +330,18 @@ In the menu's order, the gentlest first. All are original, written for BeatBoxed
 
 | Track | Genre | Key, tempo, length | Scene | Core, then the layers fullness brings in |
 | --- | --- | --- | --- | --- |
-| First Light Steps | Beginner | C major, 76, 2:19 | aurora, dawn | marimba, sine pad; sub, shaker and soft kick, bells, birds, strings. Quarter notes on the beat: for learning the keys and knobs |
-| Neon Causeway | Synthwave | A minor, 104, 2:00 | eclipse | saw pad, hat clock; octave bass, four-on-the-floor, arp, bells, open hats and claps |
-| Tidepool Lanterns | Ambient | D major, 80, 2:12 | aurora | triangle drone; sine sub, soft kick and shaker, FM bells, glass pad, fireflies |
-| Rainy Window Study | Lo-fi (swung) | F major, 80, 2:12 | eclipse, warm | electric piano, vinyl crackle; round bass, dusty drums, guitar plucks, strings, bells |
-| Paper Kites | Boom bap (swung) | F minor, 88, 2:00 | eclipse, amber | electric piano, vinyl; sine bass, boom-bap drums, flute horns, vibes, strings |
-| Copper Tides | Downtempo | G minor, 92, 1:55 | aurora, copper | warm pad, shaker; bass, drums, electric piano, bells, strings |
-| Glitter Ferry | Disco | G major, 118, 1:46 | eclipse, pink and gold | strings, hats; octave bass, four-on-the-floor with claps, funk guitar, brass stabs, bells |
-| Open Late | House | C minor, 124, 1:41 | skyline | kick, piano stabs; offbeat bass, hats, claps and shaker, organ, chops, strings |
-| Concrete Lumen | Techno | E minor, 128, 1:38 | tunnel | kick, dark drone; offbeat bass, hats and claps, acid line, stabs, bells |
-| Summit Signal | Trance | B minor, 138, 1:30 | tunnel, ice | pad, kick; rolling bass, hats and claps, arp, gated supersaw, bells. Supersaw lead |
-| Pixel Lantern Quest | Chiptune | C major, 140, 1:29 | pixel | pulse chords, noise hats; triangle bass, noise drums, fast arp, harmony, bells |
-| Velocity Bloom | Drum & bass | D minor, 172, 1:40 | tunnel | pad, shaker; reese bass, the break, arp, stabs, ride and claps. The chart moves in quarter notes (half-time), so it stays playable |
+| First Light Steps | Beginner | C major, 76, 2:57 | aurora, dawn | piano, soft strings; sub, shaker and soft kick (tom fills), bells, birds, nylon guitar, choir. Quarter notes on the beat. Last chorus up a step |
+| Neon Causeway | Synthwave | A minor, 104, 2:37 | eclipse | saw pad, hat clock; octave bass, big snare and tom fills, arp, synth brass, bells, claps. A pre-chorus riser; last chorus up a step |
+| Tidepool Lanterns | Ambient | D major, 80, 2:48 | aurora | triangle drone; sine sub, soft kick and shaker (rimshots in the choruses), cello, piano drops, choir, strings, fireflies. Last chorus up a step |
+| Rainy Window Study | Lo-fi (swung) | F major, 80, 2:36 | eclipse, warm | electric piano, vinyl; round bass, dusty drums (rimshot verses, snare choruses), nylon guitar, strings, bells. A new tune for the last chorus |
+| Paper Kites | Boom bap (swung) | F minor, 88, 2:44 | eclipse, amber | electric piano, vinyl; sine bass, boom-bap drums, a piano loop in the choruses, horn section, vibes, strings |
+| Copper Tides | Downtempo | G minor, 92, 2:26 | aurora, copper | warm pad, shaker; bass, drums with tom fills, congas, clean guitar through the delay, electric piano, bells, strings |
+| Glitter Ferry | Disco | G major, 118, 2:18 | eclipse, pink and gold | string section, hats; octave bass, four-on-the-floor with snare-roll fills, congas and cowbell, muted funk guitar, horn stabs, choir, bells. Builds with risers; last chorus up a half step |
+| Open Late | House | C minor, 124, 2:04 | skyline | kick, piano stabs; offbeat bass, hats, claps and shaker, drawbar organ, choir chops, strings. Builds with risers; last chorus up a step |
+| Concrete Lumen | Techno | E minor, 128, 2:00 | tunnel | kick, dark drone; offbeat bass, hats and claps, rimshots and toms, acid line, ride, stabs, bells. A breakdown and a long riser |
+| Summit Signal | Trance | B minor, 138, 1:58 | tunnel, ice | pad, kick; rolling bass, hats and claps, snare-roll builds, arp, choir, gated supersaw, bells. Supersaw lead; last chorus up a step |
+| Pixel Lantern Quest | Chiptune | C major, 140, 1:43 | pixel | pulse chords, noise hats; triangle bass, noise drums, fast arp, echo, harmony, bells. Last chorus up a step |
+| Velocity Bloom | Drum & bass | D minor, 172, 2:14 | tunnel | pad, shaker; reese bass, the break, piano, arp, strings, ride and claps, choir. The chart moves in quarter notes (half-time), so it stays playable |
 
 **Easy** keeps the notes on the beat that are at least a beat and 0.7 s apart, so the fast tracks thin out too.
 

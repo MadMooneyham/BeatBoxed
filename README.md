@@ -66,6 +66,7 @@ you play from the keyboard.
 - `js/render.js`: the picture (the eclipse, the highway, the drawn FM-1, the sparkle)
 - `js/fm1-colors.js`: the FM-1's seven finishes; `js/color.js`: colour helpers
 - `js/scenes.js`: the backgrounds behind the highway (eclipse, aurora), one per song
+- `js/menu.js`, `js/preview.js`: the song menu (genres, sorting, difficulty stars) and the preview of the highlighted song
 - `js/library.js`: every playable song (built-in tracks and levels dropped onto the menu), and level checking
 - `songs/`: the tracks. `songs/index.js` lists them
 - `tools/check-songs.mjs`: `node tools/check-songs.mjs` compiles every track and prints any warnings

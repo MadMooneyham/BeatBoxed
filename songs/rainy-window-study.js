@@ -1,4 +1,7 @@
-// Rainy Window Study: lo-fi. A desk lamp, rain on the glass, F major, 80 BPM, swung.
+// Rainy Window Study: lo-fi hip hop. Rain on the glass, F major, 80 BPM, swung.
+// A worn electric piano, a nylon guitar, dusty drums (a rimshot in the verses, the snare in the choruses),
+// soft strings; the last chorus gets a new tune.
+// Format: see DESIGN.md "Song files".
 
 export default {
   format: 1,
@@ -21,14 +24,19 @@ export default {
     { name: 'bass', enter: 0.15, part: 'line', inst: 'bass', octave: 1, step: 0.5, pattern: '1 - - 5, . 1 - .',
       opts: { cutoff: 350, q: 1, blip: 2, wave: 'triangle', sub: 0.5, sustain: 0.8 }, bus: { gain: 1, reverb: 0.05 } },
     { name: 'drums', enter: 0.32, part: 'drums',
-      pattern: { kick: 'x......x..x.....', snare: '....x.......x...', hat: 'x.xgx.xgx.xgx.xg' },
+      pattern: {
+        default: { kick: 'x......x..x.....', rim: '....x.......x...', hat: 'x.xgx.xgx.xgx.xg' },
+        b: { kick: 'x......x..x.....', snare: '....x.......x...', hat: 'x.xgx.xgx.xgx.xg' },
+      },
+      fill: { kick: 'x......x........', snare: '....x.......x.gx', hat: 'x.xgx.xgx.x.....' },
       kit: { kick: { inst: 'kick', gain: 0.75, opts: { start: 120, end: 48, decay: 0.3, click: 0.1 } },
-             snare: { inst: 'snare', gain: 0.5, opts: { decay: 0.15, freq: 1500 } }, hat: { inst: 'hat', gain: 0.4, opts: { freq: 6000 } } },
+             snare: { inst: 'snare', gain: 0.5, opts: { decay: 0.15, freq: 1500 } }, rim: { inst: 'rim', gain: 0.45 },
+             hat: { inst: 'hat', gain: 0.4, opts: { freq: 6000 } } },
       bus: { gain: 0.85, reverb: 0.15 } },
-    { name: 'guitar', enter: 0.5, part: 'line', inst: 'pluck', octave: 4, pattern: '1 . . 5 . . 9 . . 3 . . 8 . . .',
-      opts: { cutoff: 1200, decay: 0.25, wave: 'triangle' }, bus: { gain: 0.7, reverb: 0.3, delay: 0.35, pan: -0.3 } },
-    { name: 'strings', enter: 0.7, part: 'chords', inst: 'pad', center: 72,
-      opts: { wave: 'sine', a: 1, r: 2, cutoff: 3000, detune: 5 }, legato: 1.05, bus: { gain: 0.6, reverb: 0.6, pan: 0.25 } },
+    { name: 'guitar', enter: 0.5, part: 'line', inst: 'guitar', octave: 3, pattern: '1 . . 5 . . 9 . . 3 . . 8 . . .',
+      opts: { bright: 0.3, decay: 1.4, gain: 0.5 }, bus: { gain: 0.7, reverb: 0.3, delay: 0.3, pan: -0.3 } },
+    { name: 'strings', enter: 0.7, part: 'chords', inst: 'strings', center: 72, legato: 1.05,
+      opts: { a: 0.9, r: 1.8, cutoff: 2600, vibrato: 6 }, bus: { gain: 0.5, reverb: 0.6, pan: 0.25 } },
     { name: 'bells', enter: 0.86, part: 'line', inst: 'bell', octave: 5, step: 0.5, pattern: '. . 8 . . . 10 .',
       opts: { decay: 1.8, index: 1, ratio: 2 }, bus: { gain: 0.45, reverb: 0.7, delay: 0.5 } },
   ],
@@ -43,6 +51,11 @@ export default {
       melody: `F5 - E5 - C5 - A4 - | E5 - - - C5 - - - | D5 - F5 - A5 - G5 - | E5 - - - - - . .
                F5 - E5 - C5 - D5 - | E5 - - - G5 - - - | F5 - D5 - Bb4 - D5 - | C5 - - - - - . .`,
     },
+    a2: {
+      extends: 'a',
+      melody: `A5 - G5 - F5 - C5 - | E5 - - - G5 - A5 - | Bb5 - A5 - F5 - D5 - | G5 - - - - - . .
+               A5 - C6 - A5 - F5 - | E5 - - - C5 - E5 - | D5 - F5 - Bb5 - A5 - | G5 - - - F5 - . .`,
+    },
     b: {
       chords: 'Dm7 Gm7 C7 Fmaj7 Dm7 Gm7 Bbmaj7 C7',
       melody: `A5 - - - G5 - F5 - | D5 - - - Bb4 - - - | E5 - - - G5 - C5 - | A4 - - - - - . .
@@ -52,10 +65,15 @@ export default {
       chords: 'Bbmaj7 % Fmaj7 %', mute: ['drums', 'guitar'],
       melody: '~> ~ ~ ~ ~ ~ ~ ~ | . . D5 - F5 - . . | . . ~< ~ ~ ~ ~ ~ | . . A4 - - - . .',
     },
+    b2: {   // the last chorus, a new tune over it
+      extends: 'b',
+      melody: `A5 - - - C6 - A5 - | G5 - - - F5 - D5 - | E5 - G5 - Bb5 - G5 - | A5 - - - - - . .
+               *C6 - - - Bb5 - A5 - | F5 - - - D5 - F5 - | G5 - - - A5 - Bb5 - | C6 - - - - - . .`,
+    },
     outro: {
       chords: 'Bbmaj7 C7 Fmaj7 %', mute: ['guitar'],
       melody: 'D5 - - - - - - - | E5 - - - G5 - - - | F5 - - - - - - - | . . ~< ~ ~ ~ . .',
     },
   },
-  form: ['intro', 'a', 'b', 'a', 'break', 'b', 'outro'],
+  form: ['intro', 'a', 'b', 'a2', 'break', 'b', 'b2', 'outro'],
 };

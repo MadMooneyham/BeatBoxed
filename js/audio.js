@@ -9,13 +9,22 @@
 
 import { mtof } from './theory.js';
 
+const OUT_GAIN = 0.42;
+// Rendered notes (the guitar's strings, the piano's), shared by every engine at a sample rate: the game, the menu's
+// previews and the offline checks render each pitch once.
+const RENDERED = new Map();
+const cached = (key, make) => {
+  if (!RENDERED.has(key)) { if (RENDERED.size > 600) RENDERED.clear(); RENDERED.set(key, make()); }
+  return RENDERED.get(key);
+};              // into the master chain: headroom, so the glue and the limiter only kiss the peaks
+
 export class Engine {
   /** ctx: an AudioContext to use (an OfflineAudioContext for render tests); else a 48 kHz one of its own. */
   constructor(ctx) {
     // 48 kHz whatever the device runs at (some run 192 kHz): a quarter of the work for the room.
     ctx = this.ctx = ctx ?? new AudioContext({ latencyHint: 'interactive', sampleRate: 48000 });
     this.out = ctx.createGain();
-    this.out.gain.value = 0.42;                     // (headroom: the glue and the limiter only kiss the peaks)
+    this.out.gain.value = OUT_GAIN;
 
     // mastering: a little weight and air, glue, warmth (soft saturation), then a limiter so nothing clips
     const low = ctx.createBiquadFilter(); low.type = 'lowshelf'; low.frequency.value = 90; low.gain.value = 2;
@@ -27,7 +36,15 @@ export class Engine {
     const trim = ctx.createGain(); trim.gain.value = 0.9;
     const limit = ctx.createDynamicsCompressor();
     limit.threshold.value = -2; limit.knee.value = 0; limit.ratio.value = 20; limit.attack.value = 0.002; limit.release.value = 0.12;
-    this.out.connect(low).connect(mudCut).connect(air).connect(glue).connect(warm).connect(trim).connect(limit).connect(ctx.destination);
+    // stereo width (setWet): L' = aL + bR, R' = bL + aR, a = (1 + w) / 2, b = (1 - w) / 2; w 0 is mono, 1 as mixed
+    const split = ctx.createChannelSplitter(2), join = ctx.createChannelMerger(2);
+    this.widthGains = [0, 1, 2, 3].map(() => ctx.createGain());
+    const [ll, rl, lr, rr] = this.widthGains;              // (left to left, right to left, left to right, right to right)
+    this.out.connect(split);
+    split.connect(ll, 0); split.connect(rl, 1); split.connect(lr, 0); split.connect(rr, 1);
+    ll.connect(join, 0, 0); rl.connect(join, 0, 0); lr.connect(join, 0, 1); rr.connect(join, 0, 1);
+    this.setWidth(1);
+    join.connect(low).connect(mudCut).connect(air).connect(glue).connect(warm).connect(trim).connect(limit).connect(ctx.destination);
     this.master = limit;
     // what the music is doing, for the picture (the eclipse's rays follow the spectrum)
     this.analyser = ctx.createAnalyser();
@@ -83,6 +100,7 @@ export class Engine {
     const d = this.noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     this.hats = { closed: this.metalHat(0.09), open: this.metalHat(0.5) };
+    this.cymbals = { crash: this.cymbal('crash'), ride: this.cymbal('ride') };
   }
 
   /** A stereo hall impulse: a short pre-delay, a few early reflections (each side its own), then a dense tail
@@ -125,6 +143,104 @@ export class Engine {
     return b;
   }
 
+  /** A plucked string (Karplus-Strong), rendered once per pitch, brightness and length: a noise burst
+   *  (darker for less bright) circulating in a delay line one period long, averaged each pass (the string's
+   *  loss), with a fractional delay so the pitch is true. */
+  string(n, bright, decay) {
+    return cached(`${this.ctx.sampleRate}|s|${n}|${bright.toFixed(2)}|${decay.toFixed(2)}`, () => this.renderString(n, bright, decay));
+  }
+  renderString(n, bright, decay) {
+    const { ctx } = this, sr = ctx.sampleRate, f = mtof(n), period = sr / f, N = Math.floor(period), frac = period - N;
+    const len = Math.floor(sr * Math.min(4, decay + 0.5)), b = ctx.createBuffer(1, len, sr), d = b.getChannelData(0);
+    // the loss per pass, for a -60 dB fall over `decay` seconds
+    const passes = decay * f, loss = Math.pow(0.001, 1 / Math.max(1, passes));
+    let lpY = 0;
+    for (let i = 0; i < N + 2; i++) {                 // the pluck: noise, lowpassed by brightness
+      lpY += (0.15 + 0.85 * bright) * ((Math.random() * 2 - 1) - lpY);
+      d[i] = lpY;
+    }
+    for (let i = N + 2; i < len; i++) {
+      const a = d[i - N] * (1 - frac) + d[i - N - 1] * frac, c = d[i - N - 1] * (1 - frac) + d[i - N - 2] * frac;
+      d[i] = loss * (0.5 * a + 0.5 * c);
+    }
+    let peak = 0;
+    for (let i = 0; i < len; i++) peak = Math.max(peak, Math.abs(d[i]));
+    if (peak) for (let i = 0; i < len; i++) d[i] /= peak;
+    return b;
+  }
+
+  /** A piano note, rendered once per pitch and loudness: ten partials stretched by the string's stiffness
+   *  (inharmonicity), the high ones dying first, two strings a hair apart (the slow beating of a real piano), a
+   *  hammer's felt thump. Louder notes are brighter. */
+  pianoNote(n, vel) {
+    const vb = Math.round(Math.max(0.1, Math.min(1, vel)) * 4) / 4;
+    return cached(`${this.ctx.sampleRate}|p|${n}|${vb}`, () => this.renderPiano(n, vb));
+  }
+  renderPiano(n, vb) {
+    const { ctx } = this, sr = ctx.sampleRate, f0 = mtof(n), secs = Math.min(4, 1.2 + 2.5 * (440 / f0) ** 0.5);
+    const len = Math.floor(sr * secs), b = ctx.createBuffer(2, len, sr);
+    const B = 0.00035, parts = [];
+    for (let k = 1; k <= 10; k++) {
+      const fk = f0 * k * Math.sqrt(1 + B * k * k);
+      if (fk > sr * 0.45) break;
+      const amp = Math.pow(k, -(1.6 - 0.8 * vb)) * (k === 1 ? 1 : 0.9), tau = (2.2 * Math.pow(220 / f0, 0.4)) / (1 + 0.45 * (k - 1));
+      parts.push([fk, amp, tau]);
+    }
+    for (let c = 0; c < 2; c++) {
+      const d = b.getChannelData(c), det = c ? 1.0007 : 0.9993;
+      for (const [fk, amp, tau] of parts) {   // (a rotating phasor, its length shrinking: no sin or exp a sample)
+        const w = 2 * Math.PI * fk * det / sr, ph = Math.random() * 6.28, k = Math.exp(-1 / (sr * tau));
+        const c = Math.cos(w) * k, sn = Math.sin(w) * k;
+        let re = amp * Math.cos(ph), im = amp * Math.sin(ph);
+        for (let i = 0; i < len; i++) {
+          d[i] += im;
+          const r2 = re * c - im * sn; im = re * sn + im * c; re = r2;
+          if ((i & 1023) === 1023 && Math.abs(re) + Math.abs(im) < 1e-6) break;
+        }
+      }
+      let y = 0;                                       // the hammer: a short, felted thump
+      for (let i = 0; i < sr * 0.02; i++) { y += 0.2 * ((Math.random() * 2 - 1) - y); d[i] += y * 0.6 * vb * (1 - i / (sr * 0.02)); }
+      for (let i = 0; i < Math.min(len, sr * 0.003); i++) d[i] *= i / (sr * 0.003);   // (no click)
+    }
+    let peak = 0;
+    for (let c = 0; c < 2; c++) for (const v of b.getChannelData(c)) peak = Math.max(peak, Math.abs(v));
+    const norm = (0.25 + 0.55 * vb) / (peak || 1);
+    for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < len; i++) d[i] *= norm; }
+    return b;
+  }
+
+  /** Render ahead the notes a song's piano and guitar layers (and its lead) will play, so none is computed in
+   *  the middle of the music. */
+  warm(song) {
+    const parts = [...song.layers.map((l) => ({ inst: l.inst, opts: l.opts ?? {}, notes: l.events.map((e) => [e.note, e.vel]) })),
+      { inst: song.def.lead?.inst, opts: song.def.lead?.opts ?? {}, notes: song.chart.filter((n) => n.kind === 'tap').map((n) => [n.pitch + (song.def.lead.octave ?? 0) * 12, 1]) }];
+    for (const { inst, opts, notes } of parts) {
+      if (inst === 'piano') for (const [n, v] of notes) this.pianoNote(n, v);
+      else if (inst === 'guitar') for (const [n] of notes) this.string(n, opts.bright ?? 0.6, opts.mute ? 0.35 : opts.decay ?? 2.2);
+    }
+  }
+
+  /** Cymbals, rendered once: a crash (a long metallic wash over noise) and a ride (a ping on a bell tone). */
+  cymbal(kind) {
+    const { ctx } = this, sr = ctx.sampleRate, secs = kind === 'crash' ? 2.2 : 1.4, len = Math.floor(sr * secs);
+    const b = ctx.createBuffer(2, len, sr);
+    const fr = [205.3, 304.4, 369.6, 522.7, 540, 800, 1106, 1450].map((x) => x * (kind === 'crash' ? 2.6 : 3.4));
+    for (let c = 0; c < 2; c++) {
+      const d = b.getChannelData(c);
+      let prev = 0, hp = 0, lpY = 0;
+      for (let i = 0; i < len; i++) {
+        const t = i / sr;
+        let s = 0;
+        for (const f of fr) s += ((t * f * (c ? 1.003 : 1)) % 1) < 0.5 ? 1 : -1;
+        s = s / fr.length * 0.6 + (Math.random() * 2 - 1) * (kind === 'crash' ? 0.5 : 0.15);
+        const hi = s - prev; prev = s; hp = 0.7 * hp + hi; lpY += 0.5 * (hp - lpY);
+        const env = kind === 'crash' ? Math.exp(-t / 0.7) * Math.min(1, t / 0.002) : Math.exp(-t / 0.45) * (0.6 + 0.4 * Math.exp(-t / 0.05));
+        d[i] = lpY * env * (kind === 'crash' ? 0.9 : 0.7) + (kind === 'ride' ? Math.sin(2 * Math.PI * 3150 * t) * Math.exp(-t / 0.3) * 0.12 : 0);
+      }
+    }
+    return b;
+  }
+
   setDelay(beats, bpm, feedback = 0.38) {
     this.delay.delayTime.value = Math.min(1.9, (beats * 60) / bpm);
     this.delayFb.gain.value = feedback;
@@ -144,6 +260,24 @@ export class Engine {
     this.musicRev.gain.setTargetAtTime(0.35 + 0.9 * f, now, 0.4);
   }
 
+  /** The FM-1's MASTER (0..1): the output level, keeping the mastering chain's headroom. */
+  setVolume(v) { this.out.gain.setTargetAtTime(OUT_GAIN * v, this.ctx.currentTime, 0.05); }
+
+  setWidth(w, at = this.ctx.currentTime) {
+    const a = (1 + w) / 2, b = (1 - w) / 2, [ll, rl, lr, rr] = this.widthGains;
+    for (const [g, v] of [[ll, a], [rl, b], [lr, b], [rr, a]]) g.gain.setTargetAtTime(v, at, 0.2);
+  }
+
+  /** The effects mix as reward and punishment (Game.wet, 0..1): a run of hits opens the room, the delay, the
+   *  chorus and the stereo field; misses dry it out and narrow it toward mono. 0.6 is the mix as written. */
+  setWet(w) {
+    const now = this.ctx.currentTime, k = w / 0.6;
+    this.revIn.gain.setTargetAtTime(Math.min(1.5, 0.15 + 0.85 * k), now, 0.25);
+    this.dlyIn.gain.setTargetAtTime(Math.min(1.5, 0.05 + 0.95 * k), now, 0.25);
+    this.chIn.gain.setTargetAtTime(Math.min(1.5, 0.2 + 0.8 * k), now, 0.25);
+    this.setWidth(Math.min(1.25, 0.3 + 0.7 * k), now);
+  }
+
   /** A mixer channel: a gain into the master, with sends to the room, the delay and the chorus. `direct` skips
    *  the fullness tone (the player's notes); `duck` dips it under each kick (duckAt). */
   bus({ gain = 1, reverb = 0.2, delay = 0, chorus = 0, pan = 0, direct = false, duck = 0 } = {}) {
@@ -156,8 +290,11 @@ export class Engine {
     if (reverb) { const s = ctx.createGain(); s.gain.value = reverb; p.connect(s).connect(direct ? this.revIn : this.musicRev); }
     if (delay) { const s = ctx.createGain(); s.gain.value = delay; p.connect(s).connect(this.dlyIn); }
     if (chorus) { const s = ctx.createGain(); s.gain.value = chorus; p.connect(s).connect(this.chIn); }
-    if (duck) this.duckers.push({ g: ducker.gain, depth: duck });
-    return { input, fader };
+    const dk = duck ? { g: ducker.gain, depth: duck } : null;
+    if (dk) this.duckers.push(dk);
+    // release: done with this channel (a preview, a track that ended): off the pump's list, disconnected
+    const release = () => { if (dk) this.duckers = this.duckers.filter((d) => d !== dk); p.disconnect(); };
+    return { input, fader, release };
   }
 
   /** The sidechain pump: every ducking bus dips at a kick and swells back over most of a beat. */
@@ -506,6 +643,180 @@ export const INST = {
     s.connect(f).connect(g).connect(dest);
   },
   // The turn-note riser: band-passed noise whose filter is moved by the knob (opts.ctl returns the filter).
+  // ---- genre voices: real-instrument models, still all synthesis ----
+
+  // A plucked string (Karplus-Strong), rendered once per pitch and brightness, then played back. Chords strum:
+  // each note a few ms apart. opts: bright 0..1, decay (s), mute (palm-muted: short and dull).
+  guitar(e, dest, t, n, dur, vel, o) {
+    const { ctx } = e, buf = e.string(n, o.bright ?? 0.6, o.mute ? 0.35 : o.decay ?? 2.2);
+    const s = ctx.createBufferSource(), g = ctx.createGain(), at = t + Math.random() * (o.strum ?? 0.018);
+    s.buffer = buf;
+    const len = o.mute ? Math.min(dur, 0.25) : dur + 0.4;
+    g.gain.setValueAtTime(vel * (o.gain ?? 0.55), at);
+    g.gain.setTargetAtTime(0.0001, at + len, o.mute ? 0.03 : 0.12);
+    const body = lp(ctx, 3000 + (o.bright ?? 0.6) * 4000, 0.5);
+    s.connect(body).connect(g).connect(dest);
+    s.start(at); s.stop(at + len + 1);
+  },
+  // A piano: rendered once per pitch and loudness (Engine.pianoNote): stretched partials, two strings a hair
+  // apart, a hammer's thump; the damper falls when the note ends.
+  piano(e, dest, t, n, dur, vel, o) {
+    const { ctx } = e, buf = e.pianoNote(n, vel), s = ctx.createBufferSource(), g = ctx.createGain();
+    s.buffer = buf;
+    g.gain.setValueAtTime(o.gain ?? 0.7, t);
+    g.gain.setTargetAtTime(0.0001, t + Math.max(0.12, dur), o.r ?? 0.18);
+    s.connect(g).connect(dest);
+    s.start(t); s.stop(t + Math.max(0.12, dur) + 1.5);
+  },
+  // A string ensemble: six saws spread wide, a slow bow (attack), vibrato that comes in late, a soft top.
+  strings(e, dest, t, n, dur, vel, o) {
+    const { ctx } = e, g = ctx.createGain(), f = lp(ctx, o.cutoff ?? 3200, 0.4), f2 = lp(ctx, 220, 0.5, 'highpass');
+    const end = env(g, t, { a: o.a ?? 0.35, d: 0.6, s: 0.9, r: o.r ?? 0.9, peak: vel * 0.12 }, dur);
+    const vib = osc(ctx, 'sine', 5.2, t, end), vg = ctx.createGain();
+    vg.gain.setValueAtTime(0, t); vg.gain.linearRampToValueAtTime(o.vibrato ?? 9, t + 0.8);
+    vib.connect(vg);
+    [-15, -9, -3, 3, 9, 15].forEach((dt, i) => {
+      const v = osc(ctx, 'sawtooth', mtof(n) * (i === 5 ? 0.5 : 1), t, end, dt), p = ctx.createStereoPanner();
+      p.pan.value = (i / 5 - 0.5) * 1.2; vg.connect(v.detune); v.connect(p).connect(f);
+    });
+    f.connect(f2).connect(g).connect(dest);
+  },
+  // A brass section: saws whose filter swells open (the blat) as the pitch scoops up into the note, vibrato.
+  brass(e, dest, t, n, dur, vel, o) {
+    const { ctx } = e, g = ctx.createGain(), cut = o.cutoff ?? 2600, f = lp(ctx, cut * 0.25, 1.2), drv = driver(ctx, 0.5);
+    const end = env(g, t, { a: o.a ?? 0.03, d: 0.3, s: 0.75, r: o.r ?? 0.15, peak: vel * 0.16 }, dur);
+    f.frequency.setValueAtTime(cut * 0.25, t);
+    f.frequency.linearRampToValueAtTime(cut * (0.9 + 0.4 * vel), t + 0.07);
+    f.frequency.setTargetAtTime(cut * 0.7, t + 0.07, 0.25);
+    const vib = osc(ctx, 'sine', 5.5, t, end), vg = ctx.createGain();
+    vg.gain.setValueAtTime(0, t); vg.gain.linearRampToValueAtTime(o.vibrato ?? 10, t + 0.5); vib.connect(vg);
+    [[-8, -0.4], [0, 0], [8, 0.4]].forEach(([dt, pan]) => {
+      const v = osc(ctx, 'sawtooth', mtof(n), t, end, dt - 35), p = ctx.createStereoPanner();
+      v.detune.linearRampToValueAtTime(dt, t + 0.05);     // the scoop up into the note
+      p.pan.value = pan; vg.connect(v.detune); v.connect(p).connect(f);
+    });
+    f.connect(drv).connect(g).connect(dest);
+  },
+  // A drawbar organ: sines at the footages (16' 8' 5 1/3' 4' 2 2/3' 2'), a key click, a rotary speaker's
+  // wobble in level and across the field. opts: bars [6 levels 0..8], rotor 'fast' | 'slow'.
+  organ(e, dest, t, n, dur, vel, o) {
+    const { ctx } = e, g = ctx.createGain(), end = t + dur + 0.08, fr = mtof(n);
+    const bars = o.bars ?? [6, 8, 4, 6, 2, 3], ratios = [0.5, 1, 1.5, 2, 3, 4];
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vel * 0.08, t + 0.006);
+    g.gain.setValueAtTime(vel * 0.08, end - 0.03); g.gain.linearRampToValueAtTime(0.0001, end);
+    ratios.forEach((r, i) => {
+      if (!bars[i]) return;
+      const v = osc(ctx, 'sine', fr * r, t, end + 0.05), vg = ctx.createGain();
+      vg.gain.value = bars[i] / 8; v.connect(vg).connect(g);
+    });
+    const ck = e.noise(t, 0.01), cf = lp(ctx, 2500, 1, 'bandpass'), cg = ctx.createGain();
+    cg.gain.setValueAtTime(vel * 0.05, t); cg.gain.exponentialRampToValueAtTime(0.0001, t + 0.006);
+    ck.connect(cf).connect(cg).connect(dest);
+    const rate = o.rotor === 'slow' ? 0.8 : 6.2, rot = osc(ctx, 'sine', rate, t, end + 0.05);
+    const am = ctx.createGain(), ad = ctx.createGain(), pan = ctx.createStereoPanner(), pd = ctx.createGain();
+    ad.gain.value = 0.25; rot.connect(ad).connect(am.gain); pd.gain.value = 0.6; rot.connect(pd).connect(pan.pan);
+    g.connect(am).connect(pan).connect(dest);
+  },
+  // A choir: two voices a few cents apart through the formants of a vowel (opts.vowel 'ah' | 'oo' | 'eh'),
+  // a slow breath in, vibrato.
+  choir(e, dest, t, n, dur, vel, o) {
+    const { ctx } = e, end = t + dur + (o.r ?? 0.8), g = ctx.createGain();
+    env(g, t, { a: o.a ?? 0.25, d: 0.5, s: 0.9, r: o.r ?? 0.8, peak: vel * 1.2 }, dur);
+    const F = { ah: [[800, 1], [1150, 0.5], [2900, 0.25]], oo: [[350, 1], [600, 0.4], [2700, 0.1]], eh: [[530, 1], [1850, 0.45], [2500, 0.25]] }[o.vowel ?? 'ah'];
+    const src = ctx.createGain(), vib = osc(ctx, 'sine', 5, t, end), vg = ctx.createGain();
+    vg.gain.value = 14; vib.connect(vg);
+    [-6, 6].forEach((dt) => { const v = osc(ctx, 'sawtooth', mtof(n), t, end, dt); vg.connect(v.detune); v.connect(src); });
+    for (const [fq, amp] of F) {
+      const bp = lp(ctx, fq, 8, 'bandpass'), a = ctx.createGain();
+      a.gain.value = amp * 0.35; src.connect(bp).connect(a).connect(g);
+    }
+    const breath = e.noise(t, dur + 0.5), bf = lp(ctx, F[1][0], 3, 'bandpass'), bg = ctx.createGain();
+    bg.gain.value = vel * 0.01; breath.connect(bf).connect(bg).connect(g);
+    g.connect(dest);
+  },
+  // An 808 bass: a sine that drops into its note from above, rings long, and is pushed into drive.
+  bass808(e, dest, t, n, dur, vel, o) {
+    const { ctx } = e, g = ctx.createGain(), drv = driver(ctx, o.drive ?? 1.2), fr = mtof(n);
+    const dec = o.decay ?? 1.2, end = t + Math.min(dur, dec) + 0.2;
+    const v = osc(ctx, 'sine', fr * (o.glide ?? 1.5), t, end);
+    v.frequency.exponentialRampToValueAtTime(fr, t + 0.05);
+    g.gain.setValueAtTime(vel * 0.4, t);
+    g.gain.setTargetAtTime(0.0001, t + Math.min(dur, dec) * 0.7, dec * 0.25);
+    v.connect(drv).connect(g).connect(dest);
+    const ck = osc(ctx, 'triangle', fr * 4, t, t + 0.03), cg = ctx.createGain();
+    cg.gain.setValueAtTime(vel * 0.15, t); cg.gain.exponentialRampToValueAtTime(0.001, t + 0.02);
+    ck.connect(cg).connect(dest);
+  },
+  // Toms: a sine dropping in pitch, a skin's noise; opts.pitch the start (Hz): low 90, mid 140, high 200.
+  tom(e, dest, t, _n, _d, vel, o) {
+    const { ctx } = e, p = o.pitch ?? 140, v = osc(ctx, 'sine', p * 1.6, t, t + 0.6), g = ctx.createGain();
+    v.frequency.exponentialRampToValueAtTime(p, t + 0.08);
+    g.gain.setValueAtTime(vel * 0.75, t); g.gain.exponentialRampToValueAtTime(0.001, t + (o.decay ?? 0.45));
+    v.connect(g).connect(dest);
+    const nz = e.noise(t, 0.05), nf = lp(ctx, p * 6, 1, 'bandpass'), ng = ctx.createGain();
+    ng.gain.setValueAtTime(vel * 0.15, t); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
+    nz.connect(nf).connect(ng).connect(dest);
+  },
+  // A rimshot: a hard, short knock and click.
+  rim(e, dest, t, _n, _d, vel) {
+    const { ctx } = e, v = osc(ctx, 'triangle', 1700, t, t + 0.05), g = ctx.createGain();
+    g.gain.setValueAtTime(vel * 0.45, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.03);
+    v.connect(g).connect(dest);
+    const nz = e.noise(t, 0.02), nf = lp(ctx, 3500, 2, 'bandpass'), ng = ctx.createGain();
+    ng.gain.setValueAtTime(vel * 0.4, t); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.015);
+    nz.connect(nf).connect(ng).connect(dest);
+  },
+  // An 808 cowbell: two square waves a fifth-ish apart, through a band-pass.
+  cowbell(e, dest, t, _n, _d, vel) {
+    const { ctx } = e, f = lp(ctx, 900, 3, 'bandpass'), g = ctx.createGain();
+    for (const fq of [540, 800]) osc(ctx, 'square', fq, t, t + 0.4).connect(f);
+    g.gain.setValueAtTime(vel * 0.3, t); g.gain.exponentialRampToValueAtTime(0.06 * vel, t + 0.04); g.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+    f.connect(g).connect(dest);
+  },
+  // A conga: a tuned skin with a slap; opts.pitch (Hz), 'slap' for the open slap.
+  conga(e, dest, t, _n, _d, vel, o) {
+    const { ctx } = e, p = o.pitch ?? 220, v = osc(ctx, 'sine', p * 1.15, t, t + 0.4), g = ctx.createGain();
+    v.frequency.exponentialRampToValueAtTime(p, t + 0.03);
+    g.gain.setValueAtTime(vel * 0.6, t); g.gain.exponentialRampToValueAtTime(0.001, t + (o.slap ? 0.12 : 0.28));
+    v.connect(g).connect(dest);
+    const nz = e.noise(t, 0.03), nf = lp(ctx, o.slap ? 3000 : 1500, 1.5, 'bandpass'), ng = ctx.createGain();
+    ng.gain.setValueAtTime(vel * (o.slap ? 0.4 : 0.15), t); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.025);
+    nz.connect(nf).connect(ng).connect(dest);
+  },
+  // Cymbals, rendered once (Engine.cymbal): a crash that washes, a ride that pings.
+  crash(e, dest, t, _n, _d, vel) {
+    const { ctx } = e, s = ctx.createBufferSource(), g = ctx.createGain();
+    s.buffer = e.cymbals.crash; g.gain.value = vel * 0.5;
+    s.connect(g).connect(dest); s.start(t);
+  },
+  ride(e, dest, t, _n, _d, vel) {
+    const { ctx } = e, s = ctx.createBufferSource(), g = ctx.createGain();
+    s.buffer = e.cymbals.ride; g.gain.value = vel * 0.4;
+    s.connect(g).connect(dest); s.start(t);
+  },
+  // Build and drop effects (song.js fx): white noise rising (uplifter) or falling (downlifter) through a
+  // sweeping band-pass over `dur`; an impact: a deep boom and a burst.
+  uplifter(e, dest, t, _n, dur, vel) {
+    const { ctx } = e, ns = e.noise(t, dur + 0.2), f = lp(ctx, 300, 2.5, 'bandpass'), g = ctx.createGain();
+    f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(9000, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vel * 0.35, t + dur); g.gain.setTargetAtTime(0.0001, t + dur, 0.04);
+    ns.connect(f).connect(g).connect(dest);
+  },
+  downlifter(e, dest, t, _n, dur, vel) {
+    const { ctx } = e, ns = e.noise(t, dur + 0.2), f = lp(ctx, 8000, 2, 'bandpass'), g = ctx.createGain();
+    f.frequency.setValueAtTime(8000, t); f.frequency.exponentialRampToValueAtTime(200, t + dur);
+    g.gain.setValueAtTime(vel * 0.3, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    ns.connect(f).connect(g).connect(dest);
+  },
+  impact(e, dest, t, _n, _d, vel) {
+    const { ctx } = e, v = osc(ctx, 'sine', 90, t, t + 1.6), g = ctx.createGain(), drv = driver(ctx, 1);
+    v.frequency.exponentialRampToValueAtTime(38, t + 0.4);
+    g.gain.setValueAtTime(vel * 0.7, t); g.gain.exponentialRampToValueAtTime(0.001, t + 1.4);
+    v.connect(drv).connect(g).connect(dest);
+    const ns = e.noise(t, 0.6), nf = lp(ctx, 1200, 0.7), ng = ctx.createGain();
+    ng.gain.setValueAtTime(vel * 0.4, t); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+    ns.connect(nf).connect(ng).connect(dest);
+  },
   // The turn notes' sounds, moved by the hand (game.js sweep): opts.kind picks one, opts.ctl gets its nodes
   // { f: the filter, g: the level, o: an oscillator whose pitch sweeps too (or none), lo/hi: the filter's range,
   // olo/ohi: the pitch's }. noise: band-passed noise; zap: a resonant saw; swell: a chord of fifths opening up;

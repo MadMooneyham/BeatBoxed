@@ -7,6 +7,7 @@ const HYST = 0.06;        // a layer leaves only when fullness falls this far be
 export class Sequencer {
   constructor(engine, song, getFullness) {
     this.e = engine; this.song = song; this.getFullness = getFullness;
+    engine.warm(song);                            // (the piano's and guitar's notes, rendered ahead)
     // The sidechain pump (song.duck, how deep: 0.3-0.5 on the dance tracks): every layer but the drums dips
     // under each kick. Pads, keys and supersaws get some chorus unless their bus says otherwise.
     const duck = song.def.duck ?? 0;
@@ -19,10 +20,12 @@ export class Sequencer {
       gate.connect(swell).connect(bus.input);
       const on = !!l.core;
       gate.gain.value = on ? 1 : 0;
-      return { def: l, gate, swell, on, liveUntil: on ? Infinity : -1, next: 0 };
+      return { def: l, gate, swell, bus, on, liveUntil: on ? Infinity : -1, next: 0 };
     });
     this.lead = engine.bus({ reverb: 0.3, delay: 0.2, ...song.def.lead.bus, direct: true });
+    this.fx = engine.bus({ gain: 0.8, reverb: 0.45, delay: 0.15 });   // (builds and crashes: song.js fx)
     this.autoNext = 0;
+    this.fxNext = 0;
     this.changes = [];
     this.nextBar = 0;
     if (song.def.delay) engine.setDelay(song.def.delay.beats, song.bpm, song.def.delay.feedback);
@@ -37,6 +40,9 @@ export class Sequencer {
     clearInterval(this.timer);
     const now = this.e.ctx.currentTime;
     for (const l of this.layers) { l.gate.gain.cancelScheduledValues(now); l.gate.gain.setTargetAtTime(0, now, 0.3); }
+    // let the tails ring out, then give the channels back (off the pump's list, disconnected)
+    const buses = [...this.layers.map((l) => l.bus), this.lead, this.fx];
+    setTimeout(() => buses.forEach((b) => b.release()), 4000);
   }
 
   time(beat) { return this.t0 + beat * this.song.spb; }
@@ -91,6 +97,15 @@ export class Sequencer {
           this.e.play(l.def.inst, l.gate, t, e.note, e.dur * song.spb, e.vel, l.def.opts ?? {});
         }
       }
+    }
+
+    // The sections' build-ups and drops (song.fx): risers, crashes, impacts. Always played (they're the song's
+    // shape), louder the fuller it is.
+    const fx = song.fx ?? [];
+    while (this.fxNext < fx.length && this.time(fx[this.fxNext].beat) < horizon) {
+      const f = fx[this.fxNext++], t = this.time(f.beat);
+      if (t < ctx.currentTime - 0.02) continue;
+      this.e.play(f.inst, this.fx.input, t, 60, f.dur * song.spb, f.vel * (0.45 + 0.55 * this.getFullness()), {});
     }
 
     // Easy mode: the melody notes left out of the chart play by themselves.

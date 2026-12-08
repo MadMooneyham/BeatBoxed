@@ -1,4 +1,7 @@
-// Concrete Lumen: techno. A warehouse at 3 a.m., E minor, 128 BPM.
+// Concrete Lumen: techno. Warehouse lights, steel and steam, E minor, 128 BPM.
+// A rolling kick, an acid line, rimshots and toms, a ride in the peaks; a breakdown and a long riser before the
+// last run.
+// Format: see DESIGN.md "Song files".
 
 export default {
   format: 1,
@@ -15,7 +18,7 @@ export default {
 
   layers: [
     { name: 'kick', core: true, part: 'drums',
-      pattern: { default: { kick: 'x...x...x...x...' }, break: { kick: 'x...............' } },
+      pattern: { default: { kick: 'x...x...x...x...' }, break: { kick: 'x...............' }, build: { kick: 'x.x.x.x.x.x.x.x.' } },
       kit: { kick: { inst: 'kick', gain: 0.95, opts: { start: 140, end: 44, decay: 0.35, click: 0.3 } } },
       bus: { gain: 1, reverb: 0.05 } },
     { name: 'drone', core: true, part: 'chords', inst: 'pad', center: 52,
@@ -24,12 +27,18 @@ export default {
       pattern: '. . 1 . . . 1 . . . 1 . . . 1 .', opts: { cutoff: 300, q: 3, blip: 3 }, bus: { gain: 1, reverb: 0.05 } },
     { name: 'hats', enter: 0.32, part: 'drums',
       pattern: { default: { open: '..o...o...o...o.', closed: 'gxgxgxgxgxgxgxgx', clap: '....x.......x...' },
-                 break: { closed: 'g.g.g.g.g.g.g.g.' } },
+                 break: { closed: 'g.g.g.g.g.g.g.g.' }, build: { closed: 'gxgxgxgxgxgxgxgx', clap: '....x...x.x.xxxx' } },
+      fill: { closed: 'gxgxgxgxxxxxxxxx', clap: '....x.......x.xx' },
       kit: { open: { inst: 'hat', gain: 0.8 }, closed: { inst: 'hat', gain: 0.45 }, clap: { inst: 'clap', gain: 0.7 } },
       bus: { gain: 0.9, reverb: 0.25 } },
+    { name: 'perc', enter: 0.4, part: 'drums', pattern: { rim: '...x..x....x..x.', tom: '..........x.....' },
+      kit: { rim: { inst: 'rim', gain: 0.4 }, tom: { inst: 'tom', gain: 0.45, opts: { pitch: 120, decay: 0.3 } } },
+      bus: { gain: 0.8, reverb: 0.35, delay: 0.2, pan: -0.3 } },
     { name: 'acid', enter: 0.5, part: 'line', inst: 'bass', octave: 2,
       pattern: '1 1 8 . 1 5 . 8 1 . 3 1 7 . 8 5', opts: { cutoff: 700, q: 14, blip: 6, sub: 0.1 },
       bus: { gain: 0.75, reverb: 0.15, delay: 0.25, pan: 0.2 } },
+    { name: 'ride', enter: 0.6, only: ['b'], part: 'drums', pattern: { ride: 'x.x.x.x.x.x.x.x.' },
+      kit: { ride: { inst: 'ride', gain: 0.5 } }, bus: { gain: 0.7, reverb: 0.3, pan: 0.25 } },
     { name: 'stabs', enter: 0.7, part: 'chords', inst: 'pluck', center: 64, pattern: 'x..x..x...x..x..', legato: 0.5,
       opts: { cutoff: 1500, decay: 0.12 }, bus: { gain: 0.6, reverb: 0.4, delay: 0.3, pan: -0.2 } },
     { name: 'sparkle', enter: 0.86, part: 'line', inst: 'bell', octave: 5, step: 0.5,
@@ -46,19 +55,33 @@ export default {
       melody: `E5 . G5 . B5 . G5 . | E5 . G5 . B5 - A5 . | G5 . E5 . C5 - . . | D5 . F#5 . A5 - . .
                E5 . G5 . B5 . G5 . | *E6 - - - D6 - B5 . | C6 . B5 . G5 . E5 . | F#5 - - - D5 - . .`,
     },
+    a2: {
+      extends: 'a',
+      melody: `B5 . G5 . E5 . G5 . | B5 . D6 . B5 - G5 . | C6 . G5 . E5 - . . | F#5 . A5 . D6 - . .
+               B5 . G5 . E5 . B5 . | D6 - - - B5 - G5 . | E5 . G5 . C6 . G5 . | A5 - - - F#5 - . .`,
+    },
     b: {
-      chords: 'Am C Em D Am C Em D',
+      chords: 'Am C Em D Am C Em D', fx: { crash: true },
       melody: `A5 - - - C6 - B5 . | G5 - - - E5 - . . | B5 . A5 . G5 . E5 . | F#5 - - - - - . .
                A5 - - - C6 - D6 . | *E6 - - - C6 - . . | B5 . G5 . E5 . G5 . | A5 - - - F#5 - . .`,
     },
+    b2: {
+      extends: 'b',
+      melody: `C6 . A5 . E5 . A5 . | G5 . C6 . E6 - . . | B5 . G5 . E5 . B5 . | A5 - - - F#5 - . .
+               A5 . C6 . E6 . C6 . | G5 . E6 . C6 - . . | B5 . E6 . B5 . G5 . | F#5 - - - - - . .`,
+    },
     break: {
-      chords: 'C % D %', mute: ['acid', 'stabs'],
+      chords: 'C % D %', mute: ['acid', 'stabs', 'perc'], fx: { down: true },
       melody: '~> ~ ~ ~ ~ ~ ~ ~ | . . G5 - E5 - . . | . . ~< ~ ~ ~ ~ ~ | . . F#5 - - - . .',
+    },
+    build: {
+      chords: 'C % D %', mute: ['acid', 'bass'], fx: { riser: 4 },
+      melody: 'E5 . E5 . E5 . E5 . | G5 . G5 . G5 . G5 . | A5 . A5 . A5 . A5 . | B5 . B5 . *E6 - . .',
     },
     outro: {
       chords: 'Em % % %', mute: ['acid'],
       melody: 'E5 - - - - - - - | G5 . ~< ~ ~ ~ . . | B5 - - - G5 - - - | E5 - - - - - . .',
     },
   },
-  form: ['intro', 'a', 'b', 'a', 'break', 'b', 'a', 'outro'],
+  form: ['intro', 'a', 'b', 'a2', 'break', 'build', 'b', 'b2', 'a', 'outro'],
 };

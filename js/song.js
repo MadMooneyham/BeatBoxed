@@ -39,6 +39,18 @@ function patternFor(layer, secName) {
   return p;  // a drum map without section keys
 }
 
+/** A chord moved by `n` semitones (a key change). The root is left unwrapped, so a line layer moves up, not
+ *  down an octave, when the root passes B. */
+function shift(chord, n) {
+  return n ? { ...chord, root: chord.root + n, bass: chord.bass + n } : chord;
+}
+
+/** A layer's fill for a section: a drum map, or { default, <section name>: map } (a variation: its base's). */
+function fillFor(fill, secName, sec) {
+  if (!('default' in fill) && !(secName in fill) && !(sec.base && sec.base in fill)) return fill;
+  return fill[secName] ?? (sec.base && fill[sec.base]) ?? fill.default ?? null;
+}
+
 /** Chord tones placed as near `center` as possible: smooth voice leading for free. */
 function voice(chord, center) {
   return chord.tones.map((iv) => {
@@ -52,36 +64,78 @@ function voice(chord, center) {
  *  loaded as JSON. Bump this when the format changes, and keep reading the older ones. */
 export const FORMAT = 1;
 
+/** A section, with `extends` resolved: { extends: 'chorus', melody: ... } is the chorus with its own changes
+ *  (a variation: the same chords and backing, a new melody; or a key change, a section's fx). */
+function sectionOf(sections, name, seen = []) {
+  const sec = sections[name];
+  if (!sec) return null;
+  if (!sec.extends) return sec;
+  if (seen.includes(name)) throw new Error(`section "${name}" extends itself`);
+  const base = sectionOf(sections, sec.extends, [...seen, name]);
+  if (!base) throw new Error(`section "${name}" extends "${sec.extends}", which is missing`);
+  const { extends: _, ...own } = sec;
+  return { ...base, ...own, base: base.base ?? sec.extends };
+}
+
+/** The pattern a layer plays in a section: a variation (extends) falls back on its base section's. */
+function patternIn(layer, secName, sec) {
+  const p = layer.pattern;
+  if (p && typeof p === 'object' && !(secName in p) && sec.base && sec.base in p) return p[sec.base];
+  return patternFor(layer, secName);
+}
+
+/** Does the layer play in this section? `only: [names]` (a variation counts as its base) and the section's mute. */
+function playsIn(layer, secName, sec) {
+  if (sec.mute?.includes(layer.name)) return false;
+  if (layer.only && !layer.only.includes(secName) && !(sec.base && layer.only.includes(sec.base))) return false;
+  if (layer.skip?.includes(secName)) return false;
+  return true;
+}
+
+// Build-ups and drops (a section's fx): what each word plays and when, in beats from the section's start.
+//   crash   a crash cymbal on the downbeat        impact  a deep boom and a burst on the downbeat
+//   riser   white noise rising over the last bars (fx.riser: how many bars, true = 2), into the next section
+//   down    white noise falling over the first two bars
+const FX = {
+  crash: () => [{ inst: 'crash', at: 0, dur: 0.1, vel: 0.9 }],
+  impact: () => [{ inst: 'impact', at: 0, dur: 0.1, vel: 0.9 }],
+  down: () => [{ inst: 'downlifter', at: 0, dur: 8, vel: 0.8 }],
+  riser: (v, beats) => { const b = (v === true ? 2 : v) * 4; return [{ inst: 'uplifter', at: beats - b, dur: b, vel: 0.85 }]; },
+};
+
 export function compile(def, { level = 'normal' } = {}) {
   const easy = !!LEVELS[level]?.thin;
   const warn = (m) => console.warn(`[${def.id}] ${m}`);
   const bars = [];
   const layers = def.layers.map((l) => ({ ...l, events: [] }));
   const chart = [];
+  const fx = [];     // the sections' build-ups and drops: { beat, inst, dur (beats), vel }
   const auto = [];   // melody notes played for the player (Easy mode thins the chart)
   let beat = 0;
 
   // A song without a form (an imported MIDI file, say) is one section of `bars` bars.
   const form = def.form ?? ['all'];
   const sections = def.form ? def.sections : { all: { bars: def.bars ?? 0 } };
-  for (const secName of form) {
-    const sec = sections[secName];
+  form.forEach((secName, fi) => {
+    const sec = sectionOf(sections, secName);
     if (!sec) throw new Error(`Song ${def.id}: no section "${secName}"`);
+    const tr = sec.transpose ?? 0;   // a key change: the backing and the melody's sound (not its keys) move
     // chords: one a bar, and they set the length; or just `bars` when nothing needs chords (note-list layers)
     let prev = null;
     const chords = sec.chords
-      ? tokens(sec.chords).map((c) => (prev = c === '%' ? prev : parseChord(c)))
+      ? tokens(sec.chords).map((c) => (prev = c === '%' ? prev : shift(parseChord(c), tr)))
       : new Array(sec.bars ?? 0).fill(null);
     const secStart = beat, nBars = chords.length, secBeats = nBars * 4;
     chords.forEach((chord, i) => bars.push({ index: bars.length, startBeat: secStart + i * 4, chord, section: secName }));
 
     // --- the layers
+    const last = fi === form.length - 1, nextName = form[fi + 1];
     for (const layer of layers) {
-      if (sec.mute?.includes(layer.name)) continue;
+      if (!playsIn(layer, secName, sec)) continue;
       if ((layer.part === 'chords' || layer.part === 'line') && !sec.chords) {
         warn(`section ${secName} has no chords for layer ${layer.name}`); continue;
       }
-      const pat = patternFor(layer, secName);
+      const pat = patternIn(layer, secName, sec);
       if (layer.part === 'chords') {
         const rhythm = steps(pat ?? 'x');
         const stepB = layer.step ?? (rhythm.length === 1 ? 4 : 0.25);
@@ -112,10 +166,23 @@ export function compile(def, { level = 'normal' } = {}) {
           layer.events.push({ beat: at, note: base + degree(tok.replace(/^[!]/, ''), chord), dur: len * stepB * (layer.legato ?? 0.9), vel: tok.startsWith('!') ? 1 : 0.8 });
         }
       } else if (layer.part === 'drums') {
+        // A fill (layer.fill, a drum map; or { default, <section>: map }) takes over the section's last bar, into
+        // whatever comes next; not when the same section follows (fills mark changes), nor on the song's end, nor
+        // where the section says fill: false.
+        const fill = !last && nextName !== secName && sec.fill !== false && layer.fill ? fillFor(layer.fill, secName, sec) : null;
+        const stepB = layer.step ?? 0.25, total = Math.round(secBeats / stepB), fillFrom = fill ? total - Math.round(4 / stepB) : total;
         for (const [voiceName, p] of Object.entries(pat ?? {})) {
-          const toks = steps(p), stepB = layer.step ?? 0.25, total = Math.round(secBeats / stepB);
-          for (let s = 0; s < total; s++) {
+          const toks = steps(p);
+          for (let s = 0; s < fillFrom; s++) {
             const tok = toks[s % toks.length];
+            if (!VEL[tok]) continue;
+            layer.events.push({ beat: secStart + s * stepB, voice: voiceName, vel: VEL[tok], open: tok === 'o' });
+          }
+        }
+        for (const [voiceName, p] of Object.entries(fill ?? {})) {
+          const toks = steps(p);
+          for (let s = fillFrom; s < total; s++) {
+            const tok = toks[(s - fillFrom) % toks.length];
             if (!VEL[tok]) continue;
             layer.events.push({ beat: secStart + s * stepB, voice: voiceName, vel: VEL[tok], open: tok === 'o' });
           }
@@ -144,11 +211,18 @@ export function compile(def, { level = 'normal' } = {}) {
         if (pitch == null) { warn(`${secName}: bad melody token "${tok}"`); continue; }
         let len = 1;
         while (s + len < toks.length && toks[s + len] === '-') len++;
-        chart.push({ beat: at, pitch, dur: len * stepB, kind: 'tap', accent });
+        chart.push({ beat: at, pitch: pitch + tr, written: pitch, dur: len * stepB, kind: 'tap', accent });
       }
     }
+    // the section's fx
+    for (const [word, v] of Object.entries(sec.fx ?? {})) {
+      if (!v) continue;
+      if (!FX[word]) { warn(`${secName}: unknown fx "${word}"`); continue; }
+      for (const f of FX[word](v, secBeats)) fx.push({ beat: secStart + Math.max(0, f.at), inst: f.inst, dur: f.dur, vel: f.vel });
+    }
     beat += secBeats;
-  }
+  });
+  fx.sort((a, b) => a.beat - b.beat);
 
   // Note lists, in beats from the song's start: what a MIDI file becomes (the creator, later).
   //   layer { part: 'notes', notes: [{ beat, note, dur, vel }] }      a backing track, played as written
@@ -169,19 +243,20 @@ export function compile(def, { level = 'normal' } = {}) {
   // levels) are the white keys in fours (assigned below).
   const step = scaleSteps(def.key ?? 'C major');
   const taps = chart.filter((n) => n.kind === 'tap');
-  const steps0 = taps.filter((n) => !n.accent).map((n) => step(n.pitch));
+  for (const n of taps) n.written ??= n.pitch;
+  const steps0 = taps.filter((n) => !n.accent).map((n) => step(n.written));
   const lo = steps0.length ? Math.min(...steps0) : 0, hi = steps0.length ? Math.max(...steps0) : 0;
   if (hi - lo > 15) warn(`melody spans ${hi - lo + 1} scale steps; the FM-1 has 16 white keys (the ends are squeezed)`);
   const pad = Math.max(0, Math.floor((15 - (hi - lo)) / 2));
   const whiteAt = (p) => step(p) - lo + pad;
   for (const n of taps) {
     if (n.accent) {
-      const w = whiteAt(n.pitch);
+      const w = whiteAt(n.written);
       let best = 0;
       BLACK_AFTER.forEach((a, k) => { if (Math.abs(a + 0.5 - w) < Math.abs(BLACK_AFTER[best] + 0.5 - w)) best = k; });
       Object.assign(n, { row: 'black', key: best, zone: -1 });
     } else {
-      const key = Math.max(0, Math.min(15, whiteAt(n.pitch)));
+      const key = Math.max(0, Math.min(15, whiteAt(n.written)));
       Object.assign(n, { row: 'white', key, zone: key >> 2 });
     }
   }
@@ -198,14 +273,14 @@ export function compile(def, { level = 'normal' } = {}) {
   // Zones (Easy, Normal) balance the four groups: melodies sit mostly mid-keyboard, which would leave the outer
   // zones idle. Each pitch keeps one zone, low to high, cut where the notes split in four.
   const whites = taps.filter((n) => !n.accent), count = new Map();
-  for (const n of whites) count.set(n.pitch, (count.get(n.pitch) ?? 0) + 1);
+  for (const n of whites) count.set(n.written, (count.get(n.written) ?? 0) + 1);
   const zoneOf = new Map();
   let before = 0;
   for (const p of [...count.keys()].sort((a, b) => a - b)) {
     zoneOf.set(p, Math.min(3, Math.floor(((before + count.get(p) / 2) * 4) / whites.length)));
     before += count.get(p);
   }
-  for (const n of whites) n.zone = zoneOf.get(n.pitch);
+  for (const n of whites) n.zone = zoneOf.get(n.written);
   chart.sort((a, b) => a.beat - b.beat || a.key - b.key);
 
   // Swing (lo-fi, say): each off-beat sixteenth of the backing comes late, by `swing` of a sixteenth (0..0.6).
@@ -235,7 +310,7 @@ export function compile(def, { level = 'normal' } = {}) {
 
   return {
     def, level, match: LEVELS[level]?.match ?? 'zones', knobs: LEVELS[level]?.knobs ?? 'any',
-    bpm: def.bpm, spb: 60 / def.bpm, bars, layers, totalBeats: beat,
+    bpm: def.bpm, spb: 60 / def.bpm, bars, layers, fx, totalBeats: beat,
     chart: final.map((n, i) => ({ ...n, id: i, judged: null })),
     auto,
   };

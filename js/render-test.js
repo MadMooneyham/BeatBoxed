@@ -20,6 +20,7 @@ export async function renderTrack(def, { seconds = 16, fullness = 1, from = 32 }
   // skip what comes before `from`
   seq.nextBar = song.bars.findIndex((b) => b.startBeat >= from);
   for (const l of seq.layers) { l.next = l.def.events.findIndex((ev) => ev.beat >= from); if (l.next < 0) l.next = l.def.events.length; }
+  seq.fxNext = (() => { const i = (song.fx ?? []).findIndex((x) => x.beat >= from); return i < 0 ? (song.fx ?? []).length : i; })();
   e.setFullness(fullness);
   seq.shape(fullness);
   seq.tick(seconds);
@@ -55,4 +56,23 @@ export async function checkAll({ seconds = 12 } = {}) {
     }
   }
   return rows;
+}
+
+/** Every voice on its own: a short phrase rendered offline; peak and loudness each, and whether it is silent or
+ *  broken (NaN). Run checkVoices() in the console. */
+export async function checkVoices(names) {
+  const { INST } = await import("./audio.js");
+  const out = [];
+  for (const name of names ?? Object.keys(INST)) {
+    const sr = 48000, ctx = new OfflineAudioContext(2, sr * 3, sr), e = new Engine(ctx);
+    try {
+      for (const [i, n] of [[0, 48], [0, 55], [0, 64], [1, 60], [1.5, 67], [2, 72]]) INST[name](e, ctx.destination, 0.05 + i * 0.6, n, 0.5, 0.9, {});
+    } catch (err) { out.push({ name, error: String(err) }); continue; }
+    const buf = await ctx.startRendering();
+    let peak = 0, sum = 0, bad = 0, n = 0;
+    for (let c = 0; c < 2; c++) for (const v of buf.getChannelData(c)) { if (!Number.isFinite(v)) { bad++; continue; } peak = Math.max(peak, Math.abs(v)); sum += v * v; n++; }
+    out.push({ name, peak: +db(peak).toFixed(1), rms: +db(Math.sqrt(sum / n)).toFixed(1), bad });
+  }
+  console.table(out);
+  return out;
 }
