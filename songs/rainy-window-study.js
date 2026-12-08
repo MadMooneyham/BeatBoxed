@@ -36,7 +36,7 @@ export default {
   sections: {
     intro: {
       chords: 'Fmaj7 Dm7 Bbmaj7 C7', mute: ['drums'],
-      melody: 'A4 - - - C5 - - - | D5 - - - F5 - - - | D5 - C5 - A4 - - - | G4 - - - - - . .',
+      melody: 'A4 - - - C5 - - - | D5 - - - F5 - - - | D5 - C5 - A4 - - - | G4 . ~> ~ ~ ~ . .',
     },
     a: {
       chords: 'Fmaj7 Am7 Bbmaj7 C7 Fmaj7 Am7 Bbmaj7 C7',
@@ -54,7 +54,7 @@ export default {
     },
     outro: {
       chords: 'Bbmaj7 C7 Fmaj7 %', mute: ['guitar'],
-      melody: 'D5 - - - - - - - | E5 - - - G5 - - - | F5 - - - - - - - | . . . . . . . .',
+      melody: 'D5 - - - - - - - | E5 - - - G5 - - - | F5 - - - - - - - | . . ~< ~ ~ ~ . .',
     },
   },
   form: ['intro', 'a', 'b', 'a', 'break', 'b', 'outro'],

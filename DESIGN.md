@@ -62,12 +62,26 @@ game: the tracks, the visuals and the names are all its own.
 
 ## Difficulty and lanes
 
-| Level | Chart | A press counts when it is |
-| --- | --- | --- |
-| Easy | The notes on the beat, about a beat apart; the rest play by themselves | any white key in the note's zone (any black key for a black note) |
-| Normal | Every note | the same as Easy |
-| Hard | Every note | the exact key, or its neighbour in the same row (capped at "good") |
-| Expert | Every note | the exact key |
+| Level | Chart | A press counts when it is | A knob turn asks for |
+| --- | --- | --- | --- |
+| Easy | The notes on the beat, about a beat apart; the rest play by themselves | any white key in the note's zone (any black key for a black note) | nothing: the turns play themselves |
+| Normal | Every note | the same as Easy | any knob, either way (the wrong way counts at 70%) |
+| Hard | Every note | the exact key, or its neighbour in the same row (capped at "good") | any knob, the right way |
+| Expert | Every note | the exact key | the named knob, K1-K4, the right way |
+
+**The knobs grow with the levels** (David's idea, 2026-12-08), as the keys go from zones to exact:
+
+- **With no FM-1 connected, the turns play themselves** on every level, as on Easy: the computer keyboard has no
+  K1-K4. They aren't judged and don't count in the results; their sound sweeps along with the music. (`?knobs`
+  keeps the level's turns without an FM-1, for testing.)
+- **Expert's knobs wear the four key colours**: K1 cyan, K2 lime, K3 gold, K4 pink. A turn comes as a band in
+  its knob's colour marked "K2", "TURN K2" when it arrives, and that knob glows (and wears its colour as a ring
+  all along) on the drawn FM-1. A wrong knob, or the wrong way, costs nothing; it just doesn't count.
+- **Each knob sounds its own on Expert**: K1 a noise sweep (everyone's turn sound), K2 a resonant saw zap, K3 a
+  chord of fifths opening up, K4 a rising tone. Learning the knobs is also learning what they do.
+- **Which knob**: the chart can name it (`~2>` is K2 clockwise, `~4<` K4 back); otherwise K1, K2, K3, K4 in
+  turn through the song. (Taking the group of the notes nearby was tried first: melodies sit mid-keyboard, so it
+  only ever gave K2 and K3.) Every track has turns in its intro and outro too, so all four come up.
 
 - **Exact keys** come from the melody: one white key per scale step (as Penumbra's own white keys go), with the
   melody's range centred on the 16 keys, so a climbing phrase moves right. A black note (`*` in a chart) takes
@@ -108,8 +122,9 @@ One number from 0 to 1 that moves slowly.
   between the taps and the heard clicks is stored (localStorage) and taken off every hit.
 - **Turn notes** are amber bands across the highway with ↻ or ↺ along them. The span is cut into half-beat slices,
   and a slice counts when any knob ticks in it: 70% of the slices is perfect, 45% good, 20% ok. Turning the
-  wrong way still counts at 70%. While you turn, a filtered noise riser follows your hand.
-- **Easy** keeps the notes on the beat that are at least a beat and 0.7 s apart, plus every turn. The notes it leaves
+  wrong way still counts at 70% on Normal (Hard and Expert need the right way: see "Difficulty and lanes"). While you
+  turn, the turn's sound follows your hand.
+- **Easy** keeps the notes on the beat that are at least a beat and 0.7 s apart, and plays the turns itself. The notes it leaves
   out play by themselves, so the melody stays whole.
 
 ## The FM-1: the BeatBoxed controller firmware
@@ -190,7 +205,7 @@ holds a layer out of that section whatever the fullness.
 | `*A5` | A note to hit on the black keys (accents) |
 | `-` | The note before goes on sounding (it doesn't need holding) |
 | `.` | Rest |
-| `~>` / `~<` | A knob turn starts, ↻ or ↺ |
+| `~>` / `~<` | A knob turn starts, ↻ or ↺; `~2>` names the knob (K2) for Expert |
 | `~` | The turn goes on |
 | `\|` | A bar mark, for reading only |
 

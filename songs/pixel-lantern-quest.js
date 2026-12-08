@@ -52,7 +52,7 @@ export default {
     },
     outro: {
       chords: 'F G C C', mute: ['arp', 'harmony'],
-      melody: 'A5 - - - C6 - - - | B5 - - - D6 - - - | *C6 - - - - - - - | . . . . . . . .',
+      melody: 'A5 - - - C6 - - - | B5 - - - D6 - - - | *C6 - - - - - - - | . . ~> ~ ~ ~ . .',
     },
   },
   form: ['intro', 'a', 'b', 'a', 'bonus', 'b', 'a', 'outro'],

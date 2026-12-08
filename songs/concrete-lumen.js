@@ -38,7 +38,7 @@ export default {
   sections: {
     intro: {
       chords: 'Em % % %', mute: ['bass'],
-      melody: 'E5 - - - . . . . | G5 - - - . . . . | B5 - - - . . . . | A5 - G5 - F#5 - . .',
+      melody: 'E5 . ~> ~ ~ ~ . . | G5 - - - . . . . | B5 - - - . . . . | A5 - G5 - F#5 - . .',
     },
     a: {
       chords: 'Em % C D Em % C D',
@@ -56,7 +56,7 @@ export default {
     },
     outro: {
       chords: 'Em % % %', mute: ['acid'],
-      melody: 'E5 - - - - - - - | G5 - - - - - - - | B5 - - - G5 - - - | E5 - - - - - . .',
+      melody: 'E5 - - - - - - - | G5 . ~< ~ ~ ~ . . | B5 - - - G5 - - - | E5 - - - - - . .',
     },
   },
   form: ['intro', 'a', 'b', 'a', 'break', 'b', 'a', 'outro'],

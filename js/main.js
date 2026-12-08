@@ -28,7 +28,7 @@ const getEngine = () => {
 };
 const input = window.bbInput = new Input();   // (window.*: for poking at from the console)
 const link = new FM1Link(input);                 // lights and screen back to the FM-1
-const renderer = new Renderer($('stage'));
+const renderer = window.bbRenderer = new Renderer($('stage'));
 let game = null, raf = 0;
 
 // ------------------------------------------------------------------ menu ---
@@ -227,7 +227,8 @@ function play(def) {
   renderer.resize();
   renderer.lookSec = 2.5 / (+$('speed').value || 1.4);
   input.wheelOn = true;
-  game = new Game(e, song, { offsetMs: store.get('offset', 0), onEnd: (r) => results(def, r) });
+  // with no FM-1 connected, the knob turns play themselves (a keyboard has no K1-K4); the level decides otherwise
+  game = new Game(e, song, { offsetMs: store.get('offset', 0), onEnd: (r) => results(def, r), knobs: input.fm1 || FORCE_KNOBS ? undefined : 'auto' });
   window.bbGame = game;   // (for poking at from the console)
   game.start(+new URLSearchParams(location.search).get('from') || 0);   // ?from=<bar>: start partway in
   const frame = () => {
@@ -266,8 +267,10 @@ function toFM1(g, now) {
 }
 
 // Debug: ?autoplay plays the chart by itself (?autoplay=0.6 hits only 60% of the notes, to hear fullness fall).
-// ?from=<bar> starts a track partway in.
+// ?from=<bar> starts a track partway in. ?knobs keeps the level's knob turns without an FM-1.
 const AUTOPLAY = new URLSearchParams(location.search).get('autoplay');
+// ?knobs: play the level's knob turns even with no FM-1 connected (testing the knob levels from the keyboard)
+const FORCE_KNOBS = new URLSearchParams(location.search).has('knobs');
 function autoplay(g, now) {
   const b = g.beatAt(now, true), rate = parseFloat(AUTOPLAY) || 1;
   for (const n of g.song.chart) {
@@ -282,7 +285,7 @@ function autoplay(g, now) {
       n.lastAuto ??= n.beat - 0.25;
       while (n.lastAuto + 0.25 <= Math.min(b, n.end - 0.01)) {
         n.lastAuto += 0.25;
-        if (Math.random() < rate) g.turn(n.dir, now - (b - n.lastAuto) * g.song.spb * 1000);
+        if (Math.random() < rate) g.turn(n.dir, now - (b - n.lastAuto) * g.song.spb * 1000, n.knob ?? 0);
       }
     }
   }

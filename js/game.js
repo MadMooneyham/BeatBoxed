@@ -14,8 +14,11 @@ const START_FULLNESS = 0.22;
 const LEAD_IN = 2.0;          // seconds from START to the first bar
 
 export class Game {
-  constructor(engine, song, { offsetMs = 0, onEnd } = {}) {
+  /** knobs: what a turn asks (song.js LEVELS); main passes 'auto' when no FM-1 is connected, so a keyboard
+   *  player never meets a knob they can't turn. */
+  constructor(engine, song, { offsetMs = 0, onEnd, knobs } = {}) {
     this.e = engine; this.song = song; this.offset = offsetMs / 1000; this.onEnd = onEnd;
+    this.knobMode = knobs ?? song.knobs ?? 'any';
     this.target = START_FULLNESS;      // where the meter is heading
     this.fullness = START_FULLNESS;    // the slow-moving meter itself
     this.peak = START_FULLNESS;
@@ -32,7 +35,10 @@ export class Game {
   /** fromBar (debugging, track writing): start partway in; the notes before it are left out. */
   start(fromBar = 0) {
     const ctx = this.e.ctx, from = fromBar * 4;
-    for (const n of this.song.chart) if (n.beat < from) n.judged = 'skip';
+    for (const n of this.song.chart) {
+      if (n.beat < from) n.judged = 'skip';
+      else if (n.kind === 'turn' && this.knobMode === 'auto') n.judged = 'auto';   // (plays itself: update)
+    }
     this.t0 = ctx.currentTime + LEAD_IN - from * this.song.spb;
     this.seq.start(this.t0);
     this.lastFrame = performance.now();
@@ -57,7 +63,7 @@ export class Game {
       if (MILESTONES.includes(this.combo) || (this.combo > 200 && this.combo % 100 === 0)) this.milestone = { n: this.combo, at: now };
     }
     this.score += POINTS[j] * (1 + Math.min(this.combo, 50) / 50);
-    this.flashes.push({ j, row: note.row, key: note.key, zone: note.zone, at: now, dt: dtSec });
+    this.flashes.push({ j, row: note.row, key: note.key, zone: note.zone, knob: note.knob, at: now, dt: dtSec });
     if (this.flashes.length > 16) this.flashes.shift();
   }
 
@@ -100,27 +106,46 @@ export class Game {
     this.seq.playLead(best, this.e.ctx.currentTime);
   }
 
+  /** Does this tick count for turn n? any: any knob, either way; direction: the right way; named: the named
+   *  knob (K1-K4: knob 0-3) the right way. (SELECT, ALGORITHM, PRESETS are knobs 4-6.) */
+  turnCounts(n, dir, knob) {
+    switch (this.knobMode) {
+      case 'named': return knob === n.knob && dir === n.dir;
+      case 'direction': return dir === n.dir;
+      case 'auto': return false;
+      default: return true;
+    }
+  }
+
   /** A knob tick from Input. */
   turn(dir, perfMs, knob = 0) {
     if (this.ended) return;
-    this.knobs[knob % 4].angle += dir * 0.35;
-    this.knobs[knob % 4].at = performance.now();
+    if (knob < 4) {
+      this.knobs[knob].angle += dir * 0.35;
+      this.knobs[knob].at = performance.now();
+    }
     const b = this.beatAt(perfMs, true);
     for (const n of this.song.chart) {
       if (n.kind !== 'turn' || n.judged) continue;
       if (b < n.beat - 0.5 || b > n.end + 0.25) continue;
+      if (!this.turnCounts(n, dir, knob)) { n.wrongTurns = (n.wrongTurns ?? 0) + 1; continue; }   // (no cost)
       n.ticks ??= new Set();
       const slice = Math.floor(Math.max(0, Math.min(b, n.end - 0.01) - n.beat) / 0.5);   // half-beat slices
       n.ticks.add(slice);
       n.wrongWay = (n.wrongWay ?? 0) + (dir === n.dir ? 0 : 1);
       n.rightWay = (n.rightWay ?? 0) + (dir === n.dir ? 1 : 0);
-      if (n.riser) {               // the sweep follows the hand
-        const prog = Math.min(1, n.ticks.size / Math.ceil((n.end - n.beat) / 0.5));
-        const now = this.e.ctx.currentTime;
-        n.riser.f.frequency.setTargetAtTime(400 * Math.pow(18, n.dir > 0 ? prog : 1 - prog), now, 0.08);
-        n.riser.g.gain.setTargetAtTime(0.25 + 0.35 * prog, now, 0.05);
-      }
+      this.sweep(n, Math.min(1, n.ticks.size / Math.ceil((n.end - n.beat) / 0.5)));   // the sound follows the hand
     }
+  }
+
+  /** Move a turn's sound to progress 0..1 (the hand's, or on 'auto' the music's own). */
+  sweep(n, prog) {
+    const r = n.riser, now = this.e.ctx.currentTime;
+    if (!r) return;
+    const p = n.dir > 0 ? prog : 1 - prog;
+    r.f.frequency.setTargetAtTime((r.lo ?? 400) * Math.pow((r.hi ?? 7200) / (r.lo ?? 400), p), now, 0.08);
+    r.g.gain.setTargetAtTime(0.25 + 0.35 * prog, now, 0.05);
+    if (r.o) r.o.frequency.setTargetAtTime((r.olo ?? 110) * Math.pow((r.ohi ?? 880) / (r.olo ?? 110), p), now, 0.06);
   }
 
   /** Called every animation frame: misses, turn endings, the meter, the end. */
@@ -132,6 +157,11 @@ export class Game {
 
     for (const n of this.song.chart) {
       if (n.beat > b + 2) break;
+      if (n.judged === 'auto') {                   // a turn that plays itself: its sweep moves with the music
+        if (!n.riser && b >= n.beat - 0.05 && b < n.end) this.startRiser(n);
+        if (n.riser && b <= n.end + 0.1) this.sweep(n, Math.max(0, Math.min(1, (b - n.beat) / (n.end - n.beat))));
+        continue;
+      }
       if (n.judged) continue;
       if (n.kind === 'tap' && (b - n.beat) * spb > WINDOWS.ok) this.judge(n, 'miss', 0);
       if (n.kind === 'turn') {
@@ -156,16 +186,20 @@ export class Game {
     }
   }
 
+  /** A turn's sound. On Expert each knob has its own (K1 a noise sweep, K2 a saw zap, K3 a swelling chord,
+   *  K4 a rising tone), so learning the knobs is also learning what they do; elsewhere, the noise sweep. */
   startRiser(n) {
     const t = Math.max(this.e.ctx.currentTime, this.seq.time(n.beat));
     const dur = (n.end - n.beat) * this.song.spb;
+    const kind = this.knobMode === 'named' ? ['noise', 'zap', 'swell', 'tone'][n.knob] : 'noise';
     this.e.play('riser', this.seq.lead.input, t, 0, dur, 0.6, {
-      ctl: (f, g) => { n.riser = { f, g }; f.frequency.value = n.dir > 0 ? 400 : 7200; },
+      kind,
+      ctl: (nodes) => { n.riser = nodes; this.sweep(n, 0); },
     });
   }
 
   results() {
-    const total = this.song.chart.length || 1;
+    const total = this.song.chart.filter((n) => n.judged !== 'auto' && n.judged !== 'skip').length || 1;
     const acc = (this.counts.perfect + this.counts.good * 0.7 + this.counts.ok * 0.4) / total;
     return { score: Math.round(this.score), maxCombo: this.maxCombo, counts: this.counts, accuracy: acc, peak: this.peak, total };
   }

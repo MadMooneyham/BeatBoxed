@@ -349,12 +349,35 @@ export const INST = {
     s.connect(f).connect(g).connect(dest);
   },
   // The turn-note riser: band-passed noise whose filter is moved by the knob (opts.ctl returns the filter).
+  // The turn notes' sounds, moved by the hand (game.js sweep): opts.kind picks one, opts.ctl gets its nodes
+  // { f: the filter, g: the level, o: an oscillator whose pitch sweeps too (or none), lo/hi: the filter's range,
+  // olo/ohi: the pitch's }. noise: band-passed noise; zap: a resonant saw; swell: a chord of fifths opening up;
+  // tone: a sine climbing, with vibrato.
   riser(e, dest, t, _n, dur, vel, o) {
-    const { ctx } = e, ns = e.noise(t, dur + 0.6), f = lp(ctx, 400, 5, 'bandpass'), g = ctx.createGain();
+    const { ctx } = e, kind = o.kind ?? 'noise', g = ctx.createGain(), end = t + dur + 0.6;
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(vel * 0.5, t + 0.05);
     g.gain.setTargetAtTime(0.0001, t + dur, 0.25);
-    ns.connect(f).connect(g).connect(dest);
-    o.ctl?.(f, g);
+    g.connect(dest);
+    if (kind === 'zap') {
+      const f = lp(ctx, 300, 9), v = osc(ctx, 'sawtooth', 110, t, end);
+      v.connect(f).connect(g);
+      o.ctl?.({ f, g, o: v, lo: 300, hi: 6000, olo: 55, ohi: 440 });
+    } else if (kind === 'swell') {
+      const f = lp(ctx, 300, 0.8);
+      for (const [r, dt] of [[1, -7], [1.5, 6], [2, 0], [3, -4]]) osc(ctx, 'sawtooth', 220 * r, t, end, dt).connect(f);
+      f.connect(g);
+      o.ctl?.({ f, g, o: null, lo: 300, hi: 5000 });
+    } else if (kind === 'tone') {
+      const f = lp(ctx, 2000, 0.5), v = osc(ctx, 'sine', 220, t, end), vib = osc(ctx, 'sine', 7, t, end), vg = ctx.createGain();
+      vg.gain.value = 18; vib.connect(vg).connect(v.detune);
+      const h = osc(ctx, 'triangle', 440, t, end), hg = ctx.createGain(); hg.gain.value = 0.3;
+      v.connect(f); h.connect(hg).connect(f); f.connect(g);
+      o.ctl?.({ f, g, o: v, lo: 1500, hi: 8000, olo: 220, ohi: 1760 });
+    } else {
+      const ns = e.noise(t, dur + 0.6), f = lp(ctx, 400, 5, 'bandpass');
+      ns.connect(f).connect(g);
+      o.ctl?.({ f, g, o: null, lo: 400, hi: 7200 });
+    }
   },
 };

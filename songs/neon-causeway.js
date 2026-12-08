@@ -47,7 +47,7 @@ export default {
   sections: {
     intro: {
       chords: 'Am F C G', mute: ['drums'],
-      melody: 'A4 - - - - - - - | C5 - - - - - - - | E5 - - - - - - - | D5 - - - B4 - - -',
+      melody: 'A4 - - - - - - - | C5 . ~> ~ ~ ~ . . | E5 - - - - - - - | D5 - - - B4 - - -',
     },
     verse: {
       chords: 'Am F C G Am F C G',
@@ -65,7 +65,7 @@ export default {
     },
     outro: {
       chords: 'Am F G Am', mute: ['arp'],
-      melody: 'E5 - - - - - - - | C5 - - - A4 - - - | B4 - - - D5 - - - | *A5 - - - - - - -',
+      melody: 'E5 . ~< ~ ~ ~ . . | C5 - - - A4 - - - | B4 - - - D5 - - - | *A5 - - - - - - -',
     },
   },
   form: ['intro', 'verse', 'chorus', 'verse', 'chorus', 'bridge', 'chorus', 'outro'],

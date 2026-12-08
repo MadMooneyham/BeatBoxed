@@ -40,7 +40,7 @@ export default {
   sections: {
     intro: {
       chords: 'Dmaj7 Bm7 Gmaj7 Asus4', mute: ['pulse'],
-      melody: 'F#5 - - - - - - - | D5 - - - - - - - | B4 - - - - - - - | E5 - - - - - . .',
+      melody: 'F#5 . ~> ~ ~ ~ . . | D5 - - - - - - - | B4 - - - - - - - | E5 - - - - - . .',
     },
     a: {
       chords: 'Dmaj7 F#m7 Gmaj7 A Dmaj7 F#m7 Gmaj7 A',
@@ -58,7 +58,7 @@ export default {
     },
     outro: {
       chords: 'Gmaj7 A Dmaj7 Dmaj7', mute: ['bells'],
-      melody: 'F#5 - - - - - - - | E5 - - - C#5 - - - | D5 - - - - - - - | . . . . . . . .',
+      melody: 'F#5 - - - - - - - | E5 - - - C#5 - - - | D5 - - - - - - - | . . ~< ~ ~ ~ . .',
     },
   },
   form: ['intro', 'a', 'b', 'a', 'drift', 'b', 'outro'],

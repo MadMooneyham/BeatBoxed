@@ -39,7 +39,7 @@ export default {
   sections: {
     intro: {
       chords: 'Dm % Bb % Gm % A %', step: 1, mute: ['break'],
-      melody: 'D5 - - - | . . . . | F5 - - - | . . . . | G5 - - - | . . . . | E5 - - - | . . . .',
+      melody: 'D5 - - - | . ~> ~ . | F5 - - - | . . . . | G5 - - - | . . . . | E5 - - - | . . . .',
     },
     drop: {
       chords: 'Dm % Bb % Gm % A % Dm % Bb % F % A %', step: 1,
@@ -52,7 +52,7 @@ export default {
     },
     outro: {
       chords: 'Dm % Bb % Gm % Dm %', step: 1, mute: ['arp', 'stabs'],
-      melody: 'D5 - - - | . . . . | F5 - - - | . . . . | G5 - - - | . . . . | D5 - - - | . . . .',
+      melody: 'D5 - - - | . ~< ~ . | F5 - - - | . . . . | G5 - - - | . . . . | D5 - - - | . . . .',
     },
   },
   form: ['intro', 'drop', 'breakdown', 'drop', 'drop', 'outro'],

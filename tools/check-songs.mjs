@@ -10,14 +10,15 @@ for (const def of songs) {
   try {
     const s = compile(def), e = compile(def, { level: 'easy' });
     const zones = [0, 0, 0, 0], keys = new Array(16).fill(0);
-    let black = 0, turns = 0;
+    let black = 0;
+    const turns = [];
     for (const n of s.chart) {
-      if (n.row === 'white') { zones[n.zone]++; keys[n.key]++; } else if (n.row === 'black') black++; else turns++;
+      if (n.row === 'white') { zones[n.zone]++; keys[n.key]++; } else if (n.row === 'black') black++;
+      else turns.push(`K${n.knob + 1}${n.dir > 0 ? '>' : '<'}`);
     }
     const secs = (s.totalBeats * s.spb).toFixed(0);
     console.log(`${def.title}: ${s.bars.length} bars, ${secs} s, ${s.chart.length} notes (easy ${e.chart.length})`);
-    console.log(`   zones ${zones.join('/')}  black ${black}  turns ${turns}  white keys used ${keys.map((c) => (c ? c : '.')).join(' ')}`);
-    for (const l of s.layers) console.log(`   ${l.name.padEnd(10)} ${l.core ? 'core' : 'enter ' + l.enter}  ${l.events.length} events`);
+    console.log(`   zones ${zones.join('/')}  black ${black}  turns ${turns.join(' ')}  white keys used ${keys.map((c) => (c ? c : '.')).join(' ')}`);
   } catch (err) {
     msgs.push(String(err.stack || err)); bad++;
   }

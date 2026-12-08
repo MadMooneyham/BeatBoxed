@@ -7,15 +7,19 @@ import { noteNum, parseChord, degree, tokens, scaleSteps } from './theory.js';
 // white keys BLACK_AFTER[k] and BLACK_AFTER[k] + 1 (Penumbra's web/emu draws it so).
 export const BLACK_AFTER = [0, 1, 2, 4, 5, 7, 8, 9, 11, 12, 14];
 
-// Difficulty: which notes are in the chart, and what a press has to match.
-//   zones: any white key in the note's group of four; any black key for a black note
-//   near:  the exact key, or its neighbour in the same row (capped at "good")
-//   exact: the exact key only
+// Difficulty: which notes are in the chart, what a press has to match, and what a knob turn asks.
+//   match  zones: any white key in the note's group of four; any black key for a black note
+//          near:  the exact key, or its neighbour in the same row (capped at "good")
+//          exact: the exact key only
+//   knobs  auto:      the turns play themselves (also on every level when no FM-1 is connected)
+//          any:       any knob, either way (the wrong way counts a little less)
+//          direction: any knob, the right way
+//          named:     the named knob (K1-K4, in its group's colour), the right way
 export const LEVELS = {
-  easy: { name: 'Easy', match: 'zones', thin: true, about: 'Zones, the main notes; the rest play themselves' },
-  normal: { name: 'Normal', match: 'zones', thin: false, about: 'Zones, every note' },
-  hard: { name: 'Hard', match: 'near', thin: false, about: 'The real keys; a neighbour still counts' },
-  expert: { name: 'Expert', match: 'exact', thin: false, about: 'The real keys, exactly' },
+  easy: { name: 'Easy', match: 'zones', thin: true, knobs: 'auto', about: 'Zones, the main notes; the rest, and the knobs, play themselves' },
+  normal: { name: 'Normal', match: 'zones', thin: false, knobs: 'any', about: 'Zones, every note; any knob' },
+  hard: { name: 'Hard', match: 'near', thin: false, knobs: 'direction', about: 'The real keys (a neighbour still counts); knobs the right way' },
+  expert: { name: 'Expert', match: 'exact', thin: false, knobs: 'named', about: 'The real keys, exactly; K1-K4, the right way' },
 };
 
 const VEL = { x: 0.8, X: 1, g: 0.35, o: 0.75 };
@@ -126,8 +130,9 @@ export function compile(def, { level = 'normal' } = {}) {
       let turn = null;
       for (let s = 0; s < Math.min(toks.length, total); s++) {
         const tok = toks[s], at = secStart + s * stepB;
-        if (tok === '~>' || tok === '~<') {
-          turn = { beat: at, end: at + stepB, kind: 'turn', dir: tok === '~>' ? 1 : -1 };
+        const tm = /^~([1-4])?([<>])$/.exec(tok);   // ~> / ~< a turn; ~2> names the knob (K2), else it's chosen below
+        if (tm) {
+          turn = { beat: at, end: at + stepB, kind: 'turn', dir: tm[2] === '>' ? 1 : -1, knob: tm[1] ? +tm[1] - 1 : null };
           chart.push(turn);
           continue;
         }
@@ -155,7 +160,7 @@ export function compile(def, { level = 'normal' } = {}) {
     layer.events.sort((a, b) => a.beat - b.beat);
   }
   for (const n of def.chart?.notes ?? []) chart.push({ beat: n.beat, pitch: n.pitch, dur: n.dur ?? 0.5, kind: 'tap', accent: !!n.black });
-  for (const t of def.chart?.turns ?? []) chart.push({ beat: t.beat, end: t.end, kind: 'turn', dir: t.dir < 0 ? -1 : 1 });
+  for (const t of def.chart?.turns ?? []) chart.push({ beat: t.beat, end: t.end, kind: 'turn', dir: t.dir < 0 ? -1 : 1, knob: t.knob ?? null });
   chart.sort((a, b) => a.beat - b.beat);
 
   // Keys: each melody note lands on a real FM-1 key. White notes go by scale step (one white key a step, like
@@ -180,7 +185,15 @@ export function compile(def, { level = 'normal' } = {}) {
       Object.assign(n, { row: 'white', key, zone: key >> 2 });
     }
   }
-  for (const n of chart) if (n.kind === 'turn') Object.assign(n, { row: 'knob', key: -1, zone: -1 });
+  // A turn's knob (Expert names it): the chart's own (~2>), else K1, K2, K3, K4 in turn through the song, so
+  // every knob comes up. (Taking the group of the notes nearby was tried: melodies sit mid-keyboard, so it only
+  // ever gave K2 and K3.)
+  let nextKnob = 0;
+  for (const n of chart) {
+    if (n.kind !== 'turn') continue;
+    if (n.knob == null) n.knob = nextKnob++ % 4;
+    Object.assign(n, { row: 'knob', key: -1, zone: -1 });
+  }
 
   // Zones (Easy, Normal) balance the four groups: melodies sit mostly mid-keyboard, which would leave the outer
   // zones idle. Each pitch keeps one zone, low to high, cut where the notes split in four.
@@ -221,7 +234,8 @@ export function compile(def, { level = 'normal' } = {}) {
   }
 
   return {
-    def, level, match: LEVELS[level]?.match ?? 'zones', bpm: def.bpm, spb: 60 / def.bpm, bars, layers, totalBeats: beat,
+    def, level, match: LEVELS[level]?.match ?? 'zones', knobs: LEVELS[level]?.knobs ?? 'any',
+    bpm: def.bpm, spb: 60 / def.bpm, bars, layers, totalBeats: beat,
     chart: final.map((n, i) => ({ ...n, id: i, judged: null })),
     auto,
   };
