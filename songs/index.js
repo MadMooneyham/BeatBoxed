@@ -24,7 +24,8 @@ import steamboatBill from './steamboat-bill.js';
 import canCan from './can-can.js';
 import habanera from './habanera.js';
 import bacchanale from './bacchanale.js';
+import toccata from './toccata.js';
 
 export default [firstLightSteps, neonCauseway, tidepoolLanterns, rainyWindowStudy, paperKites, copperTides, glitterFerry,
   openLate, concreteLumen, summitSignal, pixelLanternQuest, velocityBloom, odeToJoy, odeToJoyBigRoom, mountainKing, dustEngine,
-  canonInD, swanLake, nachtmusik, entertainer, steamboatBill, canCan, habanera, bacchanale];
+  canonInD, swanLake, nachtmusik, entertainer, steamboatBill, canCan, habanera, bacchanale, toccata];
