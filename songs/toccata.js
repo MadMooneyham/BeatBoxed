@@ -63,8 +63,8 @@ const SCREAM = { inst: 'screech', opts: { bend: 80, sweep: 3200, drive: 1.6 }, s
   with: [{ inst: 'supersaw', gain: 0.3, opts: { cutoff: 3200, voices: 5, detune: 16, env: 3, r: 0.1 } },
          { inst: 'organ', octave: -1, gain: 0.35, opts: { bars: [8, 8, 6, 8, 5, 7], rotor: 'slow' } }] };
 // the chase: a harpsichord-ish pluck, an acid an octave down, a glint of bell
-const HARPSI = { inst: 'pluck', opts: { cutoff: 3600, decay: 0.2 }, sparkle: false, bus: { gain: 0.9, reverb: 0.3, delay: 0.3 },
-  with: [{ inst: 'acid', octave: -1, gain: 0.25, opts: { cutoff: 1200, q: 10, env: 4, decay: 0.15, drive: 1.4 } },
+const HARPSI = { inst: 'pluck', opts: { cutoff: 1500, q: 1.5, decay: 0.2 }, sparkle: false, bus: { gain: 0.9, reverb: 0.3, delay: 0.3 },
+  with: [{ inst: 'acid', octave: -1, gain: 0.25, opts: { cutoff: 500, q: 8, env: 3, decay: 0.15, drive: 1.1 } },
          { inst: 'bell', octave: 1, gain: 0.12, opts: { decay: 0.4, index: 3, ratio: 3.5 } }] };
 // in the dark: the choir, the organ, low strings
 const CHOIR = { inst: 'choir', opts: { vowel: 'ah', a: 0.05, r: 0.8 }, sparkle: false, bus: { gain: 0.95, reverb: 0.8, delay: 0.15 },
@@ -127,12 +127,12 @@ export default {
     { name: 'stabs', enter: 0.4, only: DROPS, part: 'chords', inst: 'organ', center: 62, pattern: 'x..x..x...x..x..', legato: 0.3,
       opts: { bars: [8, 8, 6, 8, 5, 7], rotor: 'fast' }, bus: { gain: 0.35, reverb: 0.5, pan: -0.25 } },
     { name: 'arp', enter: 0.35, only: ['runHigh', 'dropB', 'chaseA', 'chaseB', 'finalA', 'finalB'], part: 'line', inst: 'pluck', octave: 4,
-      pattern: '1 5 8 5 3 5 8 10 8 5 3 5 1 5 8 5', opts: { cutoff: 2600, decay: 0.1 }, bus: { gain: 0.3, reverb: 0.35, delay: 0.5, autopan: 0.6 } },
+      pattern: '1 5 8 5 3 5 8 10 8 5 3 5 1 5 8 5', opts: { cutoff: 1400, q: 1.5, decay: 0.1 }, bus: { gain: 0.3, reverb: 0.35, delay: 0.5, autopan: 0.6 } },
     { name: 'choir', enter: 0.5, only: ['cascade', 'breakdown', 'build', 'finalA', 'finalB', 'outro'], part: 'chords', inst: 'choir', center: 62, legato: 1.05,
       opts: { vowel: 'ah', a: 0.4, r: 1.2 }, bus: { gain: 0.38, reverb: 0.8 } },
     // ---- his own hammered A, under the chase
     { name: 'hammer', core: true, only: ['chaseA', 'chaseB'], part: 'riff', inst: 'pluck', step: 0.25, legato: 0.5,
-      pattern: 'A4 A4 A4 A4 A4 A4 A4 A4 A4 A4 A4 A4 A4 A4 A4 A4', opts: { cutoff: 1800, decay: 0.08 }, bus: { gain: 0.32, reverb: 0.2, pan: 0.3, delay: 0.15 } },
+      pattern: 'A4 A4 A4 A4 A4 A4 A4 A4 A4 A4 A4 A4 A4 A4 A4 A4', opts: { cutoff: 900, q: 1.5, decay: 0.08 }, bus: { gain: 0.32, reverb: 0.2, pan: 0.3, delay: 0.15 } },
     { name: 'heartbeat', core: true, only: ['breakdown'], part: 'drums', pattern: { kick: 'x..x............' },
       kit: { kick: { inst: 'kick', gain: 0.8, opts: { start: 110, end: 40, decay: 0.5, click: 0.1 } } }, bus: { gain: 0.8, lp: 800 } },
     { name: 'ride', enter: 0.55, only: ['finalA', 'finalB'], part: 'drums', pattern: { ride: 'x.x.x.x.x.x.x.x.' },
