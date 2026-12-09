@@ -16,7 +16,7 @@ for (const def of songs) {
       if (n.row === 'white') { zones[n.zone]++; keys[n.key]++; } else if (n.row === 'black') black++;
       else turns.push(`K${n.knob + 1}${n.dir > 0 ? '>' : '<'}`);
     }
-    const secs = (s.totalBeats * s.spb).toFixed(0);
+    const secs = (s.secs ?? s.totalBeats * s.spb).toFixed(0);
     console.log(`${def.title}: ${s.bars.length} bars, ${secs} s, ${s.chart.length} notes (easy ${e.chart.length})`);
     console.log(`   zones ${zones.join('/')}  black ${black}  turns ${turns.join(' ')}  white keys used ${keys.map((c) => (c ? c : '.')).join(' ')}`);
   } catch (err) {

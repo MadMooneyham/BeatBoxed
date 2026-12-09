@@ -7,8 +7,10 @@
 //   and a shout; the drop (air horns, a squealing Dutch-house stack, the cello's line on an 808, stabs on the dembow);
 //   the drop bigger (lasers, plucks on the ping-pong, open hats), into a tape stop; a half-time switch an octave down
 //   on a wobbling growl over a reese, then tribal toms (a stutter); a breakdown on a Spanish guitar with castanets,
-//   then flamenco strums and a choir; a build that speeds up to 114; the last drop with horns an octave up, then
-//   the same a step higher with everything at once; the outro on the record again, ending in a tape stop.
+//   then flamenco strums and a choir; the breakdown slowed to 92, the habanera's own sway; a build racing
+//   from 100 to 120; the last drop at 120 with horns an octave up, then
+//   the same a step higher at 124 with everything at once; the outro slowing down on the record, ending in a tape stop. The intro sways
+//   in at 92 and each section pushes a little faster into the first drop at 112.
 // His 2/4 bar is two beats; each of his sixteenths is a step (step: 0.25). The triplets are bent straight into
 // the dembow's sixteenths and the little turn on F is left out: style and rhythm, never notes. The chromatic notes
 // (C#, B, G#) are the black keys.
@@ -67,7 +69,7 @@ export default {
   after: 'Georges Bizet, Carmen (1875)',
   genre: 'Moombahton',
   vibe: 'Seville after dark, a red rose and a dembow',
-  bpm: 108,
+  bpm: 108,                                       // (the drops; the song runs 92 to 124, see the sections)
   key: 'D minor',
   theme: { scene: 'eclipse', hues: [350, 28], corona: 12 },
   duck: 0.5,
@@ -142,23 +144,23 @@ export default {
 
   sections: {
     intro: {
-      chords: 'Dm Dm Dm A7', lead: MUTED, fx: { swell: 2 },
+      chords: 'Dm Dm Dm A7', lead: MUTED, bpm: [92, 100], fx: { swell: 2 },
       melody: 'D5 = = = = = . . | ~> ~ ~ ~ . . . . | A4 = = = = = . . | ~< ~ ~ ~ . . . . | ',
     },
-    themeA: { chords: CHORDS, step: 0.25, lead: MUTED, melody: THEME('.'), fx: { shout: true } },
-    themeB: { chords: CHORDS, step: 0.25, lead: TALK, melody: THEME('E4'), fx: { stutter: 1 } },
-    build: { chords: 'Dm Dm A7 A7', step: 0.25, lead: TALK, melody: BUILD('E4'), fx: { riser: 4, sweep: 4, gap: 1, shout: true } },
+    themeA: { chords: CHORDS, step: 0.25, lead: MUTED, bpm: [100, 104], melody: THEME('.'), fx: { shout: true } },
+    themeB: { chords: CHORDS, step: 0.25, lead: TALK, bpm: [104, 108], melody: THEME('E4'), fx: { stutter: 1 } },
+    build: { chords: 'Dm Dm A7 A7', step: 0.25, lead: TALK, bpm: [108, 112], melody: BUILD('E4'), fx: { riser: 4, sweep: 4, gap: 1, shout: true } },
     dropA: { chords: CHORDS, step: 0.25, lead: SQUEAL, melody: THEME('.'), fx: { crash: true, impact: true, horn: true, swell: 1 } },
     dropB: { chords: CHORDS, step: 0.25, lead: SQUEAL_BIG, melody: THEME('E4'), fx: { crash: true, tapestop: 1 } },
     switchA: { chords: CHORDS, step: 0.25, lead: GROWL, melody: THEME_LOW('.'), fx: { impact: true, shout: true } },
-    switchB: { chords: CHORDS, step: 0.25, lead: GROWL_BIG, melody: THEME_LOW('E3'), fx: { crash: true, stutter: 2 } },
-    breakA: { chords: 'Dm Dm Dm A7', lead: GUITAR, melody: LONG_A, fx: { down: true } },
-    breakB: { chords: 'A7 Dm Dm A7', lead: GUITAR_STRINGS, melody: LONG_B, fx: { swell: 2 } },
-    build2: { chords: 'Dm Dm A7 A7', step: 0.25, lead: TALK, bpm: [108, 114], melody: BUILD('.'), fx: { riser: 4, sweep: 4, dive: 1, gap: 1, shout: true } },
-    finalA: { chords: CHORDS, step: 0.25, lead: SQUEAL_BIG, melody: THEME('.'), fx: { crash: true, impact: true, horn: true, stutter: 1 } },
-    finalB: { chords: CHORDS, step: 0.25, lead: SQUEAL_BIG, transpose: 2, melody: THEME('E4'), fx: { crash: true, impact: true, horn: true, swell: 2 } },
+    switchB: { chords: CHORDS, step: 0.25, lead: GROWL_BIG, bpm: [112, 116], melody: THEME_LOW('E3'), fx: { crash: true, stutter: 2 } },
+    breakA: { chords: 'Dm Dm Dm A7', lead: GUITAR, bpm: 92, melody: LONG_A, fx: { down: true } },
+    breakB: { chords: 'A7 Dm Dm A7', lead: GUITAR_STRINGS, bpm: [92, 100], melody: LONG_B, fx: { swell: 2 } },
+    build2: { chords: 'Dm Dm A7 A7', step: 0.25, lead: TALK, bpm: [100, 120], melody: BUILD('.'), fx: { riser: 4, sweep: 4, dive: 1, gap: 1, shout: true } },
+    finalA: { chords: CHORDS, step: 0.25, lead: SQUEAL_BIG, bpm: 120, melody: THEME('.'), fx: { crash: true, impact: true, horn: true, stutter: 1 } },
+    finalB: { chords: CHORDS, step: 0.25, lead: SQUEAL_BIG, transpose: 2, bpm: 124, melody: THEME('E4'), fx: { crash: true, impact: true, horn: true, swell: 2 } },
     outro: {
-      chords: 'Dm A7,Dm Dm Dm', step: 0.25, lead: MUTED, transpose: 2, fx: { tapestop: 2 },
+      chords: 'Dm A7,Dm Dm Dm', step: 0.25, lead: MUTED, transpose: 2, bpm: [124, 96], fx: { tapestop: 2 },
       melody: PHRASE('E4') + 'E4 = = = = = = = . . . . . . . . | D4+A4 = = = = = = = = = = = . . . . | ',
     },
   },
