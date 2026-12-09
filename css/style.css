@@ -51,7 +51,10 @@ select, input[type=range] { background: rgba(0, 0, 0, 0.4); color: var(--fg); bo
 .song .t { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .song .g { color: var(--mint); font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; }
 .song .bpm { color: var(--dim); font-variant-numeric: tabular-nums; }
-.song .st { color: var(--gold); letter-spacing: 1px; font-size: 13px; }
+.song .st { font-size: 13px; }
+/* the difficulty badge (menu.js badge): a number, its colour from green (1) to magenta (10) */
+.diff { display: inline-block; min-width: 1.9em; padding: 1px 6px; border-radius: 6px; text-align: center; font-weight: 800;
+  color: hsl(var(--h), 95%, 72%); background: hsla(var(--h), 90%, 50%, 0.16); border: 1px solid hsla(var(--h), 90%, 60%, 0.5); }
 .song .bs { color: var(--dim); font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; }
 .song.user .t::after { content: ' · yours'; color: var(--dim); font-weight: 400; font-size: 12px; }
 

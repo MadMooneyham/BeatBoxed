@@ -170,8 +170,11 @@ Full or Calm (fewer sparks, a gentler heat and miss flash).
 
 ## The menu
 
-Songs in a list, filtered by genre (chips) and sorted by difficulty, tempo, title or genre. Difficulty is worked
-out from each chart (notes a second at Normal, and the tempo), 1-5 stars, so it stays honest as songs are added.
+Songs in a list, filtered by genre (chips) and sorted by difficulty, tempo, title or genre. Difficulty is 1-10 at
+the chosen level, worked out from each chart: its notes a second on average and in its busiest four seconds, a
+little for a fast tempo, and at Hard and Expert more for playing the real keys (more for black ones). On a fixed
+log scale (one more is about a third more demanding), so a new song never moves the others' numbers; it replaced
+1-5 stars on 2026-12-09, when half the songs had five (David: "they all have the same ratings").
 The highlighted song previews: its chorus plays (16 bars, looping, at near-full fullness) and its scene animates
 behind the menu. The panel beside the list shows its tempo, key, length, difficulty, the four levels with your best
 scores, and Play. From the FM-1: SELECT or K1-K4 scroll, ALGORITHM picks the level, PRESETS the genre, PLAY plays.

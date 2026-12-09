@@ -10,22 +10,33 @@ import { LAMP_SHORT, GRADES } from './records.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);   // (levels are other people's text)
 const RATING = new Map();
 
-/** How demanding a song is, 1-5 stars, worked out from its chart (notes a second at Normal) and its tempo, so it
- *  stays honest as songs are added. Also its length. */
-export function rate(def) {
-  if (RATING.has(def.id)) return RATING.get(def.id);
-  let r = { stars: 1, secs: 0, nps: 0 };
+/** How demanding a song is at a level, 1-10, worked out from its chart so it stays honest as songs are added:
+ *  its notes a second on average and in its busiest four seconds, a little for a fast tempo, and at Hard and
+ *  Expert more for the real keys (more still for black ones). On a log scale (one more is about a third more
+ *  demanding), fixed, not relative to the library: a new song doesn't move the others. Also its length. */
+export function rate(def, level = 'normal') {
+  const key = `${def.id}|${level}`;
+  if (RATING.has(key)) return RATING.get(key);
+  let r = { level: 1, value: 0, secs: 0 };
   try {
-    const s = compile(def, { level: 'normal' }), secs = s.secs;
-    const taps = s.chart.filter((n) => n.kind === 'tap').length, nps = taps / Math.max(1, secs);
-    const score = nps * 2 + (def.bpm - 70) / 60;
-    r = { stars: Math.max(1, Math.min(5, Math.round(score))), secs, nps };
-  } catch { /* a broken level: 1 star */ }
-  RATING.set(def.id, r);
+    const s = compile(def, { level: level === 'easy' ? 'easy' : 'normal' }), secs = s.secs;
+    const taps = s.chart.filter((n) => n.kind === 'tap'), at = taps.map((n) => s.secAt(n.beat)).sort((a, b) => a - b);
+    let busiest = 0;
+    for (let i = 0, j = 0; i < at.length; i++) { while (at[i] - at[j] > 4) j++; busiest = Math.max(busiest, i - j + 1); }
+    const black = taps.filter((n) => n.row === 'black').length / Math.max(1, taps.length);
+    let x = 0.6 * (taps.length / Math.max(1, secs)) + 0.4 * (busiest / 4);
+    x *= 1 + Math.max(-0.1, Math.min(0.15, (def.bpm - 120) / 400));
+    if (level === 'hard') x *= 1.15 + 0.2 * black;
+    if (level === 'expert') x *= 1.3 + 0.4 * black;
+    const value = 1 + 9 * Math.log(Math.max(x, 0.01) / 0.6) / Math.log(15);
+    r = { level: Math.max(1, Math.min(10, Math.round(value))), value, secs };
+  } catch { /* a broken level: 1 */ }
+  RATING.set(key, r);
   return r;
 }
 
-const stars = (n) => `<span class="on">${'★'.repeat(n)}</span><span class="off">${'★'.repeat(5 - n)}</span>`;
+/** A difficulty as a badge: the number, green (1) through gold and red to magenta (10). */
+const badge = (n, levelName) => `<span class="diff" style="--h:${130 - (n - 1) * 20}" title="Difficulty ${n} of 10 at ${esc(levelName)}">${n}</span>`;
 /** The tempo as shown: one number, or a range when sections change it (bpm: 150, or a ramp [120, 160]). */
 export function bpmText(def) {
   const all = [def.bpm];
@@ -67,10 +78,10 @@ export class Menu {
   songs() {
     const all = allSongs().filter((s) => this.genre === 'All' || s.genre === this.genre);
     const by = {
-      difficulty: (a, b) => rate(a).stars - rate(b).stars || rate(a).nps - rate(b).nps,
+      difficulty: (a, b) => rate(a, this.level).value - rate(b, this.level).value,
       bpm: (a, b) => a.bpm - b.bpm,
       title: (a, b) => a.title.localeCompare(b.title),
-      genre: (a, b) => (a.genre || '').localeCompare(b.genre || '') || rate(a).stars - rate(b).stars,
+      genre: (a, b) => (a.genre || '').localeCompare(b.genre || '') || rate(a, this.level).value - rate(b, this.level).value,
     }[this.sort];
     return all.sort(by);
   }
@@ -96,10 +107,10 @@ export class Menu {
     const ol = this.$('songlist');
     ol.innerHTML = '';
     for (const s of list) {
-      const r = rate(s), best = this.records.best(s.id, this.level), li = document.createElement('li');
+      const r = rate(s, this.level), best = this.records.best(s.id, this.level), li = document.createElement('li');
       li.className = 'song' + (s.id === this.selId ? ' sel' : '') + (s.origin === 'user' ? ' user' : '');
       li.innerHTML = `<span class="t">${esc(s.title)}${s.after ? '<i class="classic">classic</i>' : ''}</span><span class="g">${esc(s.genre || 'Level')}</span>
-        <span class="bpm">${esc(bpmText(s))}</span><span class="st" title="${r.stars} of 5">${stars(r.stars)}</span>
+        <span class="bpm">${esc(bpmText(s))}</span><span class="st">${badge(r.level, LEVELS[this.level]?.name ?? this.level)}</span>
         <span class="bs">${best ? `<b class="gr g-${best.grade}">${best.grade}</b> ${best.score.toLocaleString()}` : ''}</span>`;
       li.onclick = () => this.select(s.id);
       li.ondblclick = () => this.playSel();
@@ -138,7 +149,7 @@ export class Menu {
   drawPreview() {
     const s = this.sel, box = this.$('preview');
     if (!s) { box.innerHTML = '<p class="dim">No songs here.</p>'; return; }
-    const r = rate(s);
+    const r = rate(s, this.level);
     const levels = Object.entries(LEVELS).map(([id, L]) => {
       const best = this.records.best(s.id, id);
       return `<button class="lvl${id === this.level ? ' on' : ''}" data-lvl="${id}"><b>${L.name}</b>
@@ -154,7 +165,7 @@ export class Menu {
       ${s.after ? `<p class="pafter">after ${esc(s.after)}</p>` : ''}
       <p class="pvibe">${esc(s.vibe)}</p>
       <div class="stats"><div><b>${esc(bpmText(s))}</b><span>BPM</span></div><div><b>${esc(s.key || '')}</b><span>key</span></div>
-        <div><b>${mmss(r.secs)}</b><span>length</span></div><div><b class="stars">${stars(r.stars)}</b><span>difficulty</span></div></div>
+        <div><b>${mmss(r.secs)}</b><span>length</span></div><div><b>${badge(r.level, LEVELS[this.level]?.name ?? this.level)}</b><span>difficulty · ${esc(LEVELS[this.level]?.name ?? '')}</span></div></div>
       <div class="levels">${levels}</div>
       <h4 class="boardh">Top scores · ${esc(LEVELS[this.level]?.name ?? this.level)}</h4>${boardHtml}
       <button class="play primary" id="play-sel">Play</button>
