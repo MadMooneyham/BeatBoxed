@@ -47,8 +47,10 @@ game: the tracks, the visuals and the names are all its own.
 - **Fullness shows everywhere**: the corona grows, the stars stream faster, the sky and the nebula clouds
   brighten, searchlight beams switch on one by one from 0.3 up, and the body's rim light gets stronger. The
   eclipse's rays are the music's own spectrum (an AnalyserNode on the master), lows at the top. A layer coming in flies in as a banner ("+ DRUMS").
-- **Hits sparkle**: particle bursts in the note's colour (gold flecks for perfect), a shock ring, a beam back
-  up the lane on a perfect, and a popping judgement. Notes leave light trails. Combo milestones (10, 25, 50, 75, 100 ...) flash the screen, shake it and throw up a big
+- **Hits sparkle**: particle bursts in the note's colour (gold flecks for perfect, a rainbow for marvelous), a
+  shock ring, a beam back up the lane on a perfect or better, and a popping judgement. The combo counter punches
+  on every hit, turns gold at 50 and rainbow at 100; milestones from 50 spin light rays. With the life gauge on,
+  its bar sits at the top and the screen's edges throb red when it is low. Notes leave light trails. Combo milestones (10, 25, 50, 75, 100 ...) flash the screen, shake it and throw up a big
   "50 COMBO!".
 - **Colours mean places**: the four groups of white keys are cyan, lime, gold and pink everywhere (zones,
   notes, key lights), knob turns amber.
@@ -94,7 +96,7 @@ game: the tracks, the visuals and the names are all its own.
 
 One number from 0 to 1 that moves slowly.
 
-- Every judgement nudges a **target**: perfect +0.035, good +0.028, ok +0.018, miss -0.035. A stray press
+- Every judgement nudges a **target**: marvelous and perfect +0.035, great +0.028, good +0.018, miss -0.035. A stray press
   counts for nothing. With these numbers, hitting about half the notes holds the music steady and anything
   better fills it up. A track starts at 0.22.
 - The **meter** eases toward the target (time constant 1.2 s), so a single miss is never a cliff.
@@ -153,7 +155,7 @@ a browser can. Still all synthesized, no samples.
 What you hear and see answers how you play, beyond fullness:
 
 - **The effects mix**: hits add to the reverb, delay and chorus and widen the stereo field; misses take it away
-  fast (perfect +0.05, good +0.035, ok +0.015, a miss -0.12). A run of misses leaves the music dry, narrow and
+  fast (marvelous and perfect +0.05, great +0.035, good +0.015, a miss -0.12). A run of misses leaves the music dry, narrow and
   close; play back into it and the space opens up again.
 - **Heat**: the combo heats the picture in tiers (10, 25, 50, 100): the scene pulses harder and moves faster, the
   edges glow (a rainbow from 50), the sparks thicken, the combo number grows. A miss cools it at once.
@@ -176,15 +178,30 @@ scores, and Play. From the FM-1: SELECT or K1-K4 scroll, ALGORITHM picks the lev
 
 ## Hitting
 
-- Windows, either side of the note: perfect ±50 ms, good ±100 ms, ok ±150 ms. All three are generous on
-  purpose.
+- Windows, either side of the note: marvelous ±25 ms, perfect ±50 ms, great ±100 ms, good ±150 ms. The
+  outer ones are generous on purpose; marvelous is there for players chasing a clean run.
+- **The score** (David, 2026-12-09: "a more standard scoring system"): 1,000,000 shared evenly over everything
+  judged (each tap, each turn, each hold's end). Marvelous earns its whole share, perfect 98%, great 60%, good
+  20%, a miss nothing. The combo multiplies nothing: the score says how well, not how long. A pressed key next to
+  the note (Normal's "near") caps at great.
+- **Grades**: AAA 990,000 and up, AA 950,000, A 900,000, B 800,000, C 700,000, D below that; E is a failed song.
+  **Lamps**: FC (no miss, no dropped hold), PFC (nothing under perfect), MFC (all marvelous). A full combo ends
+  the song with rays and fireworks.
+- **Failing** is off unless the player turns it on (Setup, "Challenge"); no-fail stays the default, since fun
+  comes first. *Life gauge*: it starts at 60%, a miss takes 8%, a dropped hold 4%, and marvelous, perfect,
+  great and a hold kept to the end give a little back; empty ends the song. *Sudden death*: one miss or dropped
+  hold ends it. A failed song drains to grey, slams FAILED, and goes to the results as an E; it stays out of the
+  score board but counts in the stats.
+- **Records** stay in the browser (js/records.js): a top-10 board for each song at each level, under the
+  name set in Setup, and every play (up to 1,000) for the Stats tab: plays, clears, time played, every
+  judgement, grades and lamps, each song's best, the latest plays.
 - **Timing** runs on the audio clock. `AudioContext.getOutputTimestamp()` gives what is being heard right now,
   with output latency taken off. MIDI and keyboard events carry their own timestamps, so hits are judged when
   the key went down, not when a frame got round to them.
 - **Latency tap test**: clicks at 100 BPM, four to count in and sixteen to tap along to. The median distance
   between the taps and the heard clicks is stored (localStorage) and taken off every hit.
 - **Turn notes** are amber bands across the highway with ↻ or ↺ along them. The span is cut into half-beat slices,
-  and a slice counts when any knob ticks in it: 70% of the slices is perfect, 45% good, 20% ok. Turning the
+  and a slice counts when any knob ticks in it: 90% of the slices is marvelous, 70% perfect, 45% great, 20% good. Turning the
   wrong way still counts at 70% on Normal (Hard and Expert need the right way: see "Difficulty and lanes"). While you
   turn, the turn's sound follows your hand.
 - **Easy** keeps the notes on the beat that are at least a beat and 0.7 s apart, and plays the turns itself. The notes it leaves
@@ -193,9 +210,9 @@ scores, and Play. From the FM-1: SELECT or K1-K4 scroll, ALGORITHM picks the lev
   each judged on its own key. On the zone levels, a chord's notes in the same zone (or two black notes) are one
   press, the top one; on Easy a chord is its top note. The notes taken out still sound, played for the player.
 - **Holds**: a note written with `=` has a tail up the lane to where it can be let go. The head is judged like
-  any note; then each beat the key stays down scores 80 points (times the combo bonus), and a hold kept to the end
-  (a quarter beat short still counts) adds a little fullness and shows HELD!. Letting go early only ends the
-  bonus: it is never a miss. Held, the tail lights up and shortens into the key, and the FM-1's key stays lit.
+  any note; the hold's end is a second part of the score: kept to the end (a quarter beat short still counts)
+  it is OK! and adds a little fullness, let go early it is NG. NG never breaks the combo or counts as a miss
+  (it only loses the full-combo lamp, and on the failure modes costs life). Held, the tail lights up and shortens into the key, and the FM-1's key stays lit.
   Releases come from the keyboard's key-up and the controller's note-off.
 
 ## The FM-1: the BeatBoxed controller firmware

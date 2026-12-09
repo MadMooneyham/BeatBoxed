@@ -228,20 +228,22 @@ footer { margin-top: 10px; padding-top: 6px; border-top: 1px solid var(--rule); 
     <section>
       <h2>The score</h2>
       <table>
-        <tr><th>Judgement</th><th>Timing</th><th>Points</th></tr>
-        <tr><td><b>Perfect</b></td><td>within 50 ms</td><td>300</td></tr>
-        <tr><td><b>Good</b></td><td>within 100 ms</td><td>200</td></tr>
-        <tr><td><b>OK</b></td><td>within 150 ms</td><td>100</td></tr>
+        <tr><th>Judgement</th><th>Timing</th><th>Share</th></tr>
+        <tr><td><b>Marvelous</b></td><td>within 25 ms</td><td>100%</td></tr>
+        <tr><td><b>Perfect</b></td><td>within 50 ms</td><td>98%</td></tr>
+        <tr><td><b>Great</b></td><td>within 100 ms</td><td>60%</td></tr>
+        <tr><td><b>Good</b></td><td>within 150 ms</td><td>20%</td></tr>
         <tr><td><b>Miss</b></td><td>later, or not at all</td><td>0, the combo ends</td></tr>
       </table>
-      <p class="note">The combo multiplies the points, up to double at 50 in a row. Holds add a bonus for every beat held.</p>
+      <p class="note">A perfect song scores 1,000,000, shared evenly over every note, turn and hold's end. A hold kept to the end is OK!; let go early, NG (no miss, but no full combo).</p>
       <table style="margin-top:6px">
-        <tr><th>Result</th><th>Accuracy</th></tr>
-        <tr><td><b>Radiant</b></td><td>90% and up</td></tr>
-        <tr><td><b>Glowing</b></td><td>75% and up</td></tr>
-        <tr><td><b>Bright</b></td><td>55% and up</td></tr>
-        <tr><td><b>Warm</b></td><td>below that</td></tr>
+        <tr><th>Grade</th><th>Score</th></tr>
+        <tr><td><b>AAA</b></td><td>990,000 and up</td></tr>
+        <tr><td><b>AA</b> / <b>A</b></td><td>950,000 / 900,000</td></tr>
+        <tr><td><b>B</b> / <b>C</b> / <b>D</b></td><td>800,000 / 700,000 / below</td></tr>
+        <tr><td><b>E</b></td><td>failed (failing on)</td></tr>
       </table>
+      <p class="note">Full combos: FC no misses, PFC nothing under perfect, MFC all marvelous. Failing is off unless you pick the life gauge or sudden death in Setup.</p>
     </section>
     <section>
       <h2>Going back</h2>

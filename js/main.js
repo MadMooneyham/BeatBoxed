@@ -10,6 +10,8 @@ import { Renderer } from './render.js';
 import { FM1_COLORS } from './fm1-colors.js';
 import { importLevel, removeLevel } from './library.js';
 import { Menu } from './menu.js';
+import { Records, LAMP_SHORT } from './records.js';
+import { TIERS } from './game.js';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -33,10 +35,11 @@ const getEngine = () => {
 const input = window.bbInput = new Input();   // (window.*: for poking at from the console)
 const link = new FM1Link(input);                 // lights and screen back to the FM-1
 const renderer = window.bbRenderer = new Renderer($('stage'));
-let game = null, raf = 0, lastPlayed = null, playLevel = 'normal';
+let game = null, raf = 0, lastPlayed = null, playLevel = 'normal', playStart = 0;
+const records = window.bbRecords = new Records(store);
 
 const menu = window.bbMenu = new Menu({
-  store, getEngine, sceneRenderer: new Renderer($('menubg')),
+  store, records, getEngine, sceneRenderer: new Renderer($('menubg')),
   onPlay: (def, level) => play(def, level),
   onRemove: (def) => { if (confirm(`Remove "${def.title}"?`)) { removeLevel(def.id); menu.refresh(); } },
 });
@@ -73,6 +76,11 @@ for (const [, [id, def]] of Object.entries(NOTE_SETTINGS)) {
   if (el.type === 'checkbox') { el.checked = v; el.onchange = () => store.set(id, el.checked); }
   else { el.value = v; el.oninput = el.onchange = () => store.set(id, +el.value); }
 }
+// Failure (Setup, "Challenge"): off unless the player turns it on; their name goes on the score boards.
+$('failmode').value = store.get('failmode', 'off');
+$('failmode').onchange = () => store.set('failmode', $('failmode').value);
+$('playername').value = records.name;
+$('playername').onchange = () => { records.name = $('playername').value.trim(); $('playername').value = records.name; menu.refresh(); };
 function applyNoteSettings(r) {
   for (const [key, [id, def]] of Object.entries(NOTE_SETTINGS)) r[key] = store.get(id, def);
 }
@@ -215,7 +223,9 @@ function play(def, level = menu.level) {
   applyNoteSettings(renderer);
   input.wheelOn = true;
   // with no FM-1 connected, the knob turns play themselves (a keyboard has no K1-K4); the level decides otherwise
-  game = new Game(e, song, { offsetMs: store.get('offset', 0), onEnd: (r) => results(def, r), knobs: input.fm1 || FORCE_KNOBS ? undefined : 'auto' });
+  game = new Game(e, song, { offsetMs: store.get('offset', 0), onEnd: (r) => results(def, r), knobs: input.fm1 || FORCE_KNOBS ? undefined : 'auto',
+    fail: params.get('fail') ?? store.get('failmode', 'off') });
+  playStart = performance.now();
   window.bbGame = game;
   game.start(+params.get('from') || 0);         // ?from=<bar>: start partway in
   const frame = () => {
@@ -294,15 +304,26 @@ function quit() {
 }
 
 function results(def, r) {
-  const best = store.get(`best.${def.id}.${playLevel}`, null);
-  if (!best || r.score > best.score) store.set(`best.${def.id}.${playLevel}`, { score: r.score, peak: Math.max(r.peak, best?.peak ?? 0) });
-  const word = r.accuracy >= 0.9 ? 'Radiant' : r.accuracy >= 0.75 ? 'Glowing' : r.accuracy >= 0.55 ? 'Bright' : 'Warm';
+  const prev = records.best(def.id, playLevel);
+  const rank = records.add(def, playLevel, r, (performance.now() - playStart) / 1000);
+  const board = records.board(def.id, playLevel).slice(0, 5);
   link.allOff();
   link.screen({ state: 2 });
-  overlay(`<h3>${esc(def.title)}</h3><div class="big">${word}</div>
-    <p>${r.score.toLocaleString()} points · fullest ${Math.round(r.peak * 100)}% · best combo ${r.maxCombo}</p>
-    <p class="dim">perfect ${r.counts.perfect} · good ${r.counts.good} · ok ${r.counts.ok} · missed ${r.counts.miss}</p>
-    <div class="row" style="justify-content:center"><button class="primary" id="again">Play again</button><button id="back">Songs</button></div>`);
+  const news = r.failed ? '' : rank === 1 ? `<div class="newrec">NEW RECORD${prev ? ` · +${(r.score - prev.score).toLocaleString()}` : ''}</div>`
+    : rank ? `<div class="newrec soft">#${rank} on your board</div>` : '';
+  const counts = TIERS.map((k) => `<div class="j-${k}"><span>${k.toUpperCase()}</span><b>${r.counts[k]}</b></div>`).join('')
+    + (r.counts.ok + r.counts.ng ? `<div class="j-ok"><span>HOLDS</span><b>${r.counts.ok}/${r.counts.ok + r.counts.ng}</b></div>` : '');
+  const boardHtml = board.map((e, i) => `<li class="${i + 1 === rank ? 'me' : ''}"><span>${i + 1}</span><span class="nm">${esc(e.name)}</span>
+    <b class="gr g-${e.grade}">${e.grade}</b><span class="sc">${e.score.toLocaleString()}</span></li>`).join('');
+  overlay(`<div class="results ${r.failed ? 'failed' : ''}">
+    <h3>${esc(def.title)} <span class="dim">· ${esc(playLevel)}${r.failMode !== 'off' ? ` · ${r.failMode === 'sudden' ? 'sudden death' : 'life gauge'}` : ''}</span></h3>
+    <div class="grade g-${r.grade}">${r.grade}</div>
+    ${r.failed ? '<div class="lamp failed">FAILED</div>' : r.lamp ? `<div class="lamp l-${r.lamp}">${LAMP_SHORT[r.lamp]} · ${{ mfc: 'Marvelous full combo', pfc: 'Perfect full combo', fc: 'Full combo' }[r.lamp]}</div>` : '<div class="lamp">CLEAR</div>'}
+    <div class="score">${r.score.toLocaleString()}</div>${news}
+    <div class="jgrid">${counts}</div>
+    <p class="dim">best combo ${r.maxCombo} · fullest ${Math.round(r.peak * 100)}%</p>
+    ${boardHtml ? `<ol class="board">${boardHtml}</ol>` : ''}
+    <div class="row" style="justify-content:center"><button class="primary" id="again">Play again</button><button id="back">Songs</button></div></div>`);
   $('again').onclick = () => { quit(); play(def, playLevel); };
   $('back').onclick = quit;
 }

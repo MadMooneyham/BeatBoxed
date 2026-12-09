@@ -5,6 +5,7 @@
 import { compile, LEVELS } from './song.js';
 import { allSongs } from './library.js';
 import { Preview } from './preview.js';
+import { LAMP_SHORT, GRADES } from './records.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);   // (levels are other people's text)
 const RATING = new Map();
@@ -35,7 +36,7 @@ export function bpmText(def) {
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 
 export class Menu {
-  /** opts: { store, getEngine, onPlay(def, level), sceneRenderer, onRemove(def) } */
+  /** opts: { store, records, getEngine, onPlay(def, level), sceneRenderer, onRemove(def) } */
   constructor(opts) {
     Object.assign(this, opts);
     this.$ = (id) => document.getElementById(id);
@@ -60,6 +61,7 @@ export class Menu {
     document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === name));
     document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('on', t.id === `tab-${name}`));
     this.tabName = name;
+    if (name === 'stats') this.drawStats();
   }
 
   songs() {
@@ -94,11 +96,11 @@ export class Menu {
     const ol = this.$('songlist');
     ol.innerHTML = '';
     for (const s of list) {
-      const r = rate(s), best = this.store.get(`best.${s.id}.${this.level}`, null), li = document.createElement('li');
+      const r = rate(s), best = this.records.best(s.id, this.level), li = document.createElement('li');
       li.className = 'song' + (s.id === this.selId ? ' sel' : '') + (s.origin === 'user' ? ' user' : '');
       li.innerHTML = `<span class="t">${esc(s.title)}${s.after ? '<i class="classic">classic</i>' : ''}</span><span class="g">${esc(s.genre || 'Level')}</span>
         <span class="bpm">${esc(bpmText(s))}</span><span class="st" title="${r.stars} of 5">${stars(r.stars)}</span>
-        <span class="bs">${best ? best.score.toLocaleString() : ''}</span>`;
+        <span class="bs">${best ? `<b class="gr g-${best.grade}">${best.grade}</b> ${best.score.toLocaleString()}` : ''}</span>`;
       li.onclick = () => this.select(s.id);
       li.ondblclick = () => this.playSel();
       ol.append(li);
@@ -138,10 +140,15 @@ export class Menu {
     if (!s) { box.innerHTML = '<p class="dim">No songs here.</p>'; return; }
     const r = rate(s);
     const levels = Object.entries(LEVELS).map(([id, L]) => {
-      const best = this.store.get(`best.${s.id}.${id}`, null);
+      const best = this.records.best(s.id, id);
       return `<button class="lvl${id === this.level ? ' on' : ''}" data-lvl="${id}"><b>${L.name}</b>
-        <span>${best ? `best ${best.score.toLocaleString()}` : L.about}</span></button>`;
+        <span>${best ? `${best.grade}${best.lamp ? ` ${LAMP_SHORT[best.lamp]}` : ''} · ${best.score.toLocaleString()}` : L.about}</span></button>`;
     }).join('');
+    const board = this.records.board(s.id, this.level).slice(0, 5);
+    const boardHtml = board.length ? `<ol class="board">${board.map((e) => `<li><span class="nm">${esc(e.name)}</span>
+        <b class="gr g-${e.grade}">${e.grade}</b><span class="sc">${e.score.toLocaleString()}</span>
+        <span class="lp">${e.lamp ? LAMP_SHORT[e.lamp] : ''}${e.fail !== 'off' ? ' ♥' : ''}</span></li>`).join('')}</ol>`
+      : '<p class="dim board-none">No scores at this level yet.</p>';
     box.innerHTML = `<div class="pgenre">${esc(s.genre || 'Level')}${s.origin === 'user' ? ' · your level' : ''}</div>
       <h2 class="ptitle">${esc(s.title)}</h2>
       ${s.after ? `<p class="pafter">after ${esc(s.after)}</p>` : ''}
@@ -149,6 +156,7 @@ export class Menu {
       <div class="stats"><div><b>${esc(bpmText(s))}</b><span>BPM</span></div><div><b>${esc(s.key || '')}</b><span>key</span></div>
         <div><b>${mmss(r.secs)}</b><span>length</span></div><div><b class="stars">${stars(r.stars)}</b><span>difficulty</span></div></div>
       <div class="levels">${levels}</div>
+      <h4 class="boardh">Top scores · ${esc(LEVELS[this.level]?.name ?? this.level)}</h4>${boardHtml}
       <button class="play primary" id="play-sel">Play</button>
       ${s.origin === 'user' ? '<button class="remove-level" id="remove-sel">Remove this level</button>' : ''}
       <p class="hint">${this.armed ? 'Playing a preview' : 'Click anywhere to hear previews'} · FM-1: SELECT or K1-K4 scroll, ALGORITHM level,
@@ -171,6 +179,38 @@ export class Menu {
     }, 350);
   }
   stopPreview() { clearTimeout(this.pt); this.preview?.stop(); }
+
+  /** The Stats tab: totals over every play, the grades and lamps, each song's best, the latest plays. */
+  drawStats() {
+    const t = this.records.totals(), box = this.$('statsbox');
+    if (!t.plays) { box.innerHTML = '<h2>Stats</h2><p class="dim">Play a song and your stats start here.</p>'; return; }
+    const hm = (s) => (s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min` : `${Math.round(s / 60)} min`);
+    const judged = Object.values(t.j).reduce((a, b) => a + b, 0) || 1;
+    const jrow = Object.entries(t.j).map(([k, v]) => `<div class="jbar j-${k}"><span>${k.toUpperCase()}</span>
+      <i style="width:${(100 * v / judged).toFixed(1)}%"></i><b>${v.toLocaleString()}</b></div>`).join('');
+    const grades = GRADES.map((g) => `<div><b class="gr g-${g}">${g}</b><span>${t.grades[g] ?? 0}</span></div>`).join('');
+    const lamps = ['mfc', 'pfc', 'fc'].map((l) => `<div><b>${LAMP_SHORT[l]}</b><span>${t.lamps[l]}</span></div>`).join('');
+    const songs = allSongs().filter((s) => t.songs.has(s.id)).map((s) => {
+      const cells = Object.keys(LEVELS).map((id) => { const b = this.records.best(s.id, id);
+        return `<td>${b ? `<b class="gr g-${b.grade}">${b.grade}</b> ${b.score.toLocaleString()}${b.lamp ? ` <i>${LAMP_SHORT[b.lamp]}</i>` : ''}` : '<span class="dim">–</span>'}</td>`; }).join('');
+      return `<tr><td>${esc(s.title)}</td><td>${t.songs.get(s.id).plays}</td>${cells}</tr>`;
+    }).join('');
+    const recent = this.records.plays().slice(-10).reverse().map((p) => `<li><span>${esc(p.title)}</span>
+      <span class="dim">${esc(LEVELS[p.level]?.name ?? p.level)}</span><b class="gr g-${p.grade}">${p.grade}</b>
+      <span>${p.score.toLocaleString()}</span><span class="dim">${new Date(p.at).toLocaleDateString()}</span></li>`).join('');
+    box.innerHTML = `<h2>Stats</h2>
+      <div class="stats big4"><div><b>${t.plays}</b><span>plays</span></div><div><b>${t.clears}</b><span>clears</span></div>
+        <div><b>${hm(t.secs)}</b><span>played</span></div><div><b>${t.best}</b><span>best combo</span></div></div>
+      <h2>Every judgement · ${t.notes.toLocaleString()} notes hit</h2><div class="jbars">${jrow}</div>
+      <h2>Grades and full combos</h2><div class="stats grades">${grades}${lamps}</div>
+      <h2>Your best, song by song</h2>
+      <table class="songstats"><tr><th>Song</th><th>Plays</th>${Object.values(LEVELS).map((L) => `<th>${L.name}</th>`).join('')}</tr>${songs}</table>
+      <h2>Latest plays</h2><ol class="recent">${recent}</ol>
+      <p><button id="stats-clear">Clear scores and stats</button></p>`;
+    this.$('stats-clear').onclick = () => {
+      if (confirm('Clear every score and stat in this browser? This can\'t be undone.')) { this.records.clear(); this.drawStats(); this.refresh(); }
+    };
+  }
   shown() { this.refresh(); this.previewSoon(); }    // (back from a track)
 
   loop() {

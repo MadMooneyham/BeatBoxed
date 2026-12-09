@@ -19,8 +19,10 @@ const ZONE = ['#2ee6ff', '#6bff5e', '#ffd23f', '#ff4fb0'];     // white keys 1-4
 // White-key notes are light and coloured (their group's colour); black-key notes are dark, like the keys: ink
 // with a white rim and white light. Light against dark tells the two rows apart at a glance, whatever the colours.
 const BLACK = '#f2eeff', INK = '#120e1c', KNOB_C = '#ff9a2e', GOLD = '#fff3a0';
-const J_COLOR = { perfect: '#fff3a0', good: '#7ff0ff', ok: '#c7a6ff', miss: '#ff5d7a', held: '#ffd27a' };
-const J_WORD = { perfect: 'PERFECT', good: 'GOOD', ok: 'OK', miss: 'MISS', held: 'HELD!' };
+const J_COLOR = { marvelous: '#ffffff', perfect: '#fff3a0', great: '#7ff0ff', good: '#c7a6ff', miss: '#ff5d7a', ok: '#ffd27a', ng: '#8a8299' };
+const J_WORD = { marvelous: 'MARVELOUS', perfect: 'PERFECT', great: 'GREAT', good: 'GOOD', miss: 'MISS', ok: 'OK!', ng: 'NG' };
+const TOP = (j) => j === 'marvelous' || j === 'perfect';
+const LAMP_WORD = { mfc: 'MARVELOUS FULL COMBO', pfc: 'PERFECT FULL COMBO', fc: 'FULL COMBO' };
 const BTN_NAMES = ['FX', 'SEL', 'ENV', 'LFO', 'EDIT', 'GLO', 'HOME', 'SAVE', 'ARP', 'SEQ', 'PLAY', 'REC'];
 const BLACK_LABELS = ['OP1', 'OP2', 'OP3', 'OP4', 'OP5', 'OP6', 'PIT', 'GLO', 'MONO', 'POLY', ''];   // as printed
 const NO_BLACK_AFTER = [3, 6, 10, 13];   // the gaps in the black row: the FM-1 marks them with a dot
@@ -122,7 +124,8 @@ export class Renderer {
     if (an) { an.getByteFrequencyData(game.e.spectrum); this.spec = game.e.spectrum; }
 
     const ms = game.milestone, msAge = ms ? perfNow - ms.at : 1e9;
-    const shake = msAge < 260 ? (1 - msAge / 260) * 7 * this.fx : 0;
+    const failAge = game.failed ? perfNow - game.failAt : 1e9;
+    const shake = (msAge < 260 ? (1 - msAge / 260) * 7 * this.fx : 0) + (failAge < 500 ? (1 - failAge / 500) * 18 : 0);
     g.save();
     if (shake) g.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
 
@@ -141,7 +144,9 @@ export class Renderer {
     g.restore();
 
     this.drawHeat(game, th, pulse, perfNow);
-    if (msAge < 1400) this.drawMilestone(ms, msAge, th);
+    if (msAge < 1400) this.drawMilestone(ms, msAge, th, perfNow);
+    if (game.failed) this.drawFail(game, perfNow);
+    else if (game.finishing) this.drawFinish(game, th, perfNow, dt);
   }
 
   // --------------------------------------------------------------------------------- the sky ---
@@ -643,16 +648,18 @@ export class Renderer {
     for (const fl of game.flashes) {
       if (fl.at <= this.seenFlash) continue;
       this.seenFlash = fl.at;
-      if (fl.j === 'miss') continue;
-      const { x, y } = this.flashPos(fl), col = this.flashColor(fl);
-      const n = Math.round((fl.j === 'perfect' ? 34 : fl.j === 'good' ? 22 : 12) * (1 + this.heat * 1.5) * (0.4 + 0.6 * this.fx));   // (more as it heats)
+      if (fl.j === 'miss' || fl.j === 'ng') continue;
+      this.lastHit = fl.at;                          // (the combo counter punches on each hit)
+      const { x, y } = this.flashPos(fl), col = this.flashColor(fl), top = TOP(fl.j);
+      const n = Math.round((fl.j === 'marvelous' ? 44 : top ? 34 : fl.j === 'great' ? 22 : 12) * (1 + this.heat * 1.5) * (0.4 + 0.6 * this.fx));   // (more as it heats)
       for (let i = 0; i < n; i++) {
-        const a = Math.random() * Math.PI * 2, v = 120 + Math.random() * (fl.j === 'perfect' ? 520 : 320);
+        const a = Math.random() * Math.PI * 2, v = 120 + Math.random() * (top ? 520 : 320);
+        const rainbow = fl.j === 'marvelous' ? hslToHex(`hsl(${i * 37}, 100%, 70%)`) : null;
         this.particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 220, life: 1, decay: 1.1 + Math.random() * 1.2,
-          col: i % 4 === 0 ? (fl.j === 'perfect' ? GOLD : '#ffffff') : col, r: 2 + Math.random() * 3 });
+          col: rainbow ?? (i % 4 === 0 ? (top ? GOLD : '#ffffff') : col), r: 2 + Math.random() * 3 });
       }
       this.particles.push({ ring: true, x, y, life: 1, decay: 2.6, col: J_COLOR[fl.j], r: 8 });
-      if (fl.j === 'perfect') this.particles.push({ column: true, x, y, life: 1, decay: 3, col });   // a beam up the lane
+      if (top) this.particles.push({ column: true, x, y, life: 1, decay: 3, col });   // a beam up the lane
     }
   }
 
@@ -693,12 +700,17 @@ export class Renderer {
       const { x, y } = this.flashPos(fl), t = age / 650;
       const pop = age < 90 ? 1.5 - (age / 90) * 0.5 : 1;
       g.globalAlpha = 1 - t * t;
-      g.font = `900 ${Math.round((fl.j === 'perfect' ? 26 : 21) * pop)}px system-ui`;
+      g.font = `900 ${Math.round((fl.j === 'marvelous' ? 27 : TOP(fl.j) ? 26 : 21) * pop)}px system-ui`;
       g.lineWidth = 5; g.strokeStyle = 'rgba(0,0,0,0.55)';
       const yy = y - this.k.trayH * 0.6 - age * 0.06;
       g.strokeText(J_WORD[fl.j], x, yy);
-      g.fillStyle = J_COLOR[fl.j]; g.fillText(J_WORD[fl.j], x, yy);
-      if (fl.j === 'good' || fl.j === 'ok') {
+      if (fl.j === 'marvelous') {                    // a rainbow sliding through the word
+        const tw = g.measureText(J_WORD[fl.j]).width, gr = g.createLinearGradient(x - tw / 2, 0, x + tw / 2, 0), h0 = (now / 3) % 360;
+        for (let i = 0; i <= 4; i++) gr.addColorStop(i / 4, `hsl(${h0 + i * 70}, 100%, 78%)`);
+        g.fillStyle = gr;
+      } else g.fillStyle = J_COLOR[fl.j];
+      g.fillText(J_WORD[fl.j], x, yy);
+      if (fl.j === 'great' || fl.j === 'good') {
         g.font = '700 12px system-ui'; g.fillStyle = 'rgba(255,255,255,0.8)';
         g.fillText(fl.dt < 0 ? 'early' : 'late', x, yy + 16);
       }
@@ -733,11 +745,14 @@ export class Renderer {
   drawHud(game, b, pulse, th) {
     const { g, w: W, h: H } = this;
     g.textAlign = 'left';
+    this.shownScore = (this.shownScore ?? 0) + (game.score - (this.shownScore ?? 0)) * 0.25;   // (the score rolls up)
+    if (game.score < 1) this.shownScore = 0;
     g.font = '900 30px system-ui'; g.fillStyle = '#fff';
-    g.fillText(Math.round(game.score).toLocaleString(), 24, 44);
+    g.fillText(String(Math.round(this.shownScore)).padStart(7, '0'), 24, 44);
     g.font = '600 12px system-ui'; g.fillStyle = 'rgba(255,255,255,0.65)';
     const c = game.counts;
-    g.fillText(`PERFECT ${c.perfect}   GOOD ${c.good}   OK ${c.ok}   MISS ${c.miss}`, 24, 64);
+    g.fillText(`MARVELOUS ${c.marvelous}   PERFECT ${c.perfect}   GREAT ${c.great}   GOOD ${c.good}   MISS ${c.miss}`, 24, 64);
+    if (game.failMode !== 'off') this.drawLife(game, pulse);
     g.fillText(`${game.song.def.title} · ${game.song.level.toUpperCase()} · Esc to leave`, 24, 82);
     const wn = game.warning, wAge = wn ? performance.now() - wn.at : 1e9;
     if (wAge < 6000) {                           // a warning for the player (Game.warn)
@@ -749,13 +764,19 @@ export class Renderer {
       g.fillStyle = '#ffe3e8'; g.fillText(wn.text, W / 2, y + 1);
       g.globalAlpha = 1;
     }
-    if (game.combo >= 10) {
-      const s = 1 + pulse * 0.08;
+    if (game.combo >= 5 && !game.failed && !game.finishing) {      // the combo: punches on every hit; gold at 50, a rainbow at 100
+      const hitAge = performance.now() - (this.lastHit ?? -1e9), punch = 1 + 0.32 * Math.exp(-hitAge / 70);
+      const s = (1 + pulse * 0.08) * punch, now = performance.now();
       g.textAlign = 'center';
       g.font = `900 ${Math.round(56 * s * (1 + 0.35 * this.heat))}px system-ui`;
-      g.fillStyle = `hsla(${th.corona}, 100%, 82%, 0.92)`;
+      g.lineWidth = 6; g.strokeStyle = 'rgba(0,0,0,0.35)'; g.strokeText(game.combo, W / 2, H * 0.42);
+      if (game.combo >= 100) {
+        const tw = g.measureText(String(game.combo)).width, gr = g.createLinearGradient(W / 2 - tw / 2, 0, W / 2 + tw / 2, 0);
+        for (let i = 0; i <= 4; i++) gr.addColorStop(i / 4, `hsl(${now / 4 + i * 60}, 100%, 75%)`);
+        g.fillStyle = gr;
+      } else g.fillStyle = game.combo >= 50 ? '#ffe27a' : `hsla(${th.corona}, 100%, 82%, 0.92)`;
       g.fillText(game.combo, W / 2, H * 0.42);
-      g.font = '800 13px system-ui'; g.fillStyle = 'rgba(255,255,255,0.7)';
+      g.font = '800 13px system-ui'; g.fillStyle = 'rgba(255,255,255,0.75)';
       g.fillText('COMBO', W / 2, H * 0.42 + 20);
     }
     if (b < 0) {
@@ -779,6 +800,12 @@ export class Renderer {
       gr.addColorStop(1, `hsla(${hue}, 100%, 60%, ${(0.18 + 0.22 * pulse) * a})`);
       this.add(() => { g.fillStyle = gr; g.fillRect(0, 0, W, H); });
     }
+    if (game.failMode === 'life' && !game.failed && game.life < 0.3) {   // danger: the edges throb red
+      const k = (0.3 - game.life) / 0.3, beat = 0.5 + 0.5 * Math.sin(now / 140);
+      const gr = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.32, W / 2, H / 2, Math.max(W, H) * 0.72);
+      gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, `rgba(255,20,50,${(0.18 + 0.3 * beat) * k})`);
+      g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    }
     const age = now - (game.lastMiss ?? -1e9);
     if (age < 450) {
       const k = (1 - age / 450) * (0.35 + 0.65 * this.fx);
@@ -792,9 +819,10 @@ export class Renderer {
     }
   }
 
-  drawMilestone(ms, age, th) {
+  drawMilestone(ms, age, th, now) {
     const { g, w: W, h: H } = this, t = age / 1400;
     if (age < 220) { g.fillStyle = `rgba(255,255,255,${0.28 * (1 - age / 220)})`; g.fillRect(0, 0, W, H); }
+    if (ms.n >= 50) this.drawRays(W / 2, H * 0.31, Math.max(W, H) * (0.4 + t), now, (1 - t) * 0.5, th);
     const s = age < 160 ? 1.8 - (age / 160) * 0.8 : 1 + (age - 160) / 6000;
     g.globalAlpha = t > 0.7 ? (1 - t) / 0.3 : 1;
     g.textAlign = 'center';
@@ -805,6 +833,80 @@ export class Renderer {
     gr.addColorStop(0, `hsl(${th.hues[0]}, 100%, 70%)`); gr.addColorStop(0.5, '#fff'); gr.addColorStop(1, `hsl(${th.corona}, 100%, 70%)`);
     g.fillStyle = gr; g.fillText(`${ms.n} COMBO!`, W / 2, H * 0.33);
     g.globalAlpha = 1;
+  }
+
+  /** Light rays spinning out from (x, y): the big moments. */
+  drawRays(x, y, R, now, a, th) {
+    const g = this.g, n = 18, rot = now / 1600;
+    this.add(() => {
+      for (let i = 0; i < n; i++) {
+        const t0 = rot + (i / n) * Math.PI * 2, w = Math.PI / n * 0.55;
+        g.fillStyle = `hsla(${(th?.corona ?? 300) + i * 20}, 100%, 70%, ${a * (i % 2 ? 0.5 : 1)})`;
+        g.beginPath(); g.moveTo(x, y);
+        g.lineTo(x + Math.cos(t0 - w) * R, y + Math.sin(t0 - w) * R); g.lineTo(x + Math.cos(t0 + w) * R, y + Math.sin(t0 + w) * R);
+        g.closePath(); g.fill();
+      }
+    });
+  }
+
+  /** The life gauge (failure on): a bar across the top, green to red, throbbing when low; SUDDEN DEATH a tag. */
+  drawLife(game, pulse) {
+    const { g, w: W } = this, bw = Math.min(520, W * 0.42), x = W / 2 - bw / 2, y = 18, h = 14;
+    g.textAlign = 'center';
+    if (game.failMode === 'sudden') {
+      g.font = '900 13px system-ui'; g.fillStyle = '#ff5d7a';
+      g.fillText('SUDDEN DEATH · ONE MISS ENDS IT', W / 2, y + 11);
+      return;
+    }
+    const L = Math.max(0, game.life), low = L < 0.3, now = performance.now();
+    roundRect(g, x - 3, y - 3, bw + 6, h + 6, 9); g.fillStyle = 'rgba(0,0,0,0.55)'; g.fill();
+    g.strokeStyle = low ? `rgba(255,70,90,${0.6 + 0.4 * Math.sin(now / 120)})` : 'rgba(255,255,255,0.25)'; g.lineWidth = 2; g.stroke();
+    const hue = L > 0.6 ? 130 : L > 0.3 ? 50 : 0, gr = g.createLinearGradient(x, 0, x + bw, 0);
+    gr.addColorStop(0, `hsl(${hue}, 100%, 45%)`); gr.addColorStop(1, `hsl(${hue + 20}, 100%, ${65 + pulse * 10}%)`);
+    roundRect(g, x, y, Math.max(h, bw * L), h, 7); g.fillStyle = gr; g.fill();
+    if (L >= 1) this.add(() => this.glow(x + bw, y + h / 2, 40, '#9dff8a', 0.6 + 0.4 * pulse));
+    g.font = '800 10px system-ui'; g.fillStyle = 'rgba(255,255,255,0.85)';
+    g.fillText(low ? 'DANGER' : 'LIFE', W / 2, y + h + 14);
+  }
+
+  /** The song failed: the colour drains, the highway shakes, FAILED slams in. */
+  drawFail(game, now) {
+    const { g, w: W, h: H } = this, age = now - game.failAt, t = Math.min(1, age / 2400);
+    g.save(); g.globalCompositeOperation = 'saturation'; g.fillStyle = `rgba(128,128,128,${Math.min(1, age / 500)})`; g.fillRect(0, 0, W, H); g.restore();
+    g.fillStyle = `rgba(20,0,6,${0.55 * Math.min(1, age / 700)})`; g.fillRect(0, 0, W, H);
+    if (age < 160) { g.fillStyle = `rgba(255,40,70,${0.5 * (1 - age / 160)})`; g.fillRect(0, 0, W, H); }
+    const s = age < 180 ? 2.2 - (age / 180) * 1.2 : 1 + t * 0.05;
+    g.textAlign = 'center'; g.font = `900 ${Math.round(110 * s)}px system-ui`;
+    g.lineWidth = 10; g.strokeStyle = 'rgba(0,0,0,0.7)'; g.strokeText('FAILED', W / 2, H * 0.42);
+    g.fillStyle = '#ff3d5e'; g.fillText('FAILED', W / 2, H * 0.42);
+    g.font = '700 18px system-ui'; g.fillStyle = 'rgba(255,220,226,0.85)';
+    g.fillText(game.failMode === 'sudden' ? 'One miss ends it in sudden death' : 'The life gauge ran out', W / 2, H * 0.42 + 40);
+  }
+
+  /** The song is over: a full combo gets rays, fireworks and its lamp; otherwise a quick CLEAR. */
+  drawFinish(game, th, now, dt) {
+    const { g, w: W, h: H } = this, f = game.finishing, age = now - f.at;
+    const word = f.lamp ? LAMP_WORD[f.lamp] : 'CLEAR!';
+    if (f.lamp) {
+      if (age < 250) { g.fillStyle = `rgba(255,255,255,${0.4 * (1 - age / 250)})`; g.fillRect(0, 0, W, H); }
+      this.drawRays(W / 2, H * 0.4, Math.max(W, H), now, 0.35, th);
+      if (Math.random() < dt * 9) {                  // fireworks
+        const x = W * (0.15 + Math.random() * 0.7), y = H * (0.12 + Math.random() * 0.4), hue = Math.random() * 360;
+        for (let i = 0; i < 60; i++) {
+          const a = (i / 60) * Math.PI * 2, v = 160 + Math.random() * 260;
+          this.particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, decay: 0.8 + Math.random() * 0.6, col: hslToHex(`hsl(${hue + i * 3}, 100%, 70%)`), r: 2 + Math.random() * 2 });
+        }
+      }
+    }
+    const s = age < 200 ? 1.8 - (age / 200) * 0.8 : 1 + Math.sin(now / 160) * 0.02;
+    g.textAlign = 'center'; g.font = '900 100px system-ui';
+    const fit = Math.min(f.lamp ? 72 : 90, (W * 0.88 / g.measureText(word).width) * 100);   // (fits a narrow window)
+    g.font = `900 ${Math.round(fit * s)}px system-ui`;
+    g.lineWidth = 9; g.strokeStyle = 'rgba(0,0,0,0.55)'; g.strokeText(word, W / 2, H * 0.42);
+    const tw = g.measureText(word).width, gr = g.createLinearGradient(W / 2 - tw / 2, 0, W / 2 + tw / 2, 0);
+    if (f.lamp === 'mfc' || f.lamp === 'pfc') for (let i = 0; i <= 5; i++) gr.addColorStop(i / 5, `hsl(${now / 3 + i * 60}, 100%, ${f.lamp === 'mfc' ? 80 : 72}%)`);
+    else { gr.addColorStop(0, `hsl(${th.hues[0]}, 100%, 70%)`); gr.addColorStop(0.5, '#fff'); gr.addColorStop(1, `hsl(${th.corona}, 100%, 70%)`); }
+    g.fillStyle = gr; g.fillText(word, W / 2, H * 0.42);
   }
 }
 

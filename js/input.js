@@ -141,6 +141,6 @@ export class FM1Link {
       this.send([0xb0, 103, c >> 7]); this.send([0xb0, 104, c & 127]);
     }
   }
-  judge(j) { this.send([0xb0, 105, { perfect: 1, good: 2, ok: 3, miss: 4, held: 1 }[j] ?? 0]); }
+  judge(j) { this.send([0xb0, 105, { marvelous: 1, perfect: 1, great: 2, good: 3, miss: 4, ok: 1, ng: 4 }[j] ?? 0]); }
   button(name, lit) { const i = BUTTONS.indexOf(name); if (i >= 0) this.send([0xb0, BTN_CC0 + i, lit ? 127 : 0]); }
 }

@@ -4,17 +4,31 @@ import { Sequencer } from './sequencer.js';
 
 const MILESTONES = [10, 25, 50, 75, 100, 150, 200];
 
-// Hit windows, seconds either side of the note (generous on purpose: see DESIGN.md).
-export const WINDOWS = { perfect: 0.05, good: 0.1, ok: 0.15 };
+// Hit windows, seconds either side of the note (GOOD's is generous on purpose: see DESIGN.md).
+export const WINDOWS = { marvelous: 0.025, perfect: 0.05, great: 0.1, good: 0.15 };
+export const TIERS = ['marvelous', 'perfect', 'great', 'good', 'miss'];
+// The score: 1,000,000 shared out evenly over everything judged (each tap, each turn, each hold's end), each
+// worth this much of its share. The combo doesn't multiply anything: the score is how well, not how long.
+const VALUE = { marvelous: 1, perfect: 0.98, great: 0.6, good: 0.2, miss: 0, ok: 1, ng: 0 };
+export const MAX_SCORE = 1000000;
+/** The grade for a final score (E: the song was failed). */
+export function gradeFor(score, failed) {
+  if (failed) return 'E';
+  return score >= 990000 ? 'AAA' : score >= 950000 ? 'AA' : score >= 900000 ? 'A' : score >= 800000 ? 'B' : score >= 700000 ? 'C' : 'D';
+}
 // What each judgement does to fullness. Tuned so that hitting about half the notes holds the music where it
 // is and anything better fills it up. Stray presses cost nothing.
-const GAIN = { perfect: 0.035, good: 0.028, ok: 0.018, miss: -0.035 };
-const POINTS = { perfect: 300, good: 200, ok: 100, miss: 0 };
-// A hold (a note written with '='): points for each beat the key stays down, and a little fullness for one held
-// to the end. Letting go early only ends the bonus: it is never a miss (fun first).
-const HOLD_POINTS = 80, HOLD_GAIN = 0.015, HOLD_SLACK = 0.25;   // (slack: beats short of the end that still count)
+const GAIN = { marvelous: 0.035, perfect: 0.035, great: 0.028, good: 0.018, miss: -0.035 };
+// A hold (a note written with '='): held to its end it is OK (its share of the score, and a little fullness);
+// let go early it is NG, which scores nothing for the hold but never breaks the combo (fun first).
+const HOLD_GAIN = 0.015, HOLD_SLACK = 0.25;   // (slack: beats short of the end that still count)
 // What each judgement does to the effects mix (wet): misses dry it out faster than hits fill it.
-const WET = { perfect: 0.05, good: 0.035, ok: 0.015, miss: -0.12 };
+const WET = { marvelous: 0.05, perfect: 0.05, great: 0.035, good: 0.015, miss: -0.12 };
+// Failure (Setup, off unless chosen): 'life' drains a gauge on misses and fills it on good hits, and the song
+// ends when it empties; 'sudden' ends it on the first miss or dropped hold.
+const LIFE = { marvelous: 0.012, perfect: 0.01, great: 0.004, good: 0, miss: -0.08, ok: 0.006, ng: -0.04 };
+const LIFE_START = 0.6;
+const FAIL_SECS = 2.4, FINISH_SECS = { none: 0.6, fc: 2.8 };   // (the fail and the full-combo moments, before the results)
 /** The picture's heat for a combo: tiers at 10, 25, 50 and 100 (render.js turns it into intensity). */
 const heatFor = (c) => (c >= 100 ? 1 : c >= 50 ? 0.8 : c >= 25 ? 0.6 : c >= 10 ? 0.4 : c * 0.03);
 const START_FULLNESS = 0.22;
@@ -23,19 +37,21 @@ const LEAD_IN = 2.0;          // seconds from START to the first bar
 export class Game {
   /** knobs: what a turn asks (song.js LEVELS); main passes 'auto' when no FM-1 is connected, so a keyboard
    *  player never meets a knob they can't turn. */
-  constructor(engine, song, { offsetMs = 0, onEnd, knobs } = {}) {
+  constructor(engine, song, { offsetMs = 0, onEnd, knobs, fail = 'off' } = {}) {
     this.e = engine; this.song = song; this.offset = offsetMs / 1000; this.onEnd = onEnd;
+    this.failMode = fail;              // 'off' | 'life' | 'sudden'
+    this.life = fail === 'sudden' ? 1 : LIFE_START;
+    this.failed = false;
     this.knobMode = knobs ?? song.knobs ?? 'any';
     this.target = START_FULLNESS;      // where the meter is heading
     this.fullness = START_FULLNESS;    // the slow-moving meter itself
     this.peak = START_FULLNESS;
     this.score = 0; this.combo = 0; this.maxCombo = 0;
-    this.counts = { perfect: 0, good: 0, ok: 0, miss: 0 };
+    this.counts = { marvelous: 0, perfect: 0, great: 0, good: 0, miss: 0, ok: 0, ng: 0 };
     this.flashes = [];                 // recent judgements, for the screen
     this.keyHits = { white: new Array(16).fill(-1e9), black: new Array(11).fill(-1e9) };   // when each key went down
     this.knobs = [0, 1, 2, 3].map(() => ({ angle: 0, at: -1e9 }));
     this.holds = [];                   // notes being held down now: { note, row, index }
-    this.counts.held = 0;
     this.milestone = null;
     // Reward and punishment you can feel, on top of fullness (which decides what plays):
     //   wet   how lush it sounds: a run of hits opens the room, the delay, the chorus and the stereo field;
@@ -51,10 +67,13 @@ export class Game {
   /** fromBar (debugging, track writing): start partway in; the notes before it are left out. */
   start(fromBar = 0) {
     const ctx = this.e.ctx, from = fromBar * 4;
+    let parts = 0;
     for (const n of this.song.chart) {
       if (n.beat < from) n.judged = 'skip';
       else if (n.kind === 'turn' && this.knobMode === 'auto') n.judged = 'auto';   // (plays itself: update)
+      else parts += n.end && n.kind === 'tap' ? 2 : 1;   // (a hold is its hit and its end)
     }
+    this.unit = MAX_SCORE / Math.max(1, parts);
     this.t0 = ctx.currentTime + LEAD_IN - this.song.secAt(from);
     this.seq.start(this.t0);
     this.lastFrame = performance.now();
@@ -68,9 +87,30 @@ export class Game {
     return this.song.beatAt(this.heardAt(perfMs) - this.t0 - (input ? this.offset : 0));   // (through the tempo map)
   }
 
+  /** The score and the life gauge for one judgement (taps, turns, and holds' ends: 'ok' or 'ng'). */
+  account(j) {
+    this.counts[j]++;
+    this.score += this.unit * VALUE[j];
+    if (this.failMode === 'off' || this.failed) return;
+    if (this.failMode === 'sudden') { if (j === 'miss' || j === 'ng') this.life = 0; }
+    else this.life = Math.min(1, Math.max(0, this.life + LIFE[j]));
+    if (this.life <= 0) this.fail();
+  }
+
+  /** The gauge ran out: the music falls away, then the results (failed, grade E). */
+  fail() {
+    this.failed = true; this.failAt = performance.now();
+    const now = this.e.ctx.currentTime;
+    this.e.play('downlifter', this.seq.fx.input, now, 0, 2, 1);
+    this.e.play('impact', this.seq.fx.input, now, 0, 0.1, 0.8);
+    this.seq.stop();
+    for (const h of this.holds) h.note.holding = false;
+    this.holds = [];
+  }
+
   judge(note, j, dtSec) {
     note.judged = j;
-    this.counts[j]++;
+    this.account(j);
     this.target = Math.min(1, Math.max(0, this.target + GAIN[j]));
     const now = performance.now();
     this.wetTarget = Math.min(1, Math.max(0.05, this.wetTarget + WET[j]));
@@ -79,7 +119,6 @@ export class Game {
       this.combo++; this.maxCombo = Math.max(this.maxCombo, this.combo);
       if (MILESTONES.includes(this.combo) || (this.combo > 200 && this.combo % 100 === 0)) this.milestone = { n: this.combo, at: now };
     }
-    this.score += POINTS[j] * (1 + Math.min(this.combo, 50) / 50);
     this.flashes.push({ j, row: note.row, key: note.key, zone: note.zone, knob: note.knob, at: now, dt: dtSec });
     if (this.flashes.length > 16) this.flashes.shift();
   }
@@ -102,23 +141,23 @@ export class Game {
 
   /** A key press from Input. */
   press(row, index, perfMs) {
-    if (this.ended) return;
+    if (this.ended || this.failed || this.finishing) return;
     this.keyHits[row][index] = performance.now();
     const b = this.beatAt(perfMs, true), bs = this.song.secAt(b);
     let best = null, bestDt = 0, bestM = 0, bestScore = 1e9;
     for (const n of this.song.chart) {
       if (n.judged || n.kind !== 'tap') continue;
       const dt = bs - this.song.secAt(n.beat);
-      if (dt < -WINDOWS.ok) break;     // the chart is in time order: everything after is later still
+      if (dt < -WINDOWS.good) break;   // the chart is in time order: everything after is later still
       const m = this.matches(n, row, index);
-      if (!m || Math.abs(dt) > WINDOWS.ok) continue;
+      if (!m || Math.abs(dt) > WINDOWS.good) continue;
       const score = Math.abs(dt) + (m === 2 ? 0.04 : 0);   // the closest in time, the exact key preferred
       if (score < bestScore) { best = n; bestDt = dt; bestM = m; bestScore = score; }
     }
     if (!best) return;                 // a stray press: no penalty, no sound
     const a = Math.abs(bestDt);
-    let j = a <= WINDOWS.perfect ? 'perfect' : a <= WINDOWS.good ? 'good' : 'ok';
-    if (bestM === 2 && j === 'perfect') j = 'good';
+    let j = a <= WINDOWS.marvelous ? 'marvelous' : a <= WINDOWS.perfect ? 'perfect' : a <= WINDOWS.great ? 'great' : 'good';
+    if (bestM === 2 && (j === 'marvelous' || j === 'perfect')) j = 'great';   // (the key next to it: capped)
     this.judge(best, j, bestDt);
     this.seq.playLead(best, this.e.ctx.currentTime);
     if (best.end) { best.holding = true; this.holds.push({ note: best, row, index }); }
@@ -126,7 +165,7 @@ export class Game {
 
   /** A key let go (Input): a hold on that key ends; short of its end, the bonus stops there. */
   release(row, index, perfMs) {
-    if (this.ended) return;
+    if (this.ended || this.failed) return;
     const b = this.beatAt(perfMs, true);
     for (const h of [...this.holds]) if (h.row === row && h.index === index) this.endHold(h, b);
   }
@@ -135,11 +174,9 @@ export class Game {
     const n = h.note, full = b >= n.end - HOLD_SLACK;
     this.holds.splice(this.holds.indexOf(h), 1);
     n.holding = false; n.holdEnd = full ? n.end : Math.max(n.beat, b); n.held = full ? 'full' : 'dropped';
-    this.score += HOLD_POINTS * (n.holdEnd - n.beat) * (1 + Math.min(this.combo, 50) / 50);
-    if (!full) return;
-    this.counts.held++;
-    this.target = Math.min(1, this.target + HOLD_GAIN);
-    this.flashes.push({ j: 'held', row: n.row, key: n.key, zone: n.zone, at: performance.now(), dt: 0 });
+    this.account(full ? 'ok' : 'ng');
+    if (full) this.target = Math.min(1, this.target + HOLD_GAIN);
+    this.flashes.push({ j: full ? 'ok' : 'ng', row: n.row, key: n.key, zone: n.zone, at: performance.now(), dt: 0 });
     if (this.flashes.length > 16) this.flashes.shift();
   }
 
@@ -156,7 +193,7 @@ export class Game {
 
   /** A knob tick from Input. */
   turn(dir, perfMs, knob = 0) {
-    if (this.ended) return;
+    if (this.ended || this.failed) return;
     if (knob < 4) {
       this.knobs[knob].angle += dir * 0.35;
       this.knobs[knob].at = performance.now();
@@ -190,6 +227,17 @@ export class Game {
     if (this.ended) return;
     const dt = Math.min(0.1, (perfNow - this.lastFrame) / 1000);
     this.lastFrame = perfNow;
+    if (this.failed) {                             // the fail moment plays out, then the results
+      this.heat += (0 - this.heat) * (1 - Math.exp(-dt / 0.3));
+      if (perfNow - this.failAt > FAIL_SECS * 1000) { this.stop(); this.onEnd?.(this.results()); }
+      return;
+    }
+    if (this.finishing) {                          // the song is over: a moment for the full combo, then the results
+      if (perfNow - this.finishing.at > (this.finishing.lamp ? FINISH_SECS.fc : FINISH_SECS.none) * 1000) {
+        this.stop(); this.onEnd?.(this.results());
+      }
+      return;
+    }
     const b = this.beatAt(perfNow, true), bs = this.song.secAt(b);
     for (const h of [...this.holds]) if (b >= h.note.end) this.endHold(h, b);   // held to the end
 
@@ -201,14 +249,16 @@ export class Game {
         continue;
       }
       if (n.judged) continue;
-      if (n.kind === 'tap' && bs - this.song.secAt(n.beat) > WINDOWS.ok) this.judge(n, 'miss', 0);
+      if (n.kind === 'tap' && bs - this.song.secAt(n.beat) > WINDOWS.good) this.judge(n, 'miss', 0);
+      if (this.failed) return;
       if (n.kind === 'turn') {
         if (!n.riser && b >= n.beat - 0.05) this.startRiser(n);
         if (b > n.end + 0.25) {
           const slices = Math.ceil((n.end - n.beat) / 0.5);
           let frac = (n.ticks?.size ?? 0) / slices;
           if ((n.wrongWay ?? 0) > (n.rightWay ?? 0)) frac *= 0.7;   // the wrong way still counts, a little less
-          this.judge(n, frac >= 0.7 ? 'perfect' : frac >= 0.45 ? 'good' : frac >= 0.2 ? 'ok' : 'miss', 0);
+          this.judge(n, frac >= 0.9 ? 'marvelous' : frac >= 0.7 ? 'perfect' : frac >= 0.45 ? 'great' : frac >= 0.2 ? 'good' : 'miss', 0);
+          if (this.failed) return;
         }
       }
     }
@@ -223,10 +273,7 @@ export class Game {
     const h = heatFor(this.combo);
     this.heat += (h - this.heat) * (1 - Math.exp(-dt / (h > this.heat ? 1.5 : 0.4)));
 
-    if (b > this.song.totalBeats + 2 && !this.ended) {
-      this.stop();
-      this.onEnd?.(this.results());
-    }
+    if (b > this.song.totalBeats + 2) this.finishing = { at: perfNow, lamp: this.lamp() };
   }
 
   /** A turn's sound. On Expert each knob has its own (K1 a noise sweep, K2 a saw zap, K3 a swelling chord,
@@ -241,9 +288,18 @@ export class Game {
     });
   }
 
+  /** The full-combo lamp so far: 'mfc' (all marvelous), 'pfc' (nothing under perfect), 'fc' (no miss and no
+   *  dropped hold), or null. */
+  lamp() {
+    const c = this.counts;
+    if (c.miss || c.ng) return null;
+    if (c.great || c.good) return 'fc';
+    return c.perfect ? 'pfc' : 'mfc';
+  }
+
   results() {
-    const total = this.song.chart.filter((n) => n.judged !== 'auto' && n.judged !== 'skip').length || 1;
-    const acc = (this.counts.perfect + this.counts.good * 0.7 + this.counts.ok * 0.4) / total;
-    return { score: Math.round(this.score), maxCombo: this.maxCombo, counts: this.counts, accuracy: acc, peak: this.peak, total };
+    const score = this.failed ? Math.round(this.score) : Math.min(MAX_SCORE, Math.round(this.score));
+    return { score, grade: gradeFor(score, this.failed), lamp: this.failed ? null : this.lamp(), failed: this.failed,
+      failMode: this.failMode, maxCombo: this.maxCombo, counts: this.counts, peak: this.peak };
   }
 }

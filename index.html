@@ -15,6 +15,7 @@
     <nav class="tabs">
       <button data-tab="play" class="on">Play</button>
       <button data-tab="fm1">Your FM-1</button>
+      <button data-tab="stats">Stats</button>
       <button data-tab="setup">Setup</button>
     </nav>
     <div class="status">
@@ -66,8 +67,20 @@
       </div>
     </section>
 
+    <section id="tab-stats" class="tab">
+      <div class="panel wide" id="statsbox"></div>
+    </section>
+
     <section id="tab-setup" class="tab">
       <div class="panel wide">
+        <h2>Challenge</h2>
+        <div class="row"><label>Failing <select id="failmode">
+          <option value="off">Off: the song always plays to the end</option>
+          <option value="life">Life gauge: misses drain it, empty ends the song</option>
+          <option value="sudden">Sudden death: one miss ends it</option>
+        </select></label></div>
+        <div class="row"><label>Your name <input id="playername" maxlength="12" size="14"></label>
+          <span class="dim">On your score boards (they stay in this browser)</span></div>
         <h2>Timing</h2>
         <div class="row">
           <button id="btn-calib">Latency tap test</button>

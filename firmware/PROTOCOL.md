@@ -23,7 +23,7 @@ Every key, knob and button always sends: there are no pages and no holds.
 | A button's light | CC 20-33: 64-127 lit, below that off (unlit buttons glow dimly) |
 | Fullness | CC 102, 0-127 (the screen's ring) |
 | The combo | CC 103 (the high 7 bits), then CC 104 (the low 7 bits); the screen redraws on 104 |
-| A judgement | CC 105: 1 perfect, 2 good, 3 ok, 4 miss (shown for a moment) |
+| A judgement | CC 105: 1 marvelous or perfect (or a hold kept), 2 great, 3 good, 4 miss (or a hold dropped); shown for a moment |
 | The game's state | CC 106: 0 menu, 1 playing, 2 results. The screen shows the play view only while playing (and the game has spoken in the last 4 seconds) |
 | All lights off | CC 123 |
 

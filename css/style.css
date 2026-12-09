@@ -108,3 +108,44 @@ details b { color: var(--fg); }
   .preview { flex: none; }
   main#menu { overflow-y: auto; }
 }
+
+/* ---- grades, boards, results, stats ---- */
+.gr { font-weight: 900; font-style: normal; }
+.g-AAA { background: linear-gradient(90deg, #fff3a0, #ff9df0, #7ff0ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.g-AA { color: #fff3a0; } .g-A { color: #ffd23f; } .g-B { color: #7ff0ff; } .g-C { color: #6bff5e; } .g-D { color: #c7a6ff; } .g-E { color: #ff5d7a; }
+.song .bs .gr { margin-right: 4px; }
+.boardh { font-size: 11px; text-transform: uppercase; letter-spacing: 0.14em; color: var(--dim); margin: 14px 0 6px; }
+ol.board { list-style: none; margin: 0 0 10px; padding: 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+ol.board li { display: grid; grid-template-columns: auto 1fr auto auto auto; gap: 10px; padding: 3px 8px; border-radius: 8px; counter-increment: b; }
+ol.board li::before { content: counter(b); color: var(--dim); width: 1.2em; }
+ol.board li .sc { text-align: right; } ol.board li .lp { color: var(--dim); font-size: 11px; min-width: 2.4em; }
+.results ol.board li { grid-template-columns: 1.2em 1fr auto auto; } .results ol.board li::before { content: none; }
+ol.board li.me { background: rgba(255, 243, 160, 0.14); }
+.board-none { font-size: 13px; }
+.results .grade { font-size: 96px; font-weight: 900; line-height: 1; margin: 6px 0 2px; animation: gradein 0.5s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes gradein { from { transform: scale(2.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.results .lamp { font-weight: 800; letter-spacing: 0.12em; font-size: 13px; color: var(--dim); }
+.results .lamp.l-mfc, .results .lamp.l-pfc { background: linear-gradient(90deg, #fff3a0, #ff9df0, #7ff0ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.results .lamp.l-fc { color: #7ff0ff; } .results .lamp.failed { color: #ff5d7a; }
+.results .score { font-size: 40px; font-weight: 900; font-variant-numeric: tabular-nums; margin: 6px 0 0; }
+.newrec { display: inline-block; margin: 6px 0; padding: 3px 12px; border-radius: 999px; font-weight: 900; font-size: 13px; letter-spacing: 0.1em;
+  background: linear-gradient(90deg, #ff4fb0, #ffd23f); color: #120e1c; animation: recpulse 0.9s ease-in-out infinite alternate; }
+.newrec.soft { background: rgba(255,255,255,0.12); color: #fff; animation: none; }
+@keyframes recpulse { to { transform: scale(1.08); } }
+.jgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 22px; margin: 12px auto; max-width: 440px; font-size: 13px; }
+.jgrid div { display: flex; justify-content: space-between; gap: 8px; } .jgrid b { font-variant-numeric: tabular-nums; }
+.j-marvelous span { color: #fff; } .j-perfect span { color: #fff3a0; } .j-great span { color: #7ff0ff; }
+.j-good span { color: #c7a6ff; } .j-miss span { color: #ff5d7a; } .j-ok span { color: #ffd27a; }
+.stats.big4, .stats.grades { display: flex; gap: 22px; flex-wrap: wrap; }
+.stats.big4 div, .stats.grades div { display: flex; flex-direction: column; align-items: center; min-width: 54px; }
+.stats.big4 b { font-size: 26px; } .stats.grades b { font-size: 20px; } .stats span { color: var(--dim); font-size: 12px; }
+.jbars { display: grid; gap: 4px; }
+.jbar { display: grid; grid-template-columns: 90px 1fr 70px; align-items: center; gap: 10px; font-size: 12px; }
+.jbar i { display: block; height: 10px; border-radius: 5px; background: currentColor; min-width: 2px; }
+.jbar b { text-align: right; font-variant-numeric: tabular-nums; }
+.jbar.j-marvelous { color: #fff; } .jbar.j-perfect { color: #fff3a0; } .jbar.j-great { color: #7ff0ff; } .jbar.j-good { color: #c7a6ff; } .jbar.j-miss { color: #ff5d7a; }
+table.songstats { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+table.songstats th { text-align: left; color: var(--dim); font-weight: 600; font-size: 11px; padding: 4px 6px; }
+table.songstats td { padding: 4px 6px; border-top: 1px solid var(--line); } table.songstats i { color: #7ff0ff; font-style: normal; font-size: 11px; }
+ol.recent { list-style: none; padding: 0; margin: 0; font-size: 13px; }
+ol.recent li { display: grid; grid-template-columns: 1fr 70px 40px 90px 90px; gap: 8px; padding: 3px 0; }
