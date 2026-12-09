@@ -438,7 +438,7 @@ graphics. It isn't built yet; the base game is shaped so it won't need a rewrite
 
 ## Tracks
 
-Twenty-two, the originals first, then the classics (the menu sorts them by difficulty, tempo, title or genre).
+The originals first, then the classics (the menu sorts them by difficulty, tempo, title or genre).
 All are written for BeatBoxed (no samples, no covers). The classics take a public-domain melody from its
 original score, credited, and the arrangement is BeatBoxed's own.
 

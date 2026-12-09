@@ -8,9 +8,9 @@ melody itself.
 Lunar Eclipse Forge. Version 1.2. Plain JavaScript, Web MIDI and Web Audio, no build step and no samples:
 every sound is synthesized in the browser.
 
-Twenty-two tracks across twenty genres, from a gentle beginner's piano to drum & bass: thirteen of BeatBoxed's
-own, and nine classics whose melodies come straight from their public-domain scores (Beethoven, Grieg, Pachelbel,
-Tchaikovsky, Mozart, Joplin, Offenbach and the 1910 song Steamboat Bill), arranged anew. Each track builds as it
+Tracks across many genres, from a gentle beginner's piano to drum & bass: BeatBoxed's own, and classics whose
+melodies come straight from their public-domain scores (Beethoven, Grieg, Pachelbel, Tchaikovsky, Mozart, Joplin,
+Offenbach, Bizet and the 1910 song Steamboat Bill), arranged anew. Each track builds as it
 goes: new instruments, drops, breakdowns, key changes, chords to press together and notes to hold.
 
 ## Play it
