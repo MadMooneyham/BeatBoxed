@@ -9,6 +9,7 @@ export default {
   title: 'Glitter Ferry',
   genre: 'Disco',
   vibe: 'A mirror ball on the night boat',
+  drums: 'studio',               // (a real drum kit, recorded: samples/kit-studio)
   bpm: 118,
   key: 'G major',
   theme: { scene: 'eclipse', hues: [320, 45], corona: 330 },

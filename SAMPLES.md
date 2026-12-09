@@ -12,8 +12,10 @@ sustained ones loop. It also tunes each note to the pitch it measures and evens 
 
     python tools/build-samples.py LIBRARIES_DIR [name ...]     (needs numpy, scipy, soundfile)
 
-LIBRARIES_DIR holds the libraries cloned as they are: `vsco2/` is <https://github.com/sgossner/VSCO-2-CE> and
-`vcsl/` is <https://github.com/sgossner/VCSL>.
+LIBRARIES_DIR holds the libraries as they come: `vsco2/` is <https://github.com/sgossner/VSCO-2-CE>, `vcsl/` is
+<https://github.com/sgossner/VCSL>, `virtuosity_drums/` is <https://github.com/sfzinstruments/virtuosity_drums>,
+and `vocalset/data_by_vowel/` is from VocalSet's `VocalSet1-2.zip` (<https://zenodo.org/records/1442513>). That
+archive's offsets wrap past 4 GB, so ordinary unzip tools fail on most of it; any extractor that tolerates that works.
 
 ## Credits
 
@@ -40,3 +42,20 @@ They are credited here with thanks, though CC0 doesn't require it.
 | `tubular` | `tubular` | VCSL: Tubular Bells |
 | `marimba` | `marimba` | VCSL: Marimba |
 | `upright` | `upright` | VSCO 2 CE: Solo Contrabass, pizzicato |
+| `congas`, `bongos`, `shaker`, `cowbell`, `tambourine`, `claves`, `woodblock` | `conga`, `bongo`, `shaker`, `cowbell`, `tambourine`, `claves`, `woodblock` | VCSL: one-shots, velocity layers and round robins |
+
+## Drum kits
+
+`kit-studio` and `kit-lofi` are Virtuosity Drums (Versilian Studios and Karoryfer Samples, CC0 1.0): kick, snare,
+cross-stick, closed and open hi-hat, two toms, ride and crash, four velocity layers with three round robins each.
+`kit-studio` mixes the close kick and snare microphones with the overheads; `kit-lofi` is the library's own lo-fi
+microphone. A song plays its kit's pieces on one with `drums: 'studio'` or `drums: 'lofi'` (DESIGN.md).
+
+## Choir
+
+`choir-ah`, `choir-oh` and `choir-oo` are made from VocalSet: Julia Wilkins, Prem Seetharaman, Alison Wahl and Bryan
+Pardo, "VocalSet: A Singing Voice Dataset", ISMIR 2018, <https://zenodo.org/records/1442513>, licensed CC BY 4.0
+(<https://creativecommons.org/licenses/by/4.0/>). From its twenty singers' long tones, each choir note here is
+several singers on that pitch, each tuned by a few cents, entering a few milliseconds apart, summed and looped, in
+two layers (soft and strong). Those mixes are changes to the original recordings. The voice is `choir`, with
+`opts.vowel` `'ah'`, `'oh'` or `'oo'`.

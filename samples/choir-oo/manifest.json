@@ -1,0 +1,99 @@
+{
+ "name": "choir-oo",
+ "sampleRate": 44100,
+ "layers": 2,
+ "loop": true,
+ "credit": "VocalSet (Wilkins, Seetharaman, Wahl and Pardo, 2018; CC BY 4.0), its long tones",
+ "zones": [
+  {
+   "note": 48,
+   "vel": 0,
+   "tune": 0.0,
+   "loopStart": 0.55052,
+   "loopEnd": 1.53145,
+   "singers": 5,
+   "file": "48a.flac"
+  },
+  {
+   "note": 48,
+   "vel": 1,
+   "tune": 0.0,
+   "loopStart": 0.55057,
+   "loopEnd": 1.54265,
+   "singers": 5,
+   "file": "48b.flac"
+  },
+  {
+   "note": 60,
+   "vel": 0,
+   "tune": 0.0,
+   "loopStart": 0.63442,
+   "loopEnd": 1.7783,
+   "singers": 5,
+   "file": "60a.flac"
+  },
+  {
+   "note": 60,
+   "vel": 1,
+   "tune": 0.0,
+   "loopStart": 0.45959,
+   "loopEnd": 1.27063,
+   "singers": 5,
+   "file": "60b.flac"
+  },
+  {
+   "note": 65,
+   "vel": 0,
+   "tune": 0.0,
+   "loopStart": 0.52943,
+   "loopEnd": 1.47247,
+   "singers": 5,
+   "file": "65a.flac"
+  },
+  {
+   "note": 65,
+   "vel": 1,
+   "tune": 0.0,
+   "loopStart": 0.85587,
+   "loopEnd": 2.05558,
+   "singers": 3,
+   "file": "65b.flac"
+  },
+  {
+   "note": 72,
+   "vel": 0,
+   "tune": 0.0,
+   "loopStart": 0.49633,
+   "loopEnd": 1.37234,
+   "singers": 5,
+   "file": "72a.flac"
+  },
+  {
+   "note": 72,
+   "vel": 1,
+   "tune": 0.0,
+   "loopStart": 0.53029,
+   "loopEnd": 1.46891,
+   "singers": 5,
+   "file": "72b.flac"
+  },
+  {
+   "note": 77,
+   "vel": 0,
+   "tune": 0.0,
+   "loopStart": 0.52449,
+   "loopEnd": 1.45562,
+   "singers": 5,
+   "file": "77a.flac"
+  },
+  {
+   "note": 77,
+   "vel": 1,
+   "tune": 0.0,
+   "loopStart": 0.61542,
+   "loopEnd": 1.72757,
+   "singers": 5,
+   "file": "77b.flac"
+  }
+ ]
+}

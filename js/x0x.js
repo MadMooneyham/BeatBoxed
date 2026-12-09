@@ -76,6 +76,7 @@ export class X0XHost {
       const on = (m) => { if (m.data.sync === id) { port.removeEventListener('message', on); res(); } };
       port.addEventListener('message', on); port.start();
       port.postMessage({ sync: id });
+      setTimeout(res, 2000);                   // (an instrument whose worklet never started: give up on it, never hang)
     })));
   }
 

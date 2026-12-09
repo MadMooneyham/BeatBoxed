@@ -282,8 +282,162 @@ def build_hits(name, cfg, libs, rr=4):
     print(f'{name}: {len(zones)} hits, {total // 1024} KB')
     return total
 
+# ---- drum kits: Virtuosity Drums (Versilian Studios and Karoryfer, CC0), its microphones mixed ------------------
+# A piece: its files (a regex on the name without the mic prefix, a (?P<vel>) group), the mics mixed and how much of
+# each (every mic recorded the same take, so they line up), how long it rings. Its hits, softest to loudest, split
+# into `layers` bands, each band's loudest `rr` kept as its round robins (the library's own, or neighbouring
+# velocities where it has none: a hair's difference in strength, as a drummer's hits have).
+VD = 'virtuosity_drums/Samples'
+VDC = 'Virtuosity Drums (Versilian Studios and Karoryfer Samples, CC0 1.0)'
+CLOSE_KICK = {'kickmic': 1, 'oh': 0.45, 'snaremic': 0.15}
+CLOSE_SNARE = {'snaremic': 1, 'oh': 0.55, 'kickmic': 0.1}
+OVER = {'oh': 1, 'snaremic': 0.25}
+TOMS = {'oh': 1, 'mid': 0.6, 'snaremic': 0.3}
+PIECES = {
+    'kick': (r'^kick_snoff_vl(?P<vel>\d+)(?:_rr\d)?$', CLOSE_KICK, 0.9),
+    'snare': (r'^snare_center_vl(?P<vel>\d+)(?:_rr\d)?$', CLOSE_SNARE, 0.9),
+    'rim': (r'^snare_crossstick_vl(?P<vel>\d+)(?:_rr\d)?$', CLOSE_SNARE, 0.4),
+    'hat': (r'^hh_closed_vl(?P<vel>\d+)(?:_rr\d)?$', OVER, 0.5),
+    'open': (r'^hh_open_vl(?P<vel>\d+)(?:_rr\d)?$', OVER, 1.4),
+    'tomhi': (r'^htom_center_vl(?P<vel>\d+)$', TOMS, 1.4),
+    'tomlo': (r'^ltom_center_vl(?P<vel>\d+)$', TOMS, 1.6),
+    'ride': (r'^ride_ride_vl(?P<vel>\d+)(?:_rr\d)?$', OVER, 2.5),
+    'crash': (r'^crash_crash_vl(?P<vel>\d+)(?:_rr\d)?$', OVER, 3.0),
+}
+KITS = {
+    'kit-studio': dict(mics=None, credit=VDC + ': close and overhead microphones'),
+    'kit-lofi': dict(mics={'lofi': 1}, credit=VDC + ': its lo-fi microphone'),
+}
+
+def build_kit(name, cfg, libs, layers=4, rr=3):
+    base = libs / VD
+    out = OUT / name; out.mkdir(parents=True, exist_ok=True)
+    for f in out.glob('*.flac'): f.unlink()
+    zones, total = [], 0
+    for piece, (pat, mics, secs) in PIECES.items():
+        mics = cfg['mics'] or mics
+        ref = next(iter(mics))
+        rx = re.compile(pat)
+        found = []
+        for p in sorted(base.glob(f'{ref}/*/{ref}_*.flac')):
+            m = rx.search(p.name[len(ref) + 1:-5])
+            if m: found.append((int(m['vel']), p.name[len(ref) + 1:]))
+        if not found:
+            print(f'{name}/{piece}: nothing matched'); continue
+        found.sort()
+        nb = min(layers, len(found))
+        bands = [found[round(i * len(found) / nb):round((i + 1) * len(found) / nb)] for i in range(nb)]
+        keep = bands
+        hits = []
+        for vi, band in enumerate(bands):
+            for ri, (_, stem) in enumerate(band[::-1][:rr]):
+                mix = None
+                for mic, w in mics.items():
+                    f = next(base.glob(f'{mic}/*/{mic}_{stem}'), None)
+                    if f is None: continue
+                    x = load(f) * w
+                    mix = x if mix is None else (np.pad(mix, (0, max(0, len(x) - len(mix)))) + np.pad(x, (0, max(0, len(mix) - len(x)))))
+                hits.append((vi, ri, trim(mix, secs, False)))
+        peak = max(np.abs(x).max() for _, _, x in hits) or 1
+        for vi, ri, x in hits:
+            x *= 10 ** (-1 / 20) / peak
+            fn = f'{piece}-{vi}{"abcdefgh"[ri]}.flac'
+            sf.write(out / fn, x, SR, subtype='PCM_16', format='FLAC')
+            zones.append(dict(piece=piece, vel=vi, layers=len(keep), file=fn)); total += (out / fn).stat().st_size
+    (out / 'manifest.json').write_text(json.dumps(dict(name=name, sampleRate=SR, kind='hits', credit=cfg['credit'], zones=zones), indent=1))
+    print(f'{name}: {len(zones)} hits, {total // 1024} KB')
+    return total
+
+# ---- the choir: VocalSet (Wilkins, Seetharaman, Wahl and Pardo, ISMIR 2018; CC BY 4.0) ---------------------------
+# Twenty singers (nine women, eleven men) each hold three notes on a vowel, softly (pp) and strongly (forte). A choir
+# note here is several of them on the same pitch: each singer's steady middle, tuned to the note (a few cents), the
+# entries a few tens of milliseconds apart, summed, then looped. Two layers (pp, forte), one set per vowel.
+VOCALSET = 'vocalset/data_by_vowel'
+VSC = 'VocalSet (Wilkins, Seetharaman, Wahl and Pardo, 2018; CC BY 4.0), its long tones'
+CHOIRS = {'choir-ah': 'a', 'choir-oh': 'o', 'choir-oo': 'u'}
+ANCHORS = [48, 60, 65, 72, 77]                         # (what the long tones ask for: C3 C4 F4 for the men, C4 C5 F5 the women)
+
+def segments(x, min_secs=0.9):
+    """The held notes of a long-tone take: runs of 50 ms frames within 30 dB of its peak, at least min_secs."""
+    hop = SR // 20
+    e = np.array([np.sqrt(np.mean(x[i:i + hop] ** 2)) for i in range(0, len(x) - hop, hop)])
+    on = e > e.max() * 10 ** (-30 / 20)
+    runs, i = [], 0
+    while i < len(on):
+        if not on[i]: i += 1; continue
+        j = i
+        while j < len(on) and on[j]: j += 1
+        if (j - i) * hop >= min_secs * SR: runs.append((i * hop, j * hop))
+        i = j
+    return runs
+
+def retune(x, cents):
+    if abs(cents) < 0.5: return x
+    from fractions import Fraction
+    r = Fraction(2 ** (cents / 1200)).limit_denominator(2000)        # (a playback-rate change: up shortens)
+    return resample_poly(x, r.denominator, r.numerator).astype('float32')
+
+def build_choir(name, vowel, libs, per_note=5, secs=3.0):
+    rng = np.random.default_rng(7)
+    held = {}                                           # (note, layer) -> [(singer, tuned steady part)]
+    for f in sorted((libs / VOCALSET / vowel).glob(f'*_long_*_{vowel}.wav')):
+        singer, _, dyn = f.stem.split('_')[:3]
+        layer = 0 if dyn == 'pp' else 1
+        x = load(f)
+        for a, b in segments(x):
+            s0 = a + int(0.3 * SR); part = x[s0:min(b - int(0.15 * SR), s0 + int(secs * SR))]
+            if len(part) < int(0.8 * SR): continue
+            f0 = pitch(np.concatenate([np.zeros(SR // 1000 + 1), part, np.zeros(SR // 2)]))
+            if not f0: continue
+            m = 69 + 12 * math.log2(f0 / 440); note = min(ANCHORS, key=lambda a: abs(a - m))
+            if abs(m - note) > 1.2: continue                  # (nowhere near what was asked: not a take to trust)
+            held.setdefault((note, layer), []).append((singer, retune(part, -100 * (m - note))))
+    out = OUT / name; out.mkdir(parents=True, exist_ok=True)
+    for f in out.glob('*.flac'): f.unlink()
+    zones, total = [], 0
+    count = lambda n, l: len({s for s, _ in held.get((n, l), [])})
+    notes = sorted({n for n, _ in held if count(n, 0) + count(n, 1) >= 4})
+    for n in notes:                                     # (a layer short of singers borrows the other's)
+        for l in (0, 1):
+            if count(n, l) < 2: held[(n, l)] = held.get((n, l), []) + held.get((n, 1 - l), [])
+    mixes = []
+    for note in notes:
+        for layer in (0, 1):
+            singers = {}
+            for s, part in held[(note, layer)]: singers.setdefault(s, part)
+            pick = list(singers.items())[:per_note]
+            n = min(len(p) for _, p in pick) + int(0.05 * SR)
+            mix = np.zeros(n, dtype='float32')
+            for _, p in pick:
+                d = int(rng.uniform(0, 0.04) * SR); seg = p[:n - d]
+                seg = seg / (np.sqrt(np.mean(seg ** 2)) + 1e-9)         # (each singer as loud as the others)
+                mix[d:d + len(seg)] += seg * rng.uniform(0.8, 1.0)
+            f = int(0.1 * SR); mix[:f] *= np.linspace(0, 1, f, dtype='float32') ** 2   # (the entry: the voice's attack is the player's envelope)
+            y, ls, le = make_loop(np.concatenate([np.zeros(SR // 1000, dtype='float32'), mix]), 440 * 2 ** ((note - 69) / 12))
+            mixes.append((dict(note=note, vel=layer, tune=0.0, loopStart=round(ls / SR, 5), loopEnd=round(le / SR, 5), singers=len(pick)), y))
+    if not mixes:
+        print(f'{name}: no notes'); return 0
+    # the forte layer as loud across the range; pp keeping its distance below; the set peaking at -1 dBFS
+    rms = lambda y: float(np.sqrt(np.mean(y ** 2))) + 1e-9
+    top = {z['note']: rms(y) for z, y in mixes if z['vel'] == 1}; med = float(np.median(list(top.values())))
+    for z, y in mixes: y *= med / top[z['note']] * (0.5 if z['vel'] == 0 else 1)   # (pp: 6 dB under forte)
+    peak = max(np.abs(y).max() for _, y in mixes)
+    for z, y in mixes:
+        y *= 10 ** (-1 / 20) / peak
+        fn = f"{z['note']}{'ab'[z['vel']]}.flac"
+        sf.write(out / fn, y, SR, subtype='PCM_16', format='FLAC')
+        z['file'] = fn; zones.append(z); total += (out / fn).stat().st_size
+    (out / 'manifest.json').write_text(json.dumps(dict(name=name, sampleRate=SR, layers=2, loop=True, credit=VSC, zones=zones), indent=1))
+    print(f'{name}: notes {notes}, {len(zones)} zones, {total // 1024} KB')
+    return total
+
 if __name__ == '__main__':
     libs = Path(sys.argv[1]).expanduser()
-    names = sys.argv[2:] or list(INSTRUMENTS) + list(HITS)
-    total = sum((build(n, INSTRUMENTS[n], libs) if n in INSTRUMENTS else build_hits(n, HITS[n], libs)) or 0 for n in names)
+    names = sys.argv[2:] or list(INSTRUMENTS) + list(HITS) + list(KITS) + list(CHOIRS)
+    def one(n):
+        if n in INSTRUMENTS: return build(n, INSTRUMENTS[n], libs)
+        if n in HITS: return build_hits(n, HITS[n], libs)
+        if n in CHOIRS: return build_choir(n, CHOIRS[n], libs)
+        return build_kit(n, KITS[n], libs)
+    total = sum(one(n) or 0 for n in names)
     print(f'total {total // 1048576} MB')

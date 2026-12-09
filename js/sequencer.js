@@ -20,7 +20,7 @@ export class Sequencer {
     // under each kick. Pads, keys and supersaws get some chorus unless their bus says otherwise.
     const duck = song.def.duck ?? 0;
     this.layers = song.layers.map((l) => {
-      const chorus = l.bus?.chorus ?? (['pad', 'keys', 'supersaw'].includes(l.inst) ? 0.3 : 0);
+      const chorus = l.bus?.chorus ?? ((engine.juno ? ['keys', 'supersaw'] : ['pad', 'keys', 'supersaw']).includes(l.inst) ? 0.3 : 0);
       const bus = engine.bus({ ...l.bus, chorus, duck: l.part === 'drums' ? 0 : duck });
       const gate = engine.ctx.createGain();
       const swell = engine.ctx.createGain();      // the continuous part of fullness (shape)
@@ -58,7 +58,7 @@ export class Sequencer {
     // let the tails ring out, then give the channels back (off the pump's list, disconnected)
     const buses = [...this.layers.map((l) => l.bus), this.lead, this.fx, this.fxDirect, ...this.voiceBuses.values()];
     const places = [...this.layers.map((l) => l.gate), ...buses.map((b) => b.input)];
-    setTimeout(() => { buses.forEach((b) => b.release()); this.e.x0x?.drop(places); }, 4000);   // (and the X0X instruments)
+    setTimeout(() => { buses.forEach((b) => b.release()); this.e.x0x?.drop(places); this.e.juno?.drop(places); }, 4000);   // (and the X0X instruments)
   }
 
   time(beat) { return this.t0 + this.song.secAt(beat); }   // (the tempo map: steady, or speeding up)
@@ -115,7 +115,7 @@ export class Sequencer {
           if (mv) { inst = machine; opts = { voice: mv, ...k.machine }; }
           // (_vel and _gain apart as well: a drum machine hears the accent and sets its level knob from the gain)
           this.e.play(inst, l.gate, t, 0, 0.1, e.vel * (k.gain ?? 1), { ...opts, open: e.open, _vel: e.vel, _gain: k.gain ?? 1 });
-          const kick = inst === 'kick' || (/^tr[89]0[89]$/.test(inst) && (opts?.voice ?? 'bd') === 'bd');
+          const kick = inst === 'kick' || (/^tr[89]0[89]$/.test(inst) && (opts?.voice ?? 'bd') === 'bd') || opts?.voice === 'kick';
           if (kick && song.def.duck) this.e.duckAt(t, song.spbAt(e.beat));   // (the pump)
         } else {
           this.e.play(l.def.inst, l.gate, t, e.note, e.dur * song.spbAt(e.beat), e.vel, optsOf(l.def));

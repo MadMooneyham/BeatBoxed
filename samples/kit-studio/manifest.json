@@ -1,0 +1,656 @@
+{
+ "name": "kit-studio",
+ "sampleRate": 44100,
+ "kind": "hits",
+ "credit": "Virtuosity Drums (Versilian Studios and Karoryfer Samples, CC0 1.0): close and overhead microphones",
+ "zones": [
+  {
+   "piece": "kick",
+   "vel": 0,
+   "layers": 4,
+   "file": "kick-0a.flac"
+  },
+  {
+   "piece": "kick",
+   "vel": 0,
+   "layers": 4,
+   "file": "kick-0b.flac"
+  },
+  {
+   "piece": "kick",
+   "vel": 0,
+   "layers": 4,
+   "file": "kick-0c.flac"
+  },
+  {
+   "piece": "kick",
+   "vel": 1,
+   "layers": 4,
+   "file": "kick-1a.flac"
+  },
+  {
+   "piece": "kick",
+   "vel": 1,
+   "layers": 4,
+   "file": "kick-1b.flac"
+  },
+  {
+   "piece": "kick",
+   "vel": 1,
+   "layers": 4,
+   "file": "kick-1c.flac"
+  },
+  {
+   "piece": "kick",
+   "vel": 2,
+   "layers": 4,
+   "file": "kick-2a.flac"
+  },
+  {
+   "piece": "kick",
+   "vel": 2,
+   "layers": 4,
+   "file": "kick-2b.flac"
+  },
+  {
+   "piece": "kick",
+   "vel": 2,
+   "layers": 4,
+   "file": "kick-2c.flac"
+  },
+  {
+   "piece": "kick",
+   "vel": 3,
+   "layers": 4,
+   "file": "kick-3a.flac"
+  },
+  {
+   "piece": "kick",
+   "vel": 3,
+   "layers": 4,
+   "file": "kick-3b.flac"
+  },
+  {
+   "piece": "kick",
+   "vel": 3,
+   "layers": 4,
+   "file": "kick-3c.flac"
+  },
+  {
+   "piece": "snare",
+   "vel": 0,
+   "layers": 4,
+   "file": "snare-0a.flac"
+  },
+  {
+   "piece": "snare",
+   "vel": 0,
+   "layers": 4,
+   "file": "snare-0b.flac"
+  },
+  {
+   "piece": "snare",
+   "vel": 0,
+   "layers": 4,
+   "file": "snare-0c.flac"
+  },
+  {
+   "piece": "snare",
+   "vel": 1,
+   "layers": 4,
+   "file": "snare-1a.flac"
+  },
+  {
+   "piece": "snare",
+   "vel": 1,
+   "layers": 4,
+   "file": "snare-1b.flac"
+  },
+  {
+   "piece": "snare",
+   "vel": 1,
+   "layers": 4,
+   "file": "snare-1c.flac"
+  },
+  {
+   "piece": "snare",
+   "vel": 2,
+   "layers": 4,
+   "file": "snare-2a.flac"
+  },
+  {
+   "piece": "snare",
+   "vel": 2,
+   "layers": 4,
+   "file": "snare-2b.flac"
+  },
+  {
+   "piece": "snare",
+   "vel": 2,
+   "layers": 4,
+   "file": "snare-2c.flac"
+  },
+  {
+   "piece": "snare",
+   "vel": 3,
+   "layers": 4,
+   "file": "snare-3a.flac"
+  },
+  {
+   "piece": "snare",
+   "vel": 3,
+   "layers": 4,
+   "file": "snare-3b.flac"
+  },
+  {
+   "piece": "snare",
+   "vel": 3,
+   "layers": 4,
+   "file": "snare-3c.flac"
+  },
+  {
+   "piece": "rim",
+   "vel": 0,
+   "layers": 4,
+   "file": "rim-0a.flac"
+  },
+  {
+   "piece": "rim",
+   "vel": 0,
+   "layers": 4,
+   "file": "rim-0b.flac"
+  },
+  {
+   "piece": "rim",
+   "vel": 0,
+   "layers": 4,
+   "file": "rim-0c.flac"
+  },
+  {
+   "piece": "rim",
+   "vel": 1,
+   "layers": 4,
+   "file": "rim-1a.flac"
+  },
+  {
+   "piece": "rim",
+   "vel": 1,
+   "layers": 4,
+   "file": "rim-1b.flac"
+  },
+  {
+   "piece": "rim",
+   "vel": 1,
+   "layers": 4,
+   "file": "rim-1c.flac"
+  },
+  {
+   "piece": "rim",
+   "vel": 2,
+   "layers": 4,
+   "file": "rim-2a.flac"
+  },
+  {
+   "piece": "rim",
+   "vel": 2,
+   "layers": 4,
+   "file": "rim-2b.flac"
+  },
+  {
+   "piece": "rim",
+   "vel": 2,
+   "layers": 4,
+   "file": "rim-2c.flac"
+  },
+  {
+   "piece": "rim",
+   "vel": 3,
+   "layers": 4,
+   "file": "rim-3a.flac"
+  },
+  {
+   "piece": "rim",
+   "vel": 3,
+   "layers": 4,
+   "file": "rim-3b.flac"
+  },
+  {
+   "piece": "rim",
+   "vel": 3,
+   "layers": 4,
+   "file": "rim-3c.flac"
+  },
+  {
+   "piece": "hat",
+   "vel": 0,
+   "layers": 4,
+   "file": "hat-0a.flac"
+  },
+  {
+   "piece": "hat",
+   "vel": 0,
+   "layers": 4,
+   "file": "hat-0b.flac"
+  },
+  {
+   "piece": "hat",
+   "vel": 0,
+   "layers": 4,
+   "file": "hat-0c.flac"
+  },
+  {
+   "piece": "hat",
+   "vel": 1,
+   "layers": 4,
+   "file": "hat-1a.flac"
+  },
+  {
+   "piece": "hat",
+   "vel": 1,
+   "layers": 4,
+   "file": "hat-1b.flac"
+  },
+  {
+   "piece": "hat",
+   "vel": 1,
+   "layers": 4,
+   "file": "hat-1c.flac"
+  },
+  {
+   "piece": "hat",
+   "vel": 2,
+   "layers": 4,
+   "file": "hat-2a.flac"
+  },
+  {
+   "piece": "hat",
+   "vel": 2,
+   "layers": 4,
+   "file": "hat-2b.flac"
+  },
+  {
+   "piece": "hat",
+   "vel": 2,
+   "layers": 4,
+   "file": "hat-2c.flac"
+  },
+  {
+   "piece": "hat",
+   "vel": 3,
+   "layers": 4,
+   "file": "hat-3a.flac"
+  },
+  {
+   "piece": "hat",
+   "vel": 3,
+   "layers": 4,
+   "file": "hat-3b.flac"
+  },
+  {
+   "piece": "hat",
+   "vel": 3,
+   "layers": 4,
+   "file": "hat-3c.flac"
+  },
+  {
+   "piece": "open",
+   "vel": 0,
+   "layers": 4,
+   "file": "open-0a.flac"
+  },
+  {
+   "piece": "open",
+   "vel": 0,
+   "layers": 4,
+   "file": "open-0b.flac"
+  },
+  {
+   "piece": "open",
+   "vel": 0,
+   "layers": 4,
+   "file": "open-0c.flac"
+  },
+  {
+   "piece": "open",
+   "vel": 1,
+   "layers": 4,
+   "file": "open-1a.flac"
+  },
+  {
+   "piece": "open",
+   "vel": 1,
+   "layers": 4,
+   "file": "open-1b.flac"
+  },
+  {
+   "piece": "open",
+   "vel": 1,
+   "layers": 4,
+   "file": "open-1c.flac"
+  },
+  {
+   "piece": "open",
+   "vel": 2,
+   "layers": 4,
+   "file": "open-2a.flac"
+  },
+  {
+   "piece": "open",
+   "vel": 2,
+   "layers": 4,
+   "file": "open-2b.flac"
+  },
+  {
+   "piece": "open",
+   "vel": 2,
+   "layers": 4,
+   "file": "open-2c.flac"
+  },
+  {
+   "piece": "open",
+   "vel": 3,
+   "layers": 4,
+   "file": "open-3a.flac"
+  },
+  {
+   "piece": "open",
+   "vel": 3,
+   "layers": 4,
+   "file": "open-3b.flac"
+  },
+  {
+   "piece": "open",
+   "vel": 3,
+   "layers": 4,
+   "file": "open-3c.flac"
+  },
+  {
+   "piece": "tomhi",
+   "vel": 0,
+   "layers": 4,
+   "file": "tomhi-0a.flac"
+  },
+  {
+   "piece": "tomhi",
+   "vel": 0,
+   "layers": 4,
+   "file": "tomhi-0b.flac"
+  },
+  {
+   "piece": "tomhi",
+   "vel": 0,
+   "layers": 4,
+   "file": "tomhi-0c.flac"
+  },
+  {
+   "piece": "tomhi",
+   "vel": 1,
+   "layers": 4,
+   "file": "tomhi-1a.flac"
+  },
+  {
+   "piece": "tomhi",
+   "vel": 1,
+   "layers": 4,
+   "file": "tomhi-1b.flac"
+  },
+  {
+   "piece": "tomhi",
+   "vel": 1,
+   "layers": 4,
+   "file": "tomhi-1c.flac"
+  },
+  {
+   "piece": "tomhi",
+   "vel": 2,
+   "layers": 4,
+   "file": "tomhi-2a.flac"
+  },
+  {
+   "piece": "tomhi",
+   "vel": 2,
+   "layers": 4,
+   "file": "tomhi-2b.flac"
+  },
+  {
+   "piece": "tomhi",
+   "vel": 2,
+   "layers": 4,
+   "file": "tomhi-2c.flac"
+  },
+  {
+   "piece": "tomhi",
+   "vel": 3,
+   "layers": 4,
+   "file": "tomhi-3a.flac"
+  },
+  {
+   "piece": "tomhi",
+   "vel": 3,
+   "layers": 4,
+   "file": "tomhi-3b.flac"
+  },
+  {
+   "piece": "tomhi",
+   "vel": 3,
+   "layers": 4,
+   "file": "tomhi-3c.flac"
+  },
+  {
+   "piece": "tomlo",
+   "vel": 0,
+   "layers": 4,
+   "file": "tomlo-0a.flac"
+  },
+  {
+   "piece": "tomlo",
+   "vel": 0,
+   "layers": 4,
+   "file": "tomlo-0b.flac"
+  },
+  {
+   "piece": "tomlo",
+   "vel": 0,
+   "layers": 4,
+   "file": "tomlo-0c.flac"
+  },
+  {
+   "piece": "tomlo",
+   "vel": 1,
+   "layers": 4,
+   "file": "tomlo-1a.flac"
+  },
+  {
+   "piece": "tomlo",
+   "vel": 1,
+   "layers": 4,
+   "file": "tomlo-1b.flac"
+  },
+  {
+   "piece": "tomlo",
+   "vel": 1,
+   "layers": 4,
+   "file": "tomlo-1c.flac"
+  },
+  {
+   "piece": "tomlo",
+   "vel": 2,
+   "layers": 4,
+   "file": "tomlo-2a.flac"
+  },
+  {
+   "piece": "tomlo",
+   "vel": 2,
+   "layers": 4,
+   "file": "tomlo-2b.flac"
+  },
+  {
+   "piece": "tomlo",
+   "vel": 2,
+   "layers": 4,
+   "file": "tomlo-2c.flac"
+  },
+  {
+   "piece": "tomlo",
+   "vel": 3,
+   "layers": 4,
+   "file": "tomlo-3a.flac"
+  },
+  {
+   "piece": "tomlo",
+   "vel": 3,
+   "layers": 4,
+   "file": "tomlo-3b.flac"
+  },
+  {
+   "piece": "tomlo",
+   "vel": 3,
+   "layers": 4,
+   "file": "tomlo-3c.flac"
+  },
+  {
+   "piece": "ride",
+   "vel": 0,
+   "layers": 4,
+   "file": "ride-0a.flac"
+  },
+  {
+   "piece": "ride",
+   "vel": 0,
+   "layers": 4,
+   "file": "ride-0b.flac"
+  },
+  {
+   "piece": "ride",
+   "vel": 0,
+   "layers": 4,
+   "file": "ride-0c.flac"
+  },
+  {
+   "piece": "ride",
+   "vel": 1,
+   "layers": 4,
+   "file": "ride-1a.flac"
+  },
+  {
+   "piece": "ride",
+   "vel": 1,
+   "layers": 4,
+   "file": "ride-1b.flac"
+  },
+  {
+   "piece": "ride",
+   "vel": 1,
+   "layers": 4,
+   "file": "ride-1c.flac"
+  },
+  {
+   "piece": "ride",
+   "vel": 2,
+   "layers": 4,
+   "file": "ride-2a.flac"
+  },
+  {
+   "piece": "ride",
+   "vel": 2,
+   "layers": 4,
+   "file": "ride-2b.flac"
+  },
+  {
+   "piece": "ride",
+   "vel": 2,
+   "layers": 4,
+   "file": "ride-2c.flac"
+  },
+  {
+   "piece": "ride",
+   "vel": 3,
+   "layers": 4,
+   "file": "ride-3a.flac"
+  },
+  {
+   "piece": "ride",
+   "vel": 3,
+   "layers": 4,
+   "file": "ride-3b.flac"
+  },
+  {
+   "piece": "ride",
+   "vel": 3,
+   "layers": 4,
+   "file": "ride-3c.flac"
+  },
+  {
+   "piece": "crash",
+   "vel": 0,
+   "layers": 4,
+   "file": "crash-0a.flac"
+  },
+  {
+   "piece": "crash",
+   "vel": 0,
+   "layers": 4,
+   "file": "crash-0b.flac"
+  },
+  {
+   "piece": "crash",
+   "vel": 0,
+   "layers": 4,
+   "file": "crash-0c.flac"
+  },
+  {
+   "piece": "crash",
+   "vel": 1,
+   "layers": 4,
+   "file": "crash-1a.flac"
+  },
+  {
+   "piece": "crash",
+   "vel": 1,
+   "layers": 4,
+   "file": "crash-1b.flac"
+  },
+  {
+   "piece": "crash",
+   "vel": 1,
+   "layers": 4,
+   "file": "crash-1c.flac"
+  },
+  {
+   "piece": "crash",
+   "vel": 2,
+   "layers": 4,
+   "file": "crash-2a.flac"
+  },
+  {
+   "piece": "crash",
+   "vel": 2,
+   "layers": 4,
+   "file": "crash-2b.flac"
+  },
+  {
+   "piece": "crash",
+   "vel": 2,
+   "layers": 4,
+   "file": "crash-2c.flac"
+  },
+  {
+   "piece": "crash",
+   "vel": 3,
+   "layers": 4,
+   "file": "crash-3a.flac"
+  },
+  {
+   "piece": "crash",
+   "vel": 3,
+   "layers": 4,
+   "file": "crash-3b.flac"
+  },
+  {
+   "piece": "crash",
+   "vel": 3,
+   "layers": 4,
+   "file": "crash-3c.flac"
+  }
+ ]
+}

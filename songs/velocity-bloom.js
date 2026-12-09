@@ -9,6 +9,7 @@ export default {
   title: 'Velocity Bloom',
   genre: 'Drum & bass',
   vibe: 'Night lanes, fast light, a slow heart',
+  drums: 'studio',               // (a real drum kit, recorded: samples/kit-studio)
   bpm: 172,
   key: 'D minor',
   theme: { scene: 'tunnel', hues: [170, 300], corona: 160 },

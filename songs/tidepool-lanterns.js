@@ -8,6 +8,7 @@ export default {
   title: 'Tidepool Lanterns',
   genre: 'Ambient',
   vibe: 'Still water, slow light, room to breathe',
+  drums: 'studio',               // (a real drum kit, recorded: samples/kit-studio)
   bpm: 80,
   key: 'D major',
   theme: { scene: 'aurora', hues: [175, 45], corona: 40 },

@@ -10,7 +10,11 @@
 
 import { mtof } from './theory.js';
 import { X0XHost, TRACKS } from './x0x.js';
+import { JunoHost, PATCH as JUNO, CC as JCC, knob as jknob } from './juno.js';
 import { loadSets, loaded, playSet, playHit } from './samples.js';
+import { FxHost, DELAY_DIV } from './fx.js';
+// ?fx=off: the engine's own effects instead of the firmwares' (for comparing)
+const FX_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('fx') === 'off';
 
 export const SAMPLE_RATE = 44100;
 const OUT_GAIN = 0.42;
@@ -30,7 +34,12 @@ export class Engine {
     ctx = this.ctx = ctx ?? new AudioContext({ latencyHint: 'interactive', sampleRate: SAMPLE_RATE });
     // the X0X instruments load in the background; until they have (or where they can't), the synth voices play
     this.x0x = null;
-    this.ready = X0XHost.load(ctx).then((h) => (this.x0x = h));
+    // the Juno-106 (FM-106's firmware, js/juno.js) plays the pads, the same way
+    this.juno = null;
+    // and the effects from the firmwares (js/fx.js): until they have (or where they can't), the engine's own
+    this.fx = null;
+    this.ready = Promise.all([X0XHost.load(ctx).then((h) => (this.x0x = h)), JunoHost.load(ctx).then((h) => (this.juno = h)),
+      FX_OFF ? null : FxHost.load(ctx).then((h) => h && this.useFx(h))]);
     this.out = ctx.createGain();
     this.out.gain.value = OUT_GAIN;
 
@@ -85,6 +94,7 @@ export class Engine {
     this.musicRev.connect(this.revIn);
     const revHp = ctx.createBiquadFilter(); revHp.type = 'highpass'; revHp.frequency.value = 180;   // (no boom in the room)
     const revOut = (this.revOut = ctx.createGain()); revOut.gain.value = 0.8;
+    this.revHp = revHp;
     this.revIn.connect(revHp).connect(this.reverb).connect(revOut).connect(this.out);
 
     // a tape-ish delay: darker and dirtier each repeat
@@ -117,9 +127,11 @@ export class Engine {
       const d = ctx.createDelay(0.05), lfo = ctx.createOscillator(), depth = ctx.createGain();
       d.delayTime.value = base; lfo.frequency.value = rate; depth.gain.value = 0.0035;
       lfo.connect(depth).connect(d.delayTime); lfo.start();
-      this.chIn.connect(d).connect(merge, 0, side);
+      this.chOld ??= ctx.createGain(); this.chIn.connect(this.chOld);
+      this.chOld.connect(d).connect(merge, 0, side);
     });
     merge.connect(chOut).connect(this.music);
+    this.chOut = chOut;
 
     this.duckers = [];                               // buses that duck under the kick (duckAt)
 
@@ -158,14 +170,52 @@ export class Engine {
    *  threshold, dB), ratio, warmth (the master's saturation), pingpong (the delay bounces side to side),
    *  level (the mix going into the master, 1 as is: dense mixes sit lower, so the glue and saturation stay gentle
    *  and nothing grits up). */
+  /** The firmwares' effects in place of the engine's own (FxHost: js/fx.js): FM-106's hall for 'hall' and 'plate',
+   *  X0X's ROOM for 'room' (the gated room stays an impulse: it's an effect, not a space), FM-106's Juno chorus, X0X's
+   *  tape delay (its ping-pong for pingpong). Each one's trim: as loud as the one it replaces (measured). */
+  useFx(h) {
+    const { ctx } = this;
+    this.fx = h;
+    const node = (name, trim) => { const n = h.make(name), g = ctx.createGain(), t = ctx.createGain(); g.gain.value = 0; t.gain.value = trim; return { n, g, t }; };
+    // the rooms: the send through one of three, picked by setMix
+    this.revConv = ctx.createGain();
+    this.revHp.disconnect(); this.revHp.connect(this.revConv).connect(this.reverb);
+    this.rv = { hall: node('hall', FX_TRIM.hall), room: node('room', FX_TRIM.room) };
+    for (const r of Object.values(this.rv)) this.revHp.connect(r.g).connect(r.n).connect(r.t).connect(this.revOut);
+    // the chorus
+    this.chOld.gain.value = 0;
+    const ch = node('chorus', FX_TRIM.chorus); ch.g.gain.value = 1;
+    this.chIn.connect(ch.g).connect(ch.n).connect(ch.t).connect(this.chOut);
+    // the delay: its repeats to the out and into the room, as the old one's
+    this.monoIn.gain.value = 0; this.ppIn.gain.value = 0;
+    const dl = (this.dl = node('delay', FX_TRIM.delay)); dl.g.gain.value = 1;
+    h.set(dl.n, 'type', 1);                          // TAPE
+    this.dlyIn.connect(dl.g).connect(dl.n).connect(dl.t).connect(this.out);
+    dl.t.connect(this.revIn);
+    if (this.mix) this.setMix(this.mix);
+    if (this.delayArgs) this.setDelay(...this.delayArgs);
+  }
+
   setMix(m = {}) {
+    this.mix = m;
     const room = m.room ?? 'hall', size = m.size ?? { hall: 3.4, plate: 2.6, room: 1.2, gated: 0.5 }[room], key = `${room}|${size}`;
     if (key !== this.roomKey) { this.reverb.buffer = this.room(room, size); this.roomKey = key; }
+    if (this.fx) {
+      const which = room === 'gated' ? null : room === 'room' ? 'room' : 'hall';
+      this.revConv.gain.value = which ? 0 : 1;
+      for (const [k, r] of Object.entries(this.rv)) r.g.gain.value = k === which ? 1 : 0;
+      // the hall's DECAY: 0.9 s .. 14 s over 0..127 (FM-106's range), the room's RvDec by its size
+      this.fx.set(this.rv.hall.n, 'decay', Math.max(0, Math.min(127, 127 * Math.log(size / 0.9) / Math.log(14 / 0.9))));
+      this.fx.set(this.rv.room.n, 'decay', Math.max(0, Math.min(127, 30 + 25 * size)));
+      this.fx.set(this.dl.n, 'width', m.pingpong ? 100 : 0);
+      this.rv.hall.t.gain.value = room === 'plate' ? FX_TRIM.plate : FX_TRIM.hall;
+      this.dl.t.gain.value = m.pingpong ? FX_TRIM.pingpong : FX_TRIM.delay;
+    }
     this.revOut.gain.value = m.wet ?? 0.8;
     this.glue.threshold.value = m.glue ?? -18; this.glue.ratio.value = m.ratio ?? 2.5;
     this.sat.curve = softClip(m.warmth ?? 1.6);
     this.pre.gain.value = m.level ?? 1;
-    this.monoIn.gain.value = m.pingpong ? 0 : 1; this.ppIn.gain.value = m.pingpong ? 1 : 0;
+    if (!this.fx) { this.monoIn.gain.value = m.pingpong ? 0 : 1; this.ppIn.gain.value = m.pingpong ? 1 : 0; }
   }
 
   /** A stereo hall impulse: a short pre-delay, a few early reflections (each side its own), then a dense tail
@@ -314,6 +364,14 @@ export class Engine {
   }
 
   setDelay(beats, bpm, feedback = 0.38) {
+    this.delayArgs = [beats, bpm, feedback];
+    if (this.fx) {                                   // X0X's: the nearest note division, its feedback 0..0.85
+      let best = 0;
+      DELAY_DIV.forEach((b, i) => { if (Math.abs(b - beats) < Math.abs(DELAY_DIV[best] - beats)) best = i; });
+      this.fx.bpm(this.dl.n, bpm);
+      this.fx.set(this.dl.n, 'time', best);
+      this.fx.set(this.dl.n, 'feedback', Math.min(127, (feedback / 0.85) * 127));
+    }
     this.delay.delayTime.value = Math.min(1.9, (beats * 60) / bpm);
     this.delayFb.gain.value = feedback;
     for (const d of this.pp) d.delayTime.value = Math.min(1.9, (beats * 60) / bpm);
@@ -463,6 +521,9 @@ function padded(ctx, shaper) {
   return pad;
 }
 const DRIVE = new Map();
+// The firmwares' effects beside the ones they replace: their returns' trims (measured, render-test.js)
+const FX_TRIM = { hall: 0.53, plate: 0.44, room: 0.67, chorus: 1.06, delay: 0.91, pingpong: 0.44 };
+
 function driver(ctx, amount) {                      // a waveshaper for a voice's own grit (curves shared)
   const key = Math.round(amount * 10);
   if (!DRIVE.has(key)) DRIVE.set(key, softClip(1 + amount * 3));
@@ -505,6 +566,36 @@ function lp(ctx, freq, q = 0.7, type = 'lowpass') {
   const f = ctx.createBiquadFilter();
   f.type = type; f.frequency.value = freq; f.Q.value = q;
   return f;
+}
+
+// The JP-8000's super saw, after Adam Szabo's measurements of it ("How to Emulate the Super Saw", 2010): seven saws
+// at uneven offsets (SZ_OFF, a fraction of the note's frequency, times the detune curve SZ_CURVE of the knob), the
+// centre one louder than the six beside it, each free-running (a random phase every note: never the phasey
+// attack of saws all starting together), a high-pass at the note's own pitch after.
+const SZ_OFF = [-0.11002313, -0.06288439, -0.01952356, 0, 0.01991221, 0.06216538, 0.10745242];
+const SZ_POLY = [0.0030115596, 0.6717417634, -24.1878824391, 404.2703938388, -3425.0836591318, 17019.9518580080,
+  -53046.9642751875, 106649.6679158292, -138150.6761080548, 111363.4808729368, -50818.8652045924, 10028.7312891634];
+const szCurve = (x) => SZ_POLY.reduce((acc, c, i) => acc + c * x ** i, 0);
+/** The detune knob (0..1) whose outermost saw sits `cents` above the note (our songs give the spread in cents). */
+function szKnob(cents) {
+  const want = 2 ** (cents / 1200) - 1;
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; (szCurve(m) * 0.10745242 < want ? (lo = m) : (hi = m)); }
+  return (lo + hi) / 2;
+}
+const szWaves = new WeakMap();                    // ctx -> 16 saws at random phases
+function randomSaw(ctx) {
+  let w = szWaves.get(ctx);
+  if (!w) {
+    const H = 1024; w = [];
+    for (let j = 0; j < 16; j++) {
+      const ph = Math.random() * 2 * Math.PI, re = new Float32Array(H), im = new Float32Array(H);
+      for (let k = 1; k < H; k++) { const c = (k % 2 ? 1 : -1) * 2 / (Math.PI * k); re[k] = c * Math.sin(k * ph); im[k] = c * Math.cos(k * ph); }
+      w.push(ctx.createPeriodicWave(re, im));
+    }
+    szWaves.set(ctx, w);
+  }
+  return w[Math.floor(Math.random() * w.length)];
 }
 
 let pulseWaves = null;
@@ -604,7 +695,21 @@ export const INST = {
 
   // A sustained pad: five voices spread in pitch and across the stereo field, through a low-pass that drifts
   // slowly on its own (so a held chord breathes).
+  // The pad is a Juno-106: FM-106's own firmware on its A15 Moving Strings, chorus II, the song's cutoff moving the
+  // patch's own (from the 1400 Hz the synth voice starts at) and its attack and release set to the song's in seconds.
+  // (A Juno has no velocity, as on the real one.) The synth voice stands in where it can't, or for a triangle or swept pad.
   pad(e, dest, t, n, dur, vel, o) {
+    if (!e.juno || o.synth || o.wave || o.sweep) return INST.padSynth(e, dest, t, n, dur, vel, o);
+    const j = e.juno.get(dest, JUNO.pad), a = o.a ?? 0.4, r = o.r ?? 1.2;
+    j.cc(t, JCC.sustain, 127);                         // (held at full: the patch's own slow fade would sink a long chord)
+    j.cc(t, JCC.attack, jknob.attack(a));
+    j.cc(t, JCC.release, jknob.release(0.576 * r));   // (the synth voice's 20 dB: r/4 x ln 10)
+    j.cc(t, JCC.cutoff, 77 + jknob.cutoffShift(1400, o.cutoff ?? 1400));
+    j.note(t, n, vel * 127, Math.max(dur, a));
+    return t + Math.max(dur, a) + r * 1.5;
+  },
+
+  padSynth(e, dest, t, n, dur, vel, o) {
     const { ctx } = e, g = ctx.createGain(), cut = o.cutoff ?? 1400, f = lp(ctx, cut, o.q ?? 0.5);
     const end = env(g, t, { a: o.a ?? 0.4, d: 0.5, s: 0.85, r: o.r ?? 1.2, peak: vel * 0.16 }, dur);
     const wave = o.wave ?? 'sawtooth', det = o.detune ?? 9;
@@ -719,13 +824,23 @@ export const INST = {
   supersaw(e, dest, t, n, dur, vel, o) {
     const { ctx } = e, g = ctx.createGain(), f = lp(ctx, o.cutoff ?? 3500, o.q ?? 0.7);
     const end = env(g, t, { a: o.a ?? 0.01, d: 0.3, s: 0.75, r: o.r ?? 0.35, peak: vel * 0.12 }, dur);
-    const spread = o.detune ?? 22, cut = o.cutoff ?? 3500, N = o.voices ?? 7, mid = (N - 1) / 2;
-    for (let i = 0; i < N; i++) {
-      const dt = (i - mid) * (spread / mid), p = ctx.createStereoPanner(), v = osc(ctx, 'sawtooth', mtof(n), t, end, dt);
+    const cut = o.cutoff ?? 3500, x = szKnob(o.detune ?? 22), N = o.voices ?? 7, fr = mtof(n);
+    // the mix knob (o.mix, 0..1): how loud the six beside the centre are (Szabo's curves); 0.5 the JP's middle
+    const m = o.mix ?? 0.5, centre = -0.55366 * m + 0.99785, side = -0.73764 * m * m + 1.2841 * m + 0.044372;
+    const pick = { 7: [0, 1, 2, 3, 4, 5, 6], 5: [0, 1, 3, 5, 6], 3: [0, 3, 6] }[N] ?? [0, 1, 2, 3, 4, 5, 6];
+    const hp = lp(ctx, fr, 0.5, 'highpass');
+    for (const i of pick) {
+      const v = ctx.createOscillator(), vg = ctx.createGain(), p = ctx.createStereoPanner();
+      v.setPeriodicWave(randomSaw(ctx));
+      const dt = 1200 * Math.log2(1 + SZ_OFF[i] * szCurve(x));
+      v.frequency.setValueAtTime(fr, t); v.detune.value = dt;
       if (o.bend) { v.detune.setValueAtTime(dt + o.bend, t); v.detune.linearRampToValueAtTime(dt, t + (o.bendTime ?? 0.12)); }   // (bend: cents it slides in from)
-      p.pan.value = (i - mid) / mid * 0.8;
-      v.connect(p).connect(f);
+      v.start(t); v.stop(end);
+      vg.gain.value = (i === 3 ? centre : side) * 1.85;   // (x 1.85: as loud as the old even seven)
+      p.pan.value = SZ_OFF[i] / 0.11 * 0.8;
+      v.connect(vg).connect(p).connect(hp);
     }
+    hp.connect(f);
     // opts.wubs: the filter wobbles that many times across the note (future bass chords, a wobble lead)
     if (o.wubs) { const w = osc(ctx, 'sine', o.wubs / Math.max(0.05, dur), t, end), wg = ctx.createGain(); wg.gain.value = cut * 0.6; w.connect(wg).connect(f.frequency); }
     // opts.env: the filter starts env times open and snaps shut (a stab's bite); sub: a square an octave down;
@@ -1375,7 +1490,28 @@ export function machineVoice(machine, inst, opts = {}, voiceName = '') {
   const tom = (opts.pitch ?? 120) < 105 ? 'lt' : (opts.pitch ?? 120) < 150 ? 'mt' : 'ht';
   const m808 = { kick: 'bd', snare: 'sd', clap: 'cp', hat: voiceName === 'open' ? 'oh' : 'ch', tom, rim: 'rs', cowbell: 'cb', ride: 'cy', crash: 'cy' };
   const m909 = { kick: 'bd', snare: 'sd', clap: 'cp', hat: voiceName === 'open' ? 'oh' : 'ch', tom, rim: 'rs', ride: 'rd', crash: 'cr' };
-  return ({ tr808: m808, tr909: m909 }[machine] ?? {})[inst] ?? null;
+  // the recorded kits (studio, lofi): a real drummer's kit; claps, shakers and the rest stay as they were
+  const kit = { kick: 'kick', snare: 'snare', rim: 'rim', hat: voiceName === 'open' ? 'open' : 'hat', ride: 'ride', crash: 'crash',
+    tom: (opts.pitch ?? 120) < 130 ? 'tomlo' : 'tomhi' };
+  return ({ tr808: m808, tr909: m909, studio: kit, lofi: kit }[machine] ?? {})[inst] ?? null;
+}
+
+// ---- the recorded drum kits (samples/kit-studio, kit-lofi: Virtuosity Drums) ----
+// `drums: 'studio'` or `'lofi'` in a song (or a layer) plays its kit's pieces on one. Each piece's level beside the
+// others (the recordings are each at full scale); KIT_LEVEL: the kit as loud as the synth kit (measured).
+const KIT_SET = { studio: 'kit-studio', lofi: 'kit-lofi' };
+const KIT_LEVEL = { studio: 1.3, lofi: 1.15 };
+const PIECE_LEVEL = { kick: 1, snare: 0.8, rim: 0.45, hat: 0.35, open: 0.35, tomhi: 0.6, tomlo: 0.65, ride: 0.3, crash: 0.4 };
+const KIT_STANDIN = { kick: 'kick', snare: 'snare', rim: 'rim', hat: 'hat', open: 'hat', tomhi: 'tom', tomlo: 'tom', ride: 'ride', crash: 'crash' };
+for (const kit of Object.keys(KIT_SET)) {
+  INST[kit] = (e, dest, t, n, dur, vel, o) => {
+    let piece = o.voice ?? 'kick';
+    if (o.open && piece === 'hat') piece = 'open';
+    const set = loaded(KIT_SET[kit]);
+    if (!set) return INST[KIT_STANDIN[piece]](e, dest, t, 60, 0.1, vel, { pitch: piece === 'tomlo' ? 100 : 160, open: piece === 'open' });
+    const raw = o._vel ?? vel;
+    playHit(e, set, dest, t, piece, Math.min(1, raw / 0.9), { level: KIT_LEVEL[kit] * PIECE_LEVEL[piece] * (o._gain ?? 1) * (o.level ?? 1), pan: o.pan });
+  };
 }
 
 // ---- the sampled voices (js/samples.js): real instruments, recorded ----
@@ -1402,6 +1538,8 @@ const SAMPLED = {
   tubular: { set: 'tubular', level: 0.55, standin: 'bell' },
   marimba: { set: 'marimba', level: 0.5, standin: 'pluck' },
   pizz: { set: 'pizz', level: 0.6, standin: 'pluck' },
+  // the choir: VocalSet's singers, several on each note (opts.vowel 'ah' | 'oh' | 'oo'; 'eh' sings 'ah')
+  choir: { set: (o) => ({ oo: 'choir-oo', oh: 'choir-oh' })[o.vowel] ?? 'choir-ah', sets: ['choir-ah', 'choir-oh', 'choir-oo'], level: 0.28, a: 0.2, r: 0.7 },   // (measured: 11 dB over the synth choir at 1)
 };
 for (const [name, v] of Object.entries(SAMPLED)) {
   const synth = INST[name] ?? ((...a) => (INST[`${v.standin}Synth`] ?? INST[v.standin])(...a));   // (the stand-in's synth: never a recording that may not be there)
@@ -1458,7 +1596,8 @@ export function sampleSetsFor(song) {
   lead(song.def.lead);
   for (const s of Object.values(song.def.sections ?? {})) lead(s.lead);
   for (const n of song.chart) lead(n.voice);
-  return [...insts].flatMap((i) => SAMPLED[i]?.sets ?? (SAMPLED[i] ? [SAMPLED[i].set] : []));
+  for (const d of [song.def.drums, ...song.layers.map((l) => l.drums)]) if (KIT_SET[d]) insts.add(d);
+  return [...insts].flatMap((i) => KIT_SET[i] ? [KIT_SET[i]] : SAMPLED[i]?.sets ?? (SAMPLED[i] ? [SAMPLED[i].set] : []));
 }
 
 // The drum machines' voices where the X0X instruments can't play: the nearest synth voice.

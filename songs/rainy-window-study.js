@@ -9,6 +9,7 @@ export default {
   title: 'Rainy Window Study',
   genre: 'Lo-fi',
   vibe: 'Rain on the glass, tea going cold',
+  drums: 'lofi',               // (a real drum kit, recorded: samples/kit-lofi)
   bpm: 80,
   key: 'F major',
   swing: 0.22,

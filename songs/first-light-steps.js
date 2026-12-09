@@ -8,6 +8,7 @@ export default {
   title: 'First Light Steps',
   genre: 'Beginner',
   vibe: 'A slow sunrise to learn the keys by',
+  drums: 'studio',               // (a real drum kit, recorded: samples/kit-studio)
   bpm: 76,
   key: 'C major',
   theme: { scene: 'aurora', hues: [40, 200], corona: 45 },

@@ -290,7 +290,18 @@ to that sixteenth pattern every bar)):
   pitch), rim, cowbell, ride and crash become the machine's voices at the same loudness, the rest stay synth voices.
   A piece's `machine: { tune, decay, ... }` sets its knobs there (0..1); `synth: true` keeps it a synth voice.
   Genres: the 909 for house, techno, trance, acid, big room, bounce, Goa, darksynth and the hardstyle hats; the 808
-  for moombahton, future bass, downtempo, synthwave. An `acid` voice is the TB-303 itself.
+  for moombahton, future bass, downtempo, synthwave. An `acid` voice is the TB-303 itself. `drums: 'studio'` or
+  `'lofi'` plays it on a recorded acoustic kit instead (SAMPLES.md: kick, snare, rim, hats, toms, ride, crash; the
+  rest as they were): studio for drum & bass, disco, beginner and ambient; lofi for lo-fi and boom bap.
+- Recorded instruments: piano, strings, brass, flute, clarinet, upright, choir and percussion play recordings
+  (SAMPLES.md) with their synth voices as fallback; `opts: { synth: true }` asks for the synth. New voices with them:
+  `horn`, `trombone`, `oboe`, `sax`, `harp`, `pipeorgan`, `vibes`, `glock`, `tubular`, `marimba`, `pizz`, `bongo`,
+  `tambourine`, `claves`, `woodblock`.
+- `pad` is a Juno-106: FM-106's own firmware (js/juno.js) on A15 Moving Strings, held at full sustain, the song's
+  `cutoff`, `a` and `r` turned into its knobs (measured on the firmware); a triangle or swept pad, or `synth: true`,
+  stays the synth voice. The effects are the firmwares' too (js/fx.js, dsp/README.md): the room, delay and ping-pong
+  are X0X's, the hall, plate and chorus FM-106's; `gated` keeps its convolver. `?fx=off` hears the engine's own,
+  `?samples=off` the synth voices instead of the recordings.
 - `riff`: exact notes, a hook that keeps its shape whatever the chord: `'F#4 F#4 A4 F#4 C#5 ...'`, one per `step`
   beats (0.25 as standard), looped through the section; `.` rests, `-` holds, `!` accents. A key change moves it.
 - `notes`: a list of notes, played as written: `notes: [{ beat, note, dur, vel }]`, beats from the song's start.

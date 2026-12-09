@@ -8,6 +8,7 @@ export default {
   title: 'Paper Kites',
   genre: 'Boom bap',
   vibe: 'Kites over the rooftops, a windy afternoon',
+  drums: 'lofi',               // (a real drum kit, recorded: samples/kit-lofi)
   bpm: 88,
   key: 'F minor',
   swing: 0.3,
