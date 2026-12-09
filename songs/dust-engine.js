@@ -7,6 +7,7 @@ export default {
   format: 1,
   id: 'dust-engine',
   title: 'Dust Engine',
+  drums: 'tr909',
   genre: 'Trance',
   vibe: 'Hands up, sand in the air, the riff that never stops',
   bpm: 136,

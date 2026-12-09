@@ -48,6 +48,7 @@ export default {
   id: 'entertainer',
   title: 'The Entertainer',
   after: 'Scott Joplin, The Entertainer (1902)',
+  drums: 'tr909',
   genre: 'Acid house',
   vibe: 'A ragtime parlour piano squelching through a warehouse rave',
   bpm: 124,

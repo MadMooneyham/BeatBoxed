@@ -7,6 +7,7 @@ export default {
   format: 1,
   id: 'neon-causeway',
   title: 'Neon Causeway',
+  drums: 'tr808',
   genre: 'Synthwave',
   vibe: 'Night drive, chrome and sodium lights',
   bpm: 104,

@@ -41,6 +41,7 @@ export default {
   id: 'steamboat-bill',
   title: 'Steamboat Bill',
   after: 'The Leighton Brothers, Steamboat Bill (1910)',
+  drums: 'tr909',
   genre: 'Melbourne bounce',
   vibe: 'Full steam down the river, whistle wide open',
   bpm: 128,

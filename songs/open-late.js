@@ -7,6 +7,7 @@ export default {
   format: 1,
   id: 'open-late',
   title: 'Open Late',
+  drums: 'tr909',
   genre: 'House',
   vibe: 'After midnight, the doors still open',
   bpm: 124,

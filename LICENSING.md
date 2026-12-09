@@ -12,6 +12,7 @@ or anything derived from it, give your recipients its complete source under the 
 | `firmware/fw/hal/`, `firmware/fw/loader/`, `firmware/fw/src/{libc,lcd,gfx,usb,storage,ota}.c`, `firmware/tools/` (build, package, install), `js/vendor/fm1ota.js`, `js/vendor/fm1pkg.js` (the web installer) | [Felucca](https://github.com/hugelton/Felucca), Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments, through X0X (charlesvestal) and Penumbra (Lunar Eclipse Forge); `usb.c` names the product "BeatBoxed FM-1" | GPL-3.0-only |
 | `firmware/fw/src/app/{panel,plat_fm1}.c`, `firmware/fw/src/install_screen.c`, `firmware/fw/src/app/main_fm1.c` (trimmed) | Penumbra, after Felucca and X0X | GPL-3.0-only |
 | The second core's start-up and job hand-off (`firmware/fw/hal/fm1_cpu1.*`, unused by the controller) | X0X, after Melodee (keremimo) and Jangada (zednaked) | GPL-3.0-only |
+| `dsp/x0x/` and the `js/wasm/x0x.wasm` built from it: the TB-303, TR-808 and TR-909 engines with the 909's cymbal samples | [X0X](https://github.com/charlesvestal/fm1-x0x) (charlesvestal), unchanged; its parts' own origins (Open303, schwung-303, 8W8, 9W9, ER-99) in `dsp/x0x/X0X-LICENSING.md` | GPL-3.0 |
 | Everything else: the game (`index.html`, `css/`, `js/`, `songs/`, `tools/`), the controller app (`firmware/fw/src/beatboxed.c`, `firmware/fw/src/app/{controller.c,beatboxed.h}`) | BeatBoxed (Lunar Eclipse Forge) | GPL-3.0-only |
 
 ## Third-party material

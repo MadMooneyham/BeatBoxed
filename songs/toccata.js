@@ -82,6 +82,7 @@ export default {
   id: 'toccata',
   title: 'Toccata',
   after: 'Johann Sebastian Bach, Toccata and Fugue in D minor, BWV 565',
+  drums: 'tr909',
   genre: 'Darksynth',
   vibe: 'Midnight in the cathedral, the organ wakes, something follows you home',
   bpm: 112,

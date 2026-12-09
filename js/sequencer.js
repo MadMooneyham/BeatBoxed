@@ -1,6 +1,13 @@
 // Plays a compiled song's layers ahead of time on the audio clock, and opens or closes each layer on
 // bar lines from the fullness meter. A core layer never closes: the music never falls silent.
 
+import { machineVoice } from './audio.js';
+
+// A voice's opts, or a lasting empty one of its own: the same object every note (a monophonic X0X 303 is one box per
+// voice, told apart by its opts)
+const EMPTY = new WeakMap();
+const optsOf = (v) => v.opts ?? EMPTY.get(v) ?? (EMPTY.set(v, {}), EMPTY.get(v));
+
 const LOOKAHEAD = 0.15;   // seconds scheduled ahead
 const HYST = 0.06;
 const DIRECT_FX = new Set(['shout', 'airhorn', 'revswell']);   // (heard over the backing's gaps and stutters)        // a layer leaves only when fullness falls this far below where it entered
@@ -50,7 +57,8 @@ export class Sequencer {
     }
     // let the tails ring out, then give the channels back (off the pump's list, disconnected)
     const buses = [...this.layers.map((l) => l.bus), this.lead, this.fx, this.fxDirect, ...this.voiceBuses.values()];
-    setTimeout(() => buses.forEach((b) => b.release()), 4000);
+    const places = [...this.layers.map((l) => l.gate), ...buses.map((b) => b.input)];
+    setTimeout(() => { buses.forEach((b) => b.release()); this.e.x0x?.drop(places); }, 4000);   // (and the X0X instruments)
   }
 
   time(beat) { return this.t0 + this.song.secAt(beat); }   // (the tempo map: steady, or speeding up)
@@ -100,10 +108,17 @@ export class Sequencer {
         if (t < ctx.currentTime - 0.02 || t > l.liveUntil) continue;
         if (l.def.part === 'drums') {
           const k = l.def.kit?.[e.voice] ?? { inst: e.voice };
-          this.e.play(k.inst ?? e.voice, l.gate, t, 0, 0.1, e.vel * (k.gain ?? 1), { ...k.opts, open: e.open });
-          if ((k.inst ?? e.voice) === 'kick' && song.def.duck) this.e.duckAt(t, song.spbAt(e.beat));   // (the pump)
+          // a song on a drum machine (def.drums, or a layer's own drums): the synth kit's pieces become its voices;
+          // k.machine: that piece's knobs on it (tune, decay, ...); k.synth: true keeps the piece a synth voice
+          let inst = k.inst ?? e.voice, opts = k.opts;
+          const machine = l.def.drums ?? song.def.drums, mv = machine && !k.synth ? machineVoice(machine, inst, k.opts, e.voice) : null;
+          if (mv) { inst = machine; opts = { voice: mv, ...k.machine }; }
+          // (_vel and _gain apart as well: a drum machine hears the accent and sets its level knob from the gain)
+          this.e.play(inst, l.gate, t, 0, 0.1, e.vel * (k.gain ?? 1), { ...opts, open: e.open, _vel: e.vel, _gain: k.gain ?? 1 });
+          const kick = inst === 'kick' || (/^tr[89]0[89]$/.test(inst) && (opts?.voice ?? 'bd') === 'bd');
+          if (kick && song.def.duck) this.e.duckAt(t, song.spbAt(e.beat));   // (the pump)
         } else {
-          this.e.play(l.def.inst, l.gate, t, e.note, e.dur * song.spbAt(e.beat), e.vel, l.def.opts ?? {});
+          this.e.play(l.def.inst, l.gate, t, e.note, e.dur * song.spbAt(e.beat), e.vel, optsOf(l.def));
         }
       }
     }
@@ -169,9 +184,9 @@ export class Sequencer {
   playLead(n, t, vel = 1) {
     const L = n.voice ?? this.song.def.lead;   // (a section can hand the tune to another instrument: sec.lead)
     const dur = Math.max(0.12, n.dur * this.song.spbAt(n.beat) * 0.95), out = this.busFor(L).input;
-    this.e.play(L.inst, out, t, n.pitch + (L.octave ?? 0) * 12, dur, vel, L.opts ?? {});
+    this.e.play(L.inst, out, t, n.pitch + (L.octave ?? 0) * 12, dur, vel, optsOf(L));
     // the stack: other voices doubling the tune (lead.with: [{ inst, opts, octave, gain }]), so it sounds produced
-    for (const w of L.with ?? []) this.e.play(w.inst, out, t, n.pitch + (w.octave ?? 0) * 12, dur, vel * (w.gain ?? 0.5), w.opts ?? {});
+    for (const w of L.with ?? []) this.e.play(w.inst, out, t, n.pitch + (w.octave ?? 0) * 12, dur, vel * (w.gain ?? 0.5), optsOf(w));
     if (this.getFullness() >= 0.85 && L.sparkle !== false)
       this.e.play('bell', out, t, n.pitch + 12, dur, vel * 0.35, { decay: 1.4, index: 1.2, ratio: 2 });
   }

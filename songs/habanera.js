@@ -67,6 +67,7 @@ export default {
   id: 'habanera',
   title: 'Habanera',
   after: 'Georges Bizet, Carmen (1875)',
+  drums: 'tr808',
   genre: 'Moombahton',
   vibe: 'Seville after dark, a red rose and a dembow',
   bpm: 108,                                       // (the drops; the song runs 92 to 124, see the sections)

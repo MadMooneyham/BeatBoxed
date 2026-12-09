@@ -285,7 +285,12 @@ to that sixteenth pattern every bar)):
   own tones, `8 10 12` the same an octave up, `9` the ninth and `b` the slash bass. `'` goes up an octave and
   `,` down. `.` rests, `-` holds, and `!` accents. `octave` sets where the root sits.
 - `drums`: `{ voice: 'x...x...' }`, where `x` is normal, `X` loud, `g` a ghost and `o` an open hat. `kit` maps
-  each voice to an instrument, a gain and opts.
+  each voice to an instrument, a gain and opts. A song's `drums: 'tr909'` (or `'tr808'`; a layer can have its own)
+  plays the kit on that drum machine, X0X's own engine (dsp/README.md): kick, snare, clap, hat, open, tom (by its
+  pitch), rim, cowbell, ride and crash become the machine's voices at the same loudness, the rest stay synth voices.
+  A piece's `machine: { tune, decay, ... }` sets its knobs there (0..1); `synth: true` keeps it a synth voice.
+  Genres: the 909 for house, techno, trance, acid, big room, bounce, Goa, darksynth and the hardstyle hats; the 808
+  for moombahton, future bass, downtempo, synthwave. An `acid` voice is the TB-303 itself.
 - `riff`: exact notes, a hook that keeps its shape whatever the chord: `'F#4 F#4 A4 F#4 C#5 ...'`, one per `step`
   beats (0.25 as standard), looped through the section; `.` rests, `-` holds, `!` accents. A key change moves it.
 - `notes`: a list of notes, played as written: `notes: [{ beat, note, dur, vel }]`, beats from the song's start.

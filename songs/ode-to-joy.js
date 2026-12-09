@@ -36,6 +36,7 @@ export default {
   id: 'ode-to-joy',
   title: 'Ode to Joy',
   after: 'Ludwig van Beethoven, Symphony No. 9 (1824)',
+  drums: 'tr909',
   genre: 'Happy hardcore',
   vibe: 'Beethoven, hands in the air, bouncing',
   bpm: 175,

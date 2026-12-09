@@ -37,6 +37,7 @@ export default {
   id: 'swan-lake',
   title: 'Swan Lake',
   after: 'Pyotr Ilyich Tchaikovsky, Swan Lake (1876)',
+  drums: 'tr909',
   genre: 'Darksynth',
   vibe: 'The swans at midnight, the lake turning black',
   bpm: 112,

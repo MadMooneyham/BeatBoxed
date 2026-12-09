@@ -7,6 +7,7 @@ export default {
   format: 1,
   id: 'summit-signal',
   title: 'Summit Signal',
+  drums: 'tr909',
   genre: 'Trance',
   vibe: 'Arms up at the top of the climb',
   bpm: 138,

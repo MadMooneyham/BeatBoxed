@@ -1,6 +1,7 @@
-// The Web Audio side: one context, a master chain and the instruments, every one of them synthesized from
-// oscillators and noise. No samples anywhere. Not limited by the FM-1's hardware, the voices spend what a
-// browser can: stereo unison, drive, a real room, chorus, a mastering chain, sidechain pumping.
+// The Web Audio side: one context, a master chain and the instruments. Most are synthesized here from oscillators
+// and noise; the TB-303, TR-808 and TR-909 are X0X's own engines, compiled to WebAssembly (js/x0x.js). Not
+// limited by the FM-1's hardware, the voices spend what a browser can: stereo unison, a real room, chorus, a
+// mastering chain, sidechain pumping.
 //
 // The signal path:
 //   layers -> buses (fader, pan; sends to the room, the delay, the chorus; a ducker on the dance tracks)
@@ -8,7 +9,9 @@
 //   the player's notes (direct buses) ----------------------+-> out -> EQ -> glue compressor -> warmth -> limiter
 
 import { mtof } from './theory.js';
+import { X0XHost, TRACKS } from './x0x.js';
 
+export const SAMPLE_RATE = 44100;
 const OUT_GAIN = 0.42;
 // Rendered notes (the guitar's strings, the piano's), shared by every engine at a sample rate: the game, the menu's
 // previews and the offline checks render each pitch once.
@@ -19,10 +22,14 @@ const cached = (key, make) => {
 };              // into the master chain: headroom, so the glue and the limiter only kiss the peaks
 
 export class Engine {
-  /** ctx: an AudioContext to use (an OfflineAudioContext for render tests); else a 48 kHz one of its own. */
+  /** ctx: an AudioContext to use (an OfflineAudioContext for render tests, at SAMPLE_RATE); else one of its own. */
   constructor(ctx) {
-    // 48 kHz whatever the device runs at (some run 192 kHz): a quarter of the work for the room.
-    ctx = this.ctx = ctx ?? new AudioContext({ latencyHint: 'interactive', sampleRate: 48000 });
+    // 44.1 kHz whatever the device runs at (some run 192 kHz): a quarter of the work for the room, and the rate the
+    // FM-1's engines are written for (the X0X instruments run exactly as on the unit).
+    ctx = this.ctx = ctx ?? new AudioContext({ latencyHint: 'interactive', sampleRate: SAMPLE_RATE });
+    // the X0X instruments load in the background; until they have (or where they can't), the synth voices play
+    this.x0x = null;
+    this.ready = X0XHost.load(ctx).then((h) => (this.x0x = h));
     this.out = ctx.createGain();
     this.out.gain.value = OUT_GAIN;
 
@@ -973,11 +980,33 @@ export const INST = {
     ng.gain.setValueAtTime(vel * 0.4, t); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
     ns.connect(nf).connect(ng).connect(dest);
   },
+  // ---- the X0X instruments (js/x0x.js): Charles Vestal's engines, as on the FM-1 ----
+  // The TB-303 (Open303, with the Devilfish ranges). One per channel, monophonic: a note that starts before the last
+  // one's gate closes slides into it, as on the box (or opts.slide forces it). Knobs 0..1: cutoff (314-2394 Hz),
+  // reso, envmod, decay (200-2000 ms), accent, drive (0 off), slideTime, accDecay; wave 'saw' | 'square'; driveType
+  // 'soft' | 'rat'; volume (0..1, 0.75 the unit's default). Velocity 0.95 or more is an accent.
+  tb303(e, dest, t, n, dur, vel, o) {
+    if (!e.x0x) return INST.acidSynth(e, dest, t, n, dur, vel, {});
+    const x = e.x0x.get(dest, 'tb303', o._slot ?? o);
+    const K = [['Cutoff', o.cutoff ?? 0.5], ['Reso', o.reso ?? 0.6], ['EnvMod', o.envmod ?? 0.5], ['Decay', o.decay ?? 0.3],
+      ['Accent', o.accent ?? 0.6], ['Wave', o.wave === 'square' ? 1 : 0], ['Volume', o.volume ?? 0.75], ['Drive', o.drive ?? 0],
+      ['DrvTyp', o.driveType === 'rat' ? 2 : 1], ['Slide', o.slideTime ?? 0.17], ['AccDec', o.accDecay ?? 0.055]];
+    for (const [k, v] of K) x.knob(t, 0, k, v);
+    const slide = o.slide ?? x.gateUntil > t + 0.002;
+    x.post([{ t, op: 'on', note: n, accent: vel >= 0.95, slide, cancel: slide ? x.gateUntil : null }, { t: t + dur, op: 'off' }]);
+    x.gateUntil = t + dur;
+  },
+  // The TR-808 and TR-909 (X0X's 8W8 and 9W9 ports). opts.voice: bd sd lt mt ht rs cp cb cy oh ch (808); bd sd lt mt
+  // ht rs cp ch oh cr rd (909); a hat with opts.open plays open. Knobs (0..1) by their X0X names, lower-cased:
+  // tune, decay, level, tone, snappy, attack, ... (opts.knobs: { Name: v } for any other). One kit per channel, so
+  // its hats choke each other. Velocity: 'X' (1) an accent; the kit's gain sets the level knob.
+  tr808(e, dest, t, n, dur, vel, o) { drumMachine(e, dest, t, vel, o, 'tr808'); },
+  tr909(e, dest, t, n, dur, vel, o) { drumMachine(e, dest, t, vel, o, 'tr909'); },
   // ---- dance-music voices ----
   // A TB-303 acid line: one saw (or square) through two resonant low-passes, a filter envelope that snaps shut,
   // drive. Accents (velocity 1: a '!' note) open it further and squelch harder. opts: cutoff, q, env, decay,
   // drive, wave.
-  acid(e, dest, t, n, dur, vel, o) {
+  acidSynth(e, dest, t, n, dur, vel, o) {
     const { ctx } = e, acc = vel >= 0.95, cut = o.cutoff ?? 380, len = Math.max(0.06, dur), end = t + len + 0.12;
     const f1 = lp(ctx, cut, (o.q ?? 14) * (acc ? 1.25 : 1)), f2 = lp(ctx, cut, 2), drv = driver(ctx, o.drive ?? 1.4), g = ctx.createGain();
     const top = Math.min(16000, cut * (o.env ?? 7) * (acc ? 1.8 : 1));
@@ -1315,3 +1344,59 @@ export const INST = {
     }
   },
 };
+// An acid line is the TB-303 (X0X's), its old synth knobs read as the box's: cutoff (Hz: where the filter rests),
+// q (resonance), env (how far the filter opens, as a multiple), decay (s), drive, wave. The synth acid where the
+// X0X instruments can't play.
+const acidKnobs = new WeakMap();
+INST.acid = (e, dest, t, n, dur, vel, o) => {
+  if (!e.x0x) return INST.acidSynth(e, dest, t, n, dur, vel, o);
+  let k = acidKnobs.get(o);
+  if (!k) {
+    const c = (v) => Math.min(1, Math.max(0, v));
+    k = { _slot: o, wave: o.wave, cutoff: c(Math.log((o.cutoff ?? 380) / 314) / Math.log(2394 / 314)), reso: c(((o.q ?? 14) - 4) / 14),
+      envmod: c(Math.log(o.env ?? 7) / Math.log(12)), decay: c(Math.log(Math.max(200, (o.decay ?? 0.14) * 1000) / 200) / Math.log(10)),
+      drive: c(((o.drive ?? 1.4) - 1) * 0.5), accent: 0.6, ...o.x0x };
+    acidKnobs.set(o, k);
+  }
+  INST.tb303(e, dest, t, n, dur, vel, k);
+};
+
+/** A song on a drum machine (def.drums 'tr808' | 'tr909'): which of its voices a kit piece written for the synth
+ *  kit becomes (kick, snare, clap, hat, open, tom by its pitch, rim, cowbell, ride, crash), or null to stay a synth
+ *  voice (shakers, congas, crackle: what the machine has not got). */
+export function machineVoice(machine, inst, opts = {}, voiceName = '') {
+  const tom = (opts.pitch ?? 120) < 105 ? 'lt' : (opts.pitch ?? 120) < 150 ? 'mt' : 'ht';
+  const m808 = { kick: 'bd', snare: 'sd', clap: 'cp', hat: voiceName === 'open' ? 'oh' : 'ch', tom, rim: 'rs', cowbell: 'cb', ride: 'cy', crash: 'cy' };
+  const m909 = { kick: 'bd', snare: 'sd', clap: 'cp', hat: voiceName === 'open' ? 'oh' : 'ch', tom, rim: 'rs', ride: 'rd', crash: 'cr' };
+  return ({ tr808: m808, tr909: m909 }[machine] ?? {})[inst] ?? null;
+}
+
+// The drum machines' voices where the X0X instruments can't play: the nearest synth voice.
+const DRUM_STANDIN = { bd: 'kick', sd: 'snare', lt: 'tom', mt: 'tom', ht: 'tom', rs: 'rim', cp: 'clap', cb: 'cowbell',
+  cy: 'crash', cr: 'crash', rd: 'ride', oh: 'hat', ch: 'hat' };
+const TOM_PITCH = { lt: 90, mt: 130, ht: 180 };
+// Each drum's level knob at a kit gain of 1: as loud as the synth voice it stands for, so a song mixed with the
+// synth kit keeps its balance on a drum machine (measured: the knob is linear, 0.5 its middle; js/x0x.js trims each
+// machine's output first).
+const DRUM_LEVEL = {
+  tr808: { bd: 0.96, sd: 0.4, lt: 0.33, mt: 0.33, ht: 0.33, rs: 0.1, cp: 0.07, cb: 0.15, cy: 0.19, oh: 0.08, ch: 0.17 },
+  tr909: { bd: 1, sd: 0.45, lt: 0.23, mt: 0.23, ht: 0.23, rs: 0.24, cp: 0.35, ch: 0.65, oh: 0.5, cr: 0.32, rd: 0.3 },
+};
+function drumMachine(e, dest, t, vel, o, machine) {
+  let voice = o.voice ?? 'bd';
+  if (o.open && voice === 'ch') voice = 'oh';
+  const track = TRACKS[machine].indexOf(voice);
+  const raw = o._vel ?? vel, gain = o._gain ?? 1;
+  if (!e.x0x || track < 0) {
+    const s = DRUM_STANDIN[voice] ?? 'kick';
+    return INST[s](e, dest, t, 60, 0.1, vel, { pitch: TOM_PITCH[voice], open: voice === 'oh' });
+  }
+  const x = e.x0x.get(dest, machine);
+  const KNOB = { tune: 'Tune', decay: 'Decay', tone: 'Tone', snappy: 'Snappy', attack: 'Attack', pitch: 'Pitch', tail: 'Tail' };
+  for (const [k, name] of Object.entries(KNOB)) if (o[k] != null) x.knob(t, track, name, o[k]);
+  for (const [name, v] of Object.entries(o.knobs ?? {})) x.knob(t, track, name, v);
+  x.knob(t, track, 'Level', o.level ?? Math.min(1, DRUM_LEVEL[machine][voice] * gain));
+  // velocity: an accent at full; the rest as the unit's normal hit (0.502), scaled like the pattern's (x 0.8)
+  const v = raw >= 0.95 ? 1 : Math.min(0.9, 0.502 * raw / 0.8);
+  x.post([{ t, op: 'trig', track, vel: v }]);
+}

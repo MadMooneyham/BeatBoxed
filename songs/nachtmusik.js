@@ -32,6 +32,7 @@ export default {
   id: 'nachtmusik',
   title: 'Eine kleine Nachtmusik',
   after: 'Wolfgang Amadeus Mozart, Serenade No. 13, K. 525 (1787)',
+  drums: 'tr909',
   genre: 'French house',
   vibe: 'Mozart through a filter, the robots dancing',
   bpm: 122,

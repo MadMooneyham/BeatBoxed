@@ -7,6 +7,7 @@ export default {
   format: 1,
   id: 'concrete-lumen',
   title: 'Concrete Lumen',
+  drums: 'tr909',
   genre: 'Techno',
   vibe: 'Warehouse lights, steel and steam',
   bpm: 128,

@@ -38,6 +38,7 @@ export default {
   id: 'canon-in-d',
   title: 'Canon in D',
   after: 'Johann Pachelbel, Canon in D (c. 1680-1706)',
+  drums: 'tr808',
   genre: 'Future bass',
   vibe: 'A canon that builds and builds, the chords breathing',
   bpm: 140,

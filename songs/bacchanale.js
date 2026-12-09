@@ -64,6 +64,7 @@ export default {
   id: 'bacchanale',
   title: 'Bacchanale',
   after: 'Camille Saint-Saëns, Samson et Dalila (1877)',
+  drums: 'tr909',
   genre: 'Goa trance',
   vibe: 'A temple of Dagon, a snake charmer, the pillars about to fall',
   bpm: 140,

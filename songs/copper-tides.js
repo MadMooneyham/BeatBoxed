@@ -6,6 +6,7 @@ export default {
   format: 1,
   id: 'copper-tides',
   title: 'Copper Tides',
+  drums: 'tr808',
   genre: 'Downtempo',
   vibe: 'Late sun on the harbour, nowhere to be',
   bpm: 92,

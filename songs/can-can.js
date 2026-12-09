@@ -49,6 +49,7 @@ export default {
   id: 'can-can',
   title: 'Can-Can',
   after: 'Jacques Offenbach, Orpheus in the Underworld (1858)',
+  drums: 'tr909',
   genre: 'Hardstyle',
   vibe: 'High kicks under the strobes, the galop never stops',
   bpm: 150,

@@ -38,6 +38,7 @@ export default {
   id: 'ode-to-joy-bigroom',
   title: 'Ode to Joy (Big Room)',
   after: 'Ludwig van Beethoven, Symphony No. 9 (1824)',
+  drums: 'tr909',
   genre: 'Big room',
   vibe: 'Beethoven at the main stage, the drop bouncing',
   bpm: 128,

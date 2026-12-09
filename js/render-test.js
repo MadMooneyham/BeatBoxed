@@ -4,7 +4,7 @@
 //   await checkAll()                       // every track: peak, loudness, clipping, at full and at low fullness
 //   await renderTrack(def, { seconds: 20, fullness: 1, from: 16 })   // one track; returns the stats and the buffer
 
-import { Engine } from './audio.js';
+import { Engine, SAMPLE_RATE } from './audio.js';
 import { Sequencer } from './sequencer.js';
 import { compile } from './song.js';
 import { allSongs } from './library.js';
@@ -13,8 +13,9 @@ const db = (x) => (x > 0 ? 20 * Math.log10(x) : -Infinity);
 
 /** Render `seconds` of a track from beat `from` with fullness held at `fullness`; the melody played too. */
 export async function renderTrack(def, { seconds = 16, fullness = 1, from = 32 } = {}) {
-  const sr = 48000, ctx = new OfflineAudioContext(2, sr * seconds, sr);
+  const sr = SAMPLE_RATE, ctx = new OfflineAudioContext(2, sr * seconds, sr);
   const e = new Engine(ctx), song = compile(def);
+  await e.ready;                                     // (the X0X instruments)
   const seq = new Sequencer(e, song, () => fullness);
   seq.t0 = -song.secAt(from);                        // so beat `from` is at time 0
   // skip what comes before `from`
@@ -28,6 +29,7 @@ export async function renderTrack(def, { seconds = 16, fullness = 1, from = 32 }
     const t = seq.time(n.beat);
     if (n.kind === 'tap' && t >= 0 && t < seconds) seq.playLead(n, t);
   }
+  await e.x0x?.sync();                              // (every note they were sent has arrived before the render starts)
   const buf = await ctx.startRendering();
   let peak = 0, sum = 0, clip = 0, bad = 0, n = 0;
   for (let c = 0; c < 2; c++) {
@@ -64,10 +66,12 @@ export async function checkVoices(names) {
   const { INST } = await import("./audio.js");
   const out = [];
   for (const name of names ?? Object.keys(INST)) {
-    const sr = 48000, ctx = new OfflineAudioContext(2, sr * 3, sr), e = new Engine(ctx);
+    const sr = SAMPLE_RATE, ctx = new OfflineAudioContext(2, sr * 3, sr), e = new Engine(ctx);
+    await e.ready;
     try {
       for (const [i, n] of [[0, 48], [0, 55], [0, 64], [1, 60], [1.5, 67], [2, 72]]) INST[name](e, ctx.destination, 0.05 + i * 0.6, n, 0.5, 0.9, {});
     } catch (err) { out.push({ name, error: String(err) }); continue; }
+    await e.x0x?.sync();
     const buf = await ctx.startRendering();
     let peak = 0, sum = 0, bad = 0, n = 0;
     for (let c = 0; c < 2; c++) for (const v of buf.getChannelData(c)) { if (!Number.isFinite(v)) { bad++; continue; } peak = Math.max(peak, Math.abs(v)); sum += v * v; n++; }

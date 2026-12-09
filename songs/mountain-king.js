@@ -9,6 +9,7 @@ export default {
   id: 'mountain-king',
   title: 'Hall of the Mountain King',
   after: 'Edvard Grieg, Peer Gynt (1875)',
+  drums: 'tr909',
   genre: 'Trance',
   vibe: 'Creeping in, faster and faster, trolls everywhere',
   bpm: 116,
