@@ -341,6 +341,28 @@ end, and not where a section says `fill: false`.
 The tracks follow a shape like: intro, verse, a build with a riser, chorus (crash), the verse again with a new
 tune, build, chorus, a breakdown, the last chorus up a step, outro.
 
+**Maximum stimulation** (David, 2026-12-09: Habanera's first cut "sounds a bit anemic"; "we are not hardware limited
+to the FM-1 ... these songs need to sound amazing and be very progressive in order to elicit maximum dopamine
+release ... pack a huge amount of stimulation and novelty into these very short songs"). Every song:
+
+- **Something new every four bars.** Sections are four bars long (`extends` carries a section on with changes), and
+  each one brings something: a layer in or out, a new lead stack, a beat switch-up, an ear-candy hit, a move on the
+  backing. Nothing sits still for eight bars. Each four bars ends with a fill or a move (`fx`: `gap`, `stutter`,
+  `tapestop`, `dive`, `swell`, `shout`, `riser`, `sweep`).
+- **Dense**: 15-20 layers, the drops carrying most of them. Leads are stacks of three or four voices (an octave,
+  a body, a bite). Drums are layered (a kick with a sub boom, a snare with a clap, hats, percussion, fills).
+- **Moving space**: ping-pong delay throws, auto-panned percussion (`autopan`), filter rides (`lpMove`), risers and
+  reverse swells into every drop, impacts and crashes on it, air horns and shouts where the genre has them.
+- **Escalation**: each pass of the theme bigger than the last; the last drop the biggest (a key change, a faster
+  tempo, or both, and everything at once).
+- The composer's notes stay exactly as written: the stimulation is all production, rhythm and arrangement.
+
+The backing's moves (`fx`, on the backing only: the player's notes, shouts, horns and swells go on through them):
+`gap: 1` cuts it dead for the last beat(s), `stutter: 2` chops it faster and faster over the last beats, `tapestop: 1`
+slows it to a stop, `dive: 2` takes it under water over the last bars. Ear candy: `swell: 2` (a reverse cymbal into
+the downbeat), `shout: true` (a crowd's HEY! on the last beat, or a list of beats), `horn: true` (air horns on the
+downbeat). `shout`, `airhorn` and `laser` also work as drum voices in a kit. A bus can take `autopan: <Hz>`.
+
 A section can give `bars: 8` instead of `chords` when no layer needs chords (only `drums` and `notes`
 layers). A song can skip `form` and `sections` altogether and give `bars: 64`: one long section.
 
@@ -435,7 +457,7 @@ original score, credited, and the arrangement is BeatBoxed's own.
 | Hall of the Mountain King | Trance (Grieg, 1875) | B minor, 116-160, 2:12 | tunnel, green | plucked strings, strings; rolling bass, drums and snare-roll builds, a nine-voice saw riff of Grieg's first bar (low, twice as fast) and a trance-gated pad in the drops, timpani, brass, choir; a big hall and ping-pong delay. Speeds up all the way, as Grieg's does; the tune up a fifth the third time |
 | Canon in D | Future bass (Pachelbel, c. 1680-1706) | D major, 140, 2:00 | aurora | a warm saw pad, a sub on the ground; a half-time trap beat, huge pumping chords that bend in and wobble, vocal chops, a choir. A canon: each line the player plays goes on behind the next (chops, choir, plucked saw, saw): the ground on a soft electric piano, the two violin lines on a breathy saw, the quarter-note line, the running eighths on a bright saw in the drop, the chops in the second; the breakdown plays both violins at once; the last drop a step up, every line at once |
 | Swan Lake | Darksynth (Tchaikovsky, 1876) | B minor, 112-120, 2:17 | eclipse, violet | a dark saw pad, a sequence on the delay, ghostly voices; a distorted sixteenth bass, the gated snare and tom fills, arp, driven brass, a reese growl, choir. The theme on a haunting saw, an analog lead, a huge driven saw over brass (held chords at each end), then an octave down on metal guitar power chords; a horror-film piano breakdown of the theme in long notes; the last drop with a saw an octave up |
-| Habanera | Moombahton (Bizet, 1875) | D minor, 108, 2:04 | eclipse, red and gold | Bizet's cello habanera on a plucked bass throughout (and on an 808 in the drops), strings, congas and claves; the dembow kick and snare, shaker, stabs on the dembow, tribal toms, horns, choir, castanets. The opening phrase only (the triplets bent into sixteenths, the turn on F left out): on a harmon-muted trumpet, through a talk box, a build of its first notes faster and faster, a squealing Dutch-house drop, an octave down on a wobbling growl, a Spanish-guitar breakdown in long notes, the last drop with horns an octave up |
+| Habanera | Moombahton (Bizet, 1875) | D minor, 108-114, 2:02 | eclipse, red and gold | 14 four-bar sections, each bringing something new: Bizet's cello habanera on a plucked bass (an 808 in the drops), an old record, strings, auto-panned congas and claves, the dembow (half-time, full, open hats, a half-time switch-up), stabs, plucks on the ping-pong, horns, a reese, tribal toms, lasers, crowd shouts, castanets, flamenco strums, choir. The opening phrase only (the triplets bent into sixteenths, the turn on F left out) on a muted trumpet, a talk box, a squealing Dutch-house stack (bigger the second time), an octave down on a wobbling growl, a Spanish guitar in long notes; air horns, gaps, stutters, tape stops, a dive and reverse swells between them; a build speeding up to 114 and the last drop a step up |
 | Eine kleine Nachtmusik | French house (Mozart, 1787) | G major, 122, 2:05 | skyline, gold | a disco loop (strings, horn hits, a muted guitar), phased and under one filter that opens and closes section by section, pumping hard under the kick; a rubbery bass, congas and shaker, choir. A rondo: Mozart's opening on the loop's strings, then on a talk box, in the drop (then an octave up); between, the opening stuttered like a chopped record, then held in long notes as the filter closes; the last drop a step up |
 | The Entertainer | Acid house (Joplin, 1902) | C major, 124, 2:21 | tunnel, amber | a 909 kit (four on the floor, claps, open hats, rimshots), an acid line whose filter opens section by section, a second 303 answering, a sub, house organ stabs, cowbell, shaker. Joplin's introduction and first strain on a 303, the whole strain as the 909 jacks, his second strain on a square-wave 303 over the organ, a build, the drop on two 303s an octave apart, an organ breakdown of the strain in long notes, the last drop a step up. Each of his 2/4 bars is a bar, his sixteenths the chart's eighths |
 | Steamboat Bill | Melbourne bounce (the Leighton Brothers, 1910) | G major, 128, 2:00 | skyline | a saw pad; a punchy kick, claps, shuffled hats, the bouncing octave bass, a sub, squeaks, saw stabs, choir, shaker. The chorus's first notes on a steam whistle (saws sliding up) with turns; the 1910 chorus on the squeaky bounce lead; the deck, the chorus chopped into stabs; a build; the drop with a fat octave under the lead; again an octave up; a breakdown of the chorus in long notes on the whistle; the last drop a step up |

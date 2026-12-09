@@ -2,7 +2,8 @@
 // bar lines from the fullness meter. A core layer never closes: the music never falls silent.
 
 const LOOKAHEAD = 0.15;   // seconds scheduled ahead
-const HYST = 0.06;        // a layer leaves only when fullness falls this far below where it entered
+const HYST = 0.06;
+const DIRECT_FX = new Set(['shout', 'airhorn', 'revswell']);   // (heard over the backing's gaps and stutters)        // a layer leaves only when fullness falls this far below where it entered
 
 export class Sequencer {
   constructor(engine, song, getFullness) {
@@ -25,6 +26,7 @@ export class Sequencer {
     this.lead = engine.bus({ reverb: 0.3, delay: 0.2, ...song.def.lead.bus, direct: true });
     this.voiceBuses = new Map();                  // (a section's voice with a bus of its own: busFor)
     this.fx = engine.bus({ gain: 0.8, reverb: 0.45, delay: 0.15 });   // (builds and crashes: song.js fx)
+    this.fxDirect = engine.bus({ gain: 0.8, reverb: 0.35, delay: 0.25, direct: true });   // (shouts and horns: heard through a gap)
     this.autoNext = 0;
     this.fxNext = 0;
     this.changes = [];
@@ -42,8 +44,12 @@ export class Sequencer {
     clearInterval(this.timer);
     const now = this.e.ctx.currentTime;
     for (const l of this.layers) { l.gate.gain.cancelScheduledValues(now); l.gate.gain.setTargetAtTime(0, now, 0.3); }
+    // (stopped in a gap, a stutter, a tape stop or a dive: the backing's path back at rest for whatever plays next)
+    for (const [p, v] of [[this.e.musicCut?.gain, 1], [this.e.musicTape?.delayTime, 0], [this.e.musicLp?.frequency, 20000]]) {
+      if (p) { p.cancelScheduledValues(now); p.setValueAtTime(v, now); }
+    }
     // let the tails ring out, then give the channels back (off the pump's list, disconnected)
-    const buses = [...this.layers.map((l) => l.bus), this.lead, this.fx, ...this.voiceBuses.values()];
+    const buses = [...this.layers.map((l) => l.bus), this.lead, this.fx, this.fxDirect, ...this.voiceBuses.values()];
     setTimeout(() => buses.forEach((b) => b.release()), 4000);
   }
 
@@ -108,7 +114,8 @@ export class Sequencer {
     while (this.fxNext < fx.length && this.time(fx[this.fxNext].beat) < horizon) {
       const f = fx[this.fxNext++], t = this.time(f.beat);
       if (t < ctx.currentTime - 0.02) continue;
-      this.e.play(f.inst, this.fx.input, t, 60, song.secAt(f.beat + f.dur) - song.secAt(f.beat), f.vel * (0.45 + 0.55 * this.getFullness()), {});
+      const bus = DIRECT_FX.has(f.inst) ? this.fxDirect : this.fx;
+      this.e.play(f.inst, bus.input, t, 60, song.secAt(f.beat + f.dur) - song.secAt(f.beat), f.vel * (0.45 + 0.55 * this.getFullness()), {});
     }
 
     // The melody notes left out of the chart (Easy's thinning; a chord's other notes on the zone levels) play by

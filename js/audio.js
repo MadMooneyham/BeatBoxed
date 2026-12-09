@@ -61,7 +61,12 @@ export class Engine {
     this.fullTone.type = 'lowpass'; this.fullTone.Q.value = 0.6; this.fullTone.frequency.value = 2000;
     this.musicHp = ctx.createBiquadFilter();             // (a build's sweep lifts it: INST.sweep)
     this.musicHp.type = 'highpass'; this.musicHp.frequency.value = 20; this.musicHp.Q.value = 0.9;
-    this.music.connect(this.musicHp).connect(this.fullTone).connect(this.out);
+    // the backing's own moves (song.js fx): `musicCut` gaps and stutters it, `musicTape` (a delay whose time
+    // bends) slows it to a stop, `musicLp` dives it under water; all at rest between them
+    this.musicCut = ctx.createGain();
+    this.musicTape = ctx.createDelay(1.2); this.musicTape.delayTime.value = 0;
+    this.musicLp = lp(ctx, 20000, 0.9);
+    this.music.connect(this.musicCut).connect(this.musicTape).connect(this.musicLp).connect(this.musicHp).connect(this.fullTone).connect(this.out);
     this.musicRev = ctx.createGain(); this.musicRev.gain.value = 0.5;
 
     // the room: a stereo hall, pre-delay and early reflections, a tail that darkens as it fades
@@ -338,12 +343,16 @@ export class Engine {
    *  Inserts, in this order: `lofi` (true, or [low, high] Hz: an old record's band, a gramophone's honk), `hp` and
    *  `lp` (Hz), `drive` (0..3: saturation to distortion), `crush` (bits: a cheap sampler's grit). */
   bus({ gain = 1, reverb = 0.2, delay = 0, chorus = 0, pan = 0, direct = false, duck = 0, lofi = null, hp = 0, lp: top = 0, drive = 0, crush = 0,
-        phaser = 0, lpMove = null, gate = null } = {}) {
+        phaser = 0, lpMove = null, gate = null, autopan = 0 } = {}) {
     const { ctx } = this;
     const input = ctx.createGain();
     const fader = ctx.createGain(); fader.gain.value = gain;
     const ducker = ctx.createGain();
     const p = ctx.createStereoPanner(); p.pan.value = pan;
+    if (autopan) {                                    // (autopan: Hz, the channel swinging side to side)
+      const lfo = ctx.createOscillator(), depth = ctx.createGain();
+      lfo.frequency.value = autopan; depth.gain.value = 0.75; lfo.connect(depth).connect(p.pan); lfo.start();
+    }
     let head = input.connect(fader);
     const insert = (node) => (head = head.connect(node));
     if (lofi) {
@@ -1169,6 +1178,83 @@ export const INST = {
     }
     mix.connect(bp).connect(drv).connect(g).connect(dest);
   },
+  // ---- The backing's moves (song.js fx), on the music's own path, not sounds of their own:
+  // gap: the backing cut dead (the breath before a drop); the player's notes and the room's tail go on
+  gap(e, _dest, t, _n, dur) {
+    const g = e.musicCut.gain;
+    g.cancelScheduledValues(t); g.setValueAtTime(1, t); g.linearRampToValueAtTime(0, t + 0.008);
+    g.setValueAtTime(0, t + dur - 0.004); g.linearRampToValueAtTime(1, t + dur);
+  },
+  // stutter: the backing chopped, faster and faster (eighths, sixteenths, thirty-seconds) into the next section
+  stutter(e, _dest, t, _n, dur) {
+    const g = e.musicCut.gain, third = dur / 3;
+    g.cancelScheduledValues(t);
+    [2, 4, 8].forEach((k, part) => {
+      for (let i = 0; i < k; i++) {
+        const a = t + part * third + (i * third) / k, len = third / k;
+        g.setValueAtTime(1, a); g.setValueAtTime(0, a + len * 0.55);
+      }
+    });
+    g.setValueAtTime(1, t + dur);
+  },
+  // tapestop: the backing slows to a stop (its delay bending longer: the pitch falls to nothing), then snaps back
+  tapestop(e, _dest, t, _n, dur) {
+    const T = Math.min(dur, 1.9), d = e.musicTape.delayTime, g = e.musicCut.gain, f = e.musicLp.frequency, n = 48;
+    const curve = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * T; curve[i] = Math.min(1.15, (x * x) / (2 * T)); }   // pitch 1 - x/T
+    d.cancelScheduledValues(t); d.setValueAtTime(0, t); d.setValueCurveAtTime(curve, t + 0.001, T); d.setValueAtTime(0, t + T + 0.01);
+    g.cancelScheduledValues(t); g.setValueAtTime(1, t + T * 0.7); g.linearRampToValueAtTime(0, t + T); g.setValueAtTime(1, t + T + 0.012);
+    f.cancelScheduledValues(t); f.setValueAtTime(20000, t); f.exponentialRampToValueAtTime(700, t + T); f.setValueAtTime(20000, t + T + 0.01);
+  },
+  // dive: the backing goes under water (its low-pass closing), back up dry on the downbeat
+  dive(e, _dest, t, _n, dur) {
+    const f = e.musicLp.frequency;
+    f.cancelScheduledValues(t); f.setValueAtTime(20000, t); f.exponentialRampToValueAtTime(320, t + dur); f.setValueAtTime(20000, t + dur);
+  },
+
+  // ---- Ear candy (voices: as fx, or in a drum kit)
+  // a reverse cymbal: air swelling up to the downbeat and stopping dead on it
+  revswell(e, dest, t, _n, dur, vel) {
+    const { ctx } = e, ns = e.noise(t, dur + 0.05), hp = lp(ctx, 2500, 0.7, 'highpass'), bp = lp(ctx, 3000, 0.9, 'bandpass'), g = ctx.createGain();
+    bp.frequency.setValueAtTime(2000, t); bp.frequency.exponentialRampToValueAtTime(9000, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vel * 0.55, t + dur); g.gain.setValueAtTime(0.0001, t + dur + 0.004);
+    ns.connect(hp).connect(bp).connect(g).connect(dest);
+  },
+  // a crowd's "HEY!": three throats, a vowel sliding eh to ay, a breath of noise, slightly apart
+  shout(e, dest, t, _n, _dur, vel, o) {
+    const { ctx } = e, len = o.len ?? 0.2, out = ctx.createGain(), drv = driver(ctx, 1.2);
+    out.gain.value = vel * 0.5; out.connect(dest);
+    [[0, 0, 196], [0.012, 18, 247], [0.022, -14, 165]].forEach(([dt, cents, f0]) => {
+      const at = t + dt, end = at + len + 0.05, src = ctx.createGain(), g = ctx.createGain();
+      const v = osc(ctx, 'sawtooth', f0 * 1.15, at, end, cents); v.frequency.exponentialRampToValueAtTime(f0 * 0.85, at + len);
+      v.connect(src);
+      const ns = e.noise(at, len + 0.05), ng = ctx.createGain(); ng.gain.value = 0.25; ns.connect(ng).connect(src);
+      const sum = ctx.createGain();
+      [[550, 680], [1800, 2100]].forEach(([fa, fb]) => {
+        const bp = lp(ctx, fa, 6, 'bandpass'); bp.frequency.linearRampToValueAtTime(fb, at + len); src.connect(bp).connect(sum);
+      });
+      g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(1, at + 0.012); g.gain.setTargetAtTime(0.0001, at + len * 0.6, len * 0.25);
+      sum.connect(g).connect(drv);
+    });
+    drv.connect(out);
+  },
+  // an air horn: brassy squares scooping up into a blast (dur: how long), a dancehall staple
+  airhorn(e, dest, t, _n, dur, vel) {
+    const { ctx } = e, len = Math.max(0.12, dur), end = t + len + 0.05, src = ctx.createGain(), bp = lp(ctx, 1600, 1.2, 'bandpass'), drv = driver(ctx, 2), g = ctx.createGain();
+    for (const [f, dt] of [[466, 0], [466, 14], [698, -8], [932, 6]]) {
+      const v = osc(ctx, 'square', f * 0.9, t, end, dt); v.frequency.exponentialRampToValueAtTime(f, t + 0.04); v.connect(src);
+    }
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vel * 0.18, t + 0.01); g.gain.setValueAtTime(vel * 0.18, t + len - 0.02); g.gain.linearRampToValueAtTime(0.0001, t + len);
+    src.connect(bp).connect(drv).connect(g).connect(dest);
+  },
+  // a laser zap: a resonant square diving from the top
+  laser(e, dest, t, _n, _dur, vel, o) {
+    const { ctx } = e, len = o.len ?? 0.22, v = osc(ctx, 'square', o.from ?? 2600, t, t + len + 0.05), f = lp(ctx, 3000, 8), g = ctx.createGain();
+    v.frequency.exponentialRampToValueAtTime(o.to ?? 110, t + len); f.frequency.exponentialRampToValueAtTime(300, t + len);
+    g.gain.setValueAtTime(vel * 0.16, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    v.connect(f).connect(g).connect(dest);
+  },
+
   // The build's filter sweep (song.js fx: sweep): the whole backing thins from the bottom up, then the drop
   // comes back full. Moves the music's own high-pass, not a sound of its own.
   sweep(e, _dest, t, _n, dur) {

@@ -103,6 +103,18 @@ const FX = {
   riser: (v, beats) => { const b = (v === true ? 2 : v) * 4; return [{ inst: 'uplifter', at: beats - b, dur: b, vel: 0.85 }]; },
   // the backing thinned from the bottom up over the last v bars (a high-pass opening), back full on the next bar
   sweep: (v, beats) => { const b = (v === true ? 2 : v) * 4; return [{ inst: 'sweep', at: beats - b, dur: b, vel: 1 }]; },
+  // the backing's moves into the next section (beats before the end, true = the default): a dead gap (1), a
+  // stutter (2), a tape stop (1), a dive under water (bars, like sweep: 2)
+  gap: (v, beats) => { const b = v === true ? 1 : v; return [{ inst: 'gap', at: beats - b, dur: b, vel: 1 }]; },
+  stutter: (v, beats) => { const b = v === true ? 2 : v; return [{ inst: 'stutter', at: beats - b, dur: b, vel: 1 }]; },
+  tapestop: (v, beats) => { const b = v === true ? 1 : v; return [{ inst: 'tapestop', at: beats - b, dur: b, vel: 1 }]; },
+  dive: (v, beats) => { const b = (v === true ? 2 : v) * 4; return [{ inst: 'dive', at: beats - b, dur: b, vel: 1 }]; },
+  // a reverse cymbal swelling into the next downbeat (beats long, true = 2)
+  swell: (v, beats) => { const b = v === true ? 2 : v; return [{ inst: 'revswell', at: beats - b, dur: b, vel: 0.9 }]; },
+  // a crowd's HEY! (true: on the last beat; or a list of beats in the section)
+  shout: (v, beats) => (v === true ? [beats - 1] : [].concat(v)).map((b) => ({ inst: 'shout', at: b, dur: 0.25, vel: 1 })),
+  // air horns on the downbeat: short, short, long
+  horn: () => [{ inst: 'airhorn', at: 0, dur: 0.2, vel: 0.9 }, { inst: 'airhorn', at: 0.5, dur: 0.2, vel: 0.9 }, { inst: 'airhorn', at: 1, dur: 0.9, vel: 1 }],
   // turntable scratches on the section's last beats
   scratch: (_v, beats) => [{ inst: 'scratch', at: beats - 2, dur: 0.2, vel: 0.8 }, { inst: 'scratch', at: beats - 1, dur: 0.2, vel: 0.9 }],
 };
