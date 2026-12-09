@@ -1,10 +1,10 @@
 // Eine kleine Nachtmusik: a classic, as French house. Mozart's opening exactly as he wrote it (Serenade No. 13,
 // K. 525, 1787, public domain), G major, 122 BPM, set as a rondo: his opening comes round again and again, and
-// between, BeatBoxed's own interludes where the player plays the chord stabs. Under it all a disco loop, phased,
+// between, the same opening stuttered like a chopped record, then held in long notes. Under it all a disco loop, phased,
 // pumping under the kick, its filter opening and closing section by section.
 //   the loop, filtered to a murmur; the opening on the loop's strings; again on a talk box with the beat; the
-//   chord stabs; a build (the filter opening all the way); the drop (the opening on the talk box, then an octave
-//   up); held chords and turns as the filter closes; a build; the last drop a step up.
+//   opening stuttered; a build (the filter opening all the way); the drop (the opening on the talk box, then an octave
+//   up); the opening in long notes as the filter closes; a build; the last drop a step up.
 // Format: see DESIGN.md "Song files".
 
 // the record: strings and horns, phased
@@ -13,7 +13,7 @@ const RECORD = { inst: 'strings', opts: { a: 0.02, r: 0.3, cutoff: 5200, vibrato
 // the robot: the tune spoken through a talk box, a saw under it for body
 const TALK = { inst: 'talkbox', opts: { from: 'oo', to: 'ah', glide: 0.1 }, sparkle: false,
   with: [{ inst: 'supersaw', gain: 0.25, opts: { cutoff: 2800, voices: 5, detune: 10, r: 0.1 } }, { inst: 'talkbox', octave: -1, gain: 0.35, opts: { from: 'oh', to: 'eh' } }] };
-// the interludes: phased disco chord stabs (the player's)
+// the interludes: phased disco stabs
 const STAB = { inst: 'brass', opts: { cutoff: 3400, a: 0.01, r: 0.12 }, bus: { phaser: 0.4, reverb: 0.25, delay: 0.15 }, sparkle: false,
   with: [{ inst: 'strings', gain: 0.5, opts: { a: 0.01, r: 0.2, cutoff: 4500 } }, { inst: 'supersaw', gain: 0.3, opts: { cutoff: 2600, env: 4, snap: 0.07 } }] };
 
@@ -21,10 +21,11 @@ const STAB = { inst: 'brass', opts: { cutoff: 3400, a: 0.01, r: 0.12 }, bus: { p
 const HOOK = 'G4 - . D4 G4 - . D4 | G4 D4 G4 B4 D5 - . . | C5 - . A4 C5 - . A4 | C5 A4 F#4 A4 D4 - . . | ';
 const HOOK_UP = 'G5 - . D5 G5 - . D5 | G5 D5 G5 B5 D6 - . . | C6 - . A5 C6 - . A5 | C6 A5 F#5 A5 D5 - . . | ';
 const HOOK_END = 'G4 - . D4 G4 - . D4 | G4 D4 G4 B4 D5 - . . | C5 - . A4 C5 - . A4 | C5 A4 F#4 A4 G4+B4 = = = | ';
-// the interludes (BeatBoxed's own): chord stabs, then the same held
-const STABS = 'C5+E5 - . C5+E5 . . D5+F#5 . | B4+D5 - . B4+D5 . . E5+G5 . | A4+C5 - . A4+C5 . . D5+F#5 . | G4+B4 = = = . . . . | ';
-const HELD = 'C5+E5 = = = D5+F#5 = = = | B4+D5 = = = E5+G5 = . . | ~> ~ ~ ~ . . . . | G4+B4 = = = = = . . | ';
 const HOOK_CHORDS = 'G G D7 D';
+// the interludes: his opening stuttered like a chopped record (the player plays the stutters), then in long notes
+const STUTTER = 'G4 G4 . D4 G4 G4 . D4 | G4 D4 G4 B4 D5 D5 D5 . | C5 C5 . A4 C5 C5 . A4 | C5 A4 F#4 A4 D4 D4 D4 . | ';
+const HOOK_LONG = 'G4 = = = D4 = = = | G4 = = = B4 = = = | D5 = = = = = . . | ~> ~ ~ ~ . . . . | '
+                + 'C5 = = = A4 = = = | F#4 = = = A4 = = = | D4 = = = = = . . | ~< ~ ~ ~ . . . . | ';
 
 export default {
   format: 1,
@@ -79,13 +80,13 @@ export default {
     },
     a1: { chords: `${HOOK_CHORDS} ${HOOK_CHORDS}`, lead: RECORD, melody: HOOK + HOOK },            // the record
     a2: { chords: `${HOOK_CHORDS} ${HOOK_CHORDS}`, lead: TALK, melody: HOOK + HOOK_END },          // the robot and the beat
-    b: { chords: 'C,D Bm,Em Am,D G C,D Bm,Em Am,D G', lead: STAB, melody: STABS + STABS },            // chord stabs
+    b: { chords: `${HOOK_CHORDS} ${HOOK_CHORDS}`, lead: STAB, melody: STUTTER + STUTTER },            // chord stabs
     build: {
-      chords: 'C D Em D', lead: TALK, fx: { riser: 4 },
-      melody: 'G4 . G4 . B4 . B4 . | A4 . A4 . C5 . C5 . | B4 . B4 . E5 . E5 . | D5 . D5 . D5 D5 D5 D5 | ',
+      chords: 'G G G D', lead: TALK, fx: { riser: 4 },
+      melody: 'G4 D4 G4 B4 D5 . . . | G4 D4 G4 B4 D5 . . . | G4 D4 G4 B4 D5 D5 D5 D5 | D5 D5 D5 D5 D5 D5 D5 D5 | ',
     },
     drop: { chords: `${HOOK_CHORDS} ${HOOK_CHORDS}`, lead: TALK, melody: HOOK + HOOK_UP, fx: { crash: true, impact: true } },
-    b2: { chords: 'C,D Bm,Em Am,D G C,D Bm,Em Am,D G', lead: STAB, melody: HELD + HELD, fx: { down: true } },   // the filter closing
+    b2: { chords: 'G G G G D7 D7 D D', lead: STAB, melody: HOOK_LONG, fx: { down: true } },   // the filter closing
     build2: { extends: 'build' },
     final: { extends: 'drop', melody: HOOK + HOOK_END, transpose: 2 },
     outro: {

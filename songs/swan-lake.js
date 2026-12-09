@@ -28,6 +28,9 @@ const SWAN_BIG = 'D5+F#5 = = = B4 C#5 D5 E5 | F#5 - - D5 F#5 - - D5 | F#5 - - B4
 const SWAN_LOW = 'B3+F#4 = = = B3 C#4 D4 E4 | F#4 - - D4 F#4 - - D4 | F#4 - - B3 D4 B3 G3 D4 | B3+F#4 = = = = = = = | '; // an octave down, power chords
 const SWAN_UP = 'F#6 - - - B5 C#6 D6 E6 F#6 - - D6 F#6 - - D6 F#6 - - B5 D6 B5 G5 D6 B5 - - - - - - -';             // (the strings, an octave up)
 const CHORDS = 'Bm D Bm,G Bm';
+// the theme in long notes (the breakdown)
+const SWAN_LONG = `F#5 = = = = = = = | B4 = = = C#5 = = = | D5 = = = E5 = . . | ~> ~ ~ ~ ~ ~ . . |
+                   F#5 = = = D5 = = = | F#5 = = = D5 = = = | B4 = = = = = . . | ~< ~ ~ ~ ~ ~ . . | `;
 
 export default {
   format: 1,
@@ -86,26 +89,22 @@ export default {
 
   sections: {
     intro: {
-      chords: 'Bm G Em F#', lead: WRAITH,
-      melody: 'B4 = = = = = . . | ~> ~ ~ ~ . . . . | D5 = = = = = . . | ~< ~ ~ ~ . . . . | ',
+      chords: CHORDS, lead: WRAITH,
+      melody: 'F#5 = = = = = . . | ~> ~ ~ ~ . . . . | B4 = = = = = . . | ~< ~ ~ ~ . . . . | ',
     },
     theme: { chords: `${CHORDS} ${CHORDS}`, lead: WRAITH, melody: SWAN + SWAN },          // the oboe
     theme2: { chords: `${CHORDS} ${CHORDS}`, lead: ANALOG, melody: SWAN + SWAN },        // a synth, the beat in half time
     build: {
-      chords: 'G A F# F#', lead: ANALOG, fx: { riser: 4 },
-      melody: 'B4 . D5 . E5 . F#5 . | C#5 . E5 . F#5 . A5 . | F#5 = = = = = = = | F#5 . F#5 . F#5 F#5 F#5 F#5 | ',
+      chords: 'Bm Bm D F#', lead: ANALOG, fx: { riser: 4 },
+      melody: 'B4 C#5 D5 E5 F#5 . . . | B4 C#5 D5 E5 F#5 . . . | B4 C#5 D5 E5 F#5 - - D5 | F#5 F#5 F#5 F#5 F#5 F#5 F#5 F#5 | ',
     },
     drop: { chords: `${CHORDS} ${CHORDS}`, lead: BIG, melody: SWAN_BIG + SWAN_BIG, fx: { crash: true, impact: true } },
     drop2: { chords: `${CHORDS} ${CHORDS}`, lead: GUITAR, melody: SWAN_LOW + SWAN_LOW, fx: { crash: true } },   // an octave down, overdriven
-    breakdown: {
-      chords: 'G % Em % F# % Bm %', lead: PIANO, fx: { down: true },
-      melody: `D5 = = = = = = = | . . . . . . . . | ~> ~ ~ ~ ~ ~ . . | B4 = = = = = = = |
-               C#5 = = = = = = = | . . . . . . . . | ~< ~ ~ ~ ~ ~ . . | B4 = = = = = . . | `,
-    },
+    breakdown: { chords: 'Bm Bm D D Bm Bm G Bm', lead: PIANO, fx: { down: true }, melody: SWAN_LONG },
     build2: { extends: 'build', bpm: [112, 120] },
     final: { extends: 'drop' },                                           // a choir, the strings an octave up
     outro: {
-      chords: 'Bm G Em Bm', lead: WRAITH,
+      chords: CHORDS, lead: WRAITH,
       melody: 'F#5 = = = = = = = | . . . . . . . . | ~> ~ ~ ~ . . . . | B4 = = = = = . . | ',
     },
   },

@@ -25,6 +25,9 @@ const B = 'E5 - E5 - F#5 - D5 - | E5 - F#5 G5 F#5 - D5 - | E5 - F#5 G5 F#5 - E5 
 const A1D = A1.replace('F#5 - - E5 E5 - - -', 'F#5 - - E5 C#5+E5 = = =');
 const A2D = A2.replace('E5 - - D5 D5 - - -', 'E5 - - D5 D5+F#5 = = =');
 const BD = B.replace('A4 - - -', 'A4+C#5 = = =');
+// the tune in long notes (the breakdown)
+const A_LONG = `F#5 = = = G5 = = = | A5 = = = = = . . | ~> ~ ~ ~ . . . . | A5 = = = G5 = = = |
+                F#5 = = = E5 = = = | D5 = = = = = . . | ~< ~ ~ ~ . . . . | E5 = = = = = . . | `;
 const REST2 = '. . . . . . . . | . . . . . . . . | ';
 const REST2R = '. . . . . . . . . . . . . . . .';     // (riffs take no bar marks)
 
@@ -90,10 +93,6 @@ export default {
     { name: 'answerbell', enter: 0.3, only: ['echo'], part: 'riff', inst: 'bell', step: 0.5, opts: { decay: 0.9, index: 1.2, ratio: 2 },
       pattern: `${REST2R} D6 - D6 - E6 - F#6 - F#6 - - E6 E6 - - - ${REST2R} D6 - D6 - E6 - F#6 - E6 - - D6 D6 - - -`,
       bus: { gain: 0.35, reverb: 0.6, delay: 0.4, pan: 0.3 } },
-    // the last drop: a saw sings a counter-melody over the tune (BeatBoxed's own, in long notes)
-    { name: 'counter', enter: 0.55, only: ['final'], part: 'riff', inst: 'supersaw', step: 1, legato: 1,
-      pattern: 'D6 - - - C#6 - E6 - D6 - A5 - C#6 - - - D6 - F#6 - E6 - C#6 - B5 - A5 - A5 - - -',
-      opts: { cutoff: 4500, voices: 7, detune: 18, a: 0.05, r: 0.5 }, bus: { gain: 0.3, reverb: 0.6, delay: 0.3, pan: 0.15 } },
     { name: 'sparkle', enter: 0.86, skip: ['verse'], part: 'line', inst: 'bell', octave: 6, step: 0.5, pattern: '8 . 12 . 10 . 12 .',
       opts: { decay: 1.2, index: 1.2, ratio: 2 }, bus: { gain: 0.35, reverb: 0.7, delay: 0.5 } },
   ],
@@ -101,14 +100,14 @@ export default {
   // step: 0.5 (eighths): each of Beethoven's quarter notes is a beat
   sections: {
     intro: {
-      chords: 'D A D A', lead: PIANO,
-      melody: 'D5 - - - - - . . | ~> ~ ~ ~ . . . . | F#5 - - - - - . . | ~< ~ ~ ~ . . . .',
+      chords: 'D D D A', lead: PIANO,
+      melody: 'F#5 - - - - - . . | ~> ~ ~ ~ . . . . | A5 - - - - - . . | ~< ~ ~ ~ . . . .',
     },
     verse: { chords: 'D A D A D A D D', lead: PIANO, melody: A1 + A2 },            // a lone piano
     verse2: { chords: 'A D A A D A D D', lead: PIANO, melody: B + A2 },            // the beat creeps in
     build: {
-      chords: 'G % A %', lead: PIANO, fx: { riser: 4 },
-      melody: 'D5 . D5 . G5 . G5 . | B5 . B5 . G5 . G5 . | C#5 . C#5 . E5 . E5 . | A5 . A5 . A5 - . .',
+      chords: 'D D D A', lead: PIANO, fx: { riser: 4 },
+      melody: 'F#5 - F#5 - G5 - A5 - | F#5 - F#5 - G5 - A5 - | F#5 F#5 G5 A5 F#5 F#5 G5 A5 | A5 A5 A5 A5 A5 - . .',
     },
     drop: { chords: 'D A D A D A D D', lead: SAW, melody: A1D + A2D, fx: { crash: true, impact: true } },   // bouncing
     drop2: { chords: 'A D A A D A D D', lead: SAW, melody: BD + A2D, fx: { crash: true } },           // skipping harder
@@ -116,11 +115,7 @@ export default {
       chords: 'D A D A D A D D', lead: { ...PLUCK, bus: { reverb: 0.4, delay: 0.45 } },
       melody: 'F#5 - F#5 - G5 - A5 - | A5 - G5 - F#5 - E5 - | ' + REST2 + 'F#5 - F#5 - G5 - A5 - | A5 - G5 - F#5 - E5 - | ' + REST2,
     },
-    breakdown: {
-      chords: 'G % D % G % A %', lead: PIANO, fx: { down: true },
-      melody: `B5 = = = = = = = | . . . . . . . . | ~> ~ ~ ~ ~ ~ . . | A5 = = = = = = = |
-               G5 = = = = = = = | . . . . . . . . | ~< ~ ~ ~ ~ ~ . . | E5 = = = = = . .`,   // held notes
-    },
+    breakdown: { chords: 'D D D A D D D A', lead: PIANO, fx: { down: true }, melody: A_LONG },
     build2: { extends: 'build', bpm: [175, 180] },                       // it starts to push
     final: { extends: 'drop', transpose: 2 },                            // a step up, a hoover, the counter-melody
     final2: { extends: 'drop2', transpose: 2 },

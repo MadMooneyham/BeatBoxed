@@ -2,9 +2,9 @@
 // Entertainer, 1902, public domain; from the original edition), C major, 124 BPM. Each of his 2/4 bars is one
 // bar here, his sixteenths the chart's eighths: his syncopations are made for a 303.
 //   his introduction on a 303 over a filtered beat; the first strain, the acid line's filter opening; the whole
-//   strain with the 909 jacking; his second strain on a square-wave 303 over house organ stabs; a build (the
-//   backing swept away, a snare roll); the drop (the strain on two 303s an octave apart, the acid line wide open);
-//   a breakdown with turns on an organ; the last drop a step up.
+//   strain with the 909 jacking; his second strain on a square-wave 303 over house organ stabs; a build (his
+//   opening figure hammered, the backing swept away, a snare roll); the drop (the strain on two 303s an octave apart, the acid line wide open);
+//   a breakdown (the strain in long notes on an organ, with turns); the last drop a step up.
 // The chromatic notes (D#, F#, A#) are the black keys.
 // Format: see DESIGN.md "Song files".
 
@@ -36,12 +36,12 @@ const B1 = 'G5 - A5 G5 - E5 F5 *F#5 | G5 - A5 G5 - E5 C5 G4 | A4 B4 C5 D5 E5 D5 
 const B2 = 'G5 - A5 G5 - E5 F5 *F#5 | G5 - A5 G5 - G5 A5 *A#5 | B5 B5 - B5 - A5 *F#5 D5 | G5 = = = = E5 F5 *F#5 | ';
 const B3 = 'G5 - A5 G5 - E5 F5 *F#5 | G5 - A5 G5 - E5 C5 G4 | A4 B4 C5 D5 E5 D5 C5 D5 | C5 = = = = G4 *F#4 G4 | ';
 const B4 = 'C5 - A4 C5 - A4 C5 A4 | G4 C5 E5 G5 - E5 C5 G4 | A4 - C5 - E5 D5 - C5 | = = = = = = . . | ';
+// the strain in long notes (the breakdown), his pickup into the drop
+const A_LONG = 'E4 = = = C5 = . . | ~> ~ ~ ~ . . . . | C6 = = = D6 = = = | E6 = = = C6 = = = | '
+             + 'D6 = = = E6 = = = | B5 = = = D6 = = = | C6 = = = = = . . | ~< ~ ~ ~ . . D4 *D#4 | ';
 const A_CHORDS = 'C,C7 F,C C,G7 C C,C7 F,C D7 G C,C7 F,C C,G7 C C,C7 F,Fm C,G7 C';
 const A_HALF = 'C,C7 F,C C,G7 C C,C7 F,C D7 G';
 const B_CHORDS = 'C C F,Fm C C C G,D7 G C C F,Fm C,C7 F,F#dim C D7,G7 C';
-// the breakdown (BeatBoxed's own): held chords from the strain's harmony, and turns
-const HELD = 'E5+C6 = = = = = . . | ~> ~ ~ ~ . . . . | A5+C6 = = = = = . . | ~< ~ ~ ~ . . . . | '
-           + 'E5+C6 = = = = = . . | A5+C6 = = = = = . . | G5+B5 = = = = = . . | ~> ~ ~ ~ . . D4 *D#4 | ';
 
 export default {
   format: 1,
@@ -100,11 +100,11 @@ export default {
     a2: { chords: A_CHORDS, lead: JACK, melody: A3 + A2 + A3 + A4 + END2 },
     b: { chords: B_CHORDS, lead: SQUARE, melody: B1 + B2 + B3 + B4 },
     build: {
-      chords: 'F F#dim C,G7 G7', lead: JACK, fx: { riser: 4, sweep: 4 },
-      melody: 'A4 . A4 . C5 . C5 . | A4 . A4 . C5 . *D#5 . | E5 . E5 . G5 . G5 . | G5 G5 G5 G5 G5 . D4 *D#4 | ',
+      chords: 'C C C G7', lead: JACK, fx: { riser: 4, sweep: 4 },
+      melody: 'E4 C5 . E4 C5 . E4 C5 | E4 C5 . E4 C5 . E4 C5 | E4 C5 E4 C5 E4 C5 E4 C5 | C5 C5 C5 C5 C5 . D4 *D#4 | ',
     },
     drop: { chords: A_CHORDS, lead: TWIN, melody: A1_BIG + A2_BIG + A3_BIG + A4 + END_BIG, fx: { crash: true, impact: true } },
-    breakdown: { chords: 'C F C F C F G7 G7', lead: ORGAN, melody: HELD, fx: { down: true, riser: 2 } },
+    breakdown: { chords: 'C C C C G7 G7 C G7', lead: ORGAN, melody: A_LONG, fx: { down: true, riser: 2 } },
     final: { extends: 'drop', transpose: 2 },
     outro: {
       chords: 'C,C7 C,G7 C C', lead: JACK, transpose: 2,

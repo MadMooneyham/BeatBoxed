@@ -1,10 +1,10 @@
 // Can-Can: the galop from Orpheus in the Underworld, as hardstyle. Offenbach's tunes exactly as his score has them
 // (Orphée aux enfers, 1858, public domain; the Galop infernal from the Bote & Bock vocal score), D major, 150 BPM.
 // His bars are 2/4: two of them make a bar here, and his eighths are the chart's eighths.
-//   wide saw hits and turns over a filtered pad; the galop on a euphoric saw lead over the kick and its reverse
+//   the galop's first notes as wide saw hits, with turns, over a filtered pad; the galop on a euphoric saw lead over the kick and its reverse
 //   bass; his fortissimo strain; the race (the kick rolling faster, a snare roll, the backing swept away); the drop
 //   (the galop on the screech); the fortissimo strain in octaves on the anthem saw; the dancers' chorus
-//   ("Ce bal est original") sung over a half-time kick; a breakdown with turns; a build; both again, a step up.
+//   ("Ce bal est original") sung over a half-time kick; a breakdown (the galop in long notes, with turns); a build; both again, a step up.
 // The chromatic notes (G# in the strain, C natural in the chorus) are the black keys. His grace notes are left to
 // the band, and so are the chorus's low pickups (they would stretch the chart past the sixteen keys).
 // Format: see DESIGN.md "Song files".
@@ -39,10 +39,10 @@ const BAL = 'G4 = = = A4 *C5 B4 A4 | D5 - D5 - D5 E5 B4 *C5 | A4 - A4 - A4 *C5 B
           + 'G4 = = = A4 *C5 B4 A4 | D5 - D5 - D5 E5 B4 *C5 | A4 - A4 - A4 *C5 B4 A4 | G4 D5 A4 B4 G4 = = . | ';
 const BAL_CHORDS = 'G,D7 G D7 G,D7 G,D7 G D7 G,D7,G,G';
 // the race into the drop: his repeated D-A-C#-A, then BeatBoxed's drum-roll of Ds
+// the galop in long notes (the breakdown)
+const GALOP_LONG = 'A4 = = = E5 = = = | F#5 = = = E5 = = = | D5 = = = F#5 = . . | ~> ~ ~ ~ . . . . | '
+                 + 'G5 = = = B5 = = = | D6 = = = B5 = = = | A5 = = = = = . . | ~< ~ ~ ~ . . . . | ';
 const RACE = 'D6 A5 C#6 A5 D6 A5 C#6 A5 | D6 A5 C#6 A5 D6 A5 C#6 A5 | D5 . D5 D5 . D5 D5 . | D5 D5 D5 D5 D5 D5 D5 D5 | ';
-// the breakdown (BeatBoxed's own): held chords and turns
-const HELD = 'D5+F#5 = = = = = . . | ~> ~ ~ ~ . . . . | B4+D5 = = = = = . . | ~< ~ ~ ~ . . . . | '
-           + 'G4+B4 = = = = = . . | A4+C#5 = = = = = . . | E5+G#5 = = = = = . . | ~> ~ ~ ~ . . . . | ';
 
 export default {
   format: 1,
@@ -92,14 +92,14 @@ export default {
   ],
 
   sections: {
-    intro: { chords: 'D D A7 A7', lead: HITS, melody: 'D5+F#5 = = = = = . . | ~> ~ ~ ~ . . . . | E5+G5 = = = = = . . | ~< ~ ~ ~ . . . . | ' },
+    intro: { chords: 'A7 A7 A7 D', lead: HITS, melody: 'A4 = = = E5 = = = | F#5 = = = E5 = . . | ~> ~ ~ ~ . . . . | D5 = = = = = . . | ' },
     ga1: { chords: `${GALOP_CHORDS} ${GALOP2_CHORDS}`, lead: EUPHORIC, melody: GALOP + GALOP2 },
     ff1: { chords: `${FF_CHORDS} ${FF2_CHORDS}`, lead: EUPHORIC, melody: FF + FF2 },
     race: { chords: 'D,A7,D,A7 D,A7,D,A7 D A7', lead: HITS, melody: RACE, fx: { riser: 4, sweep: 4 } },
     drop: { chords: `${GALOP_CHORDS} ${GALOP2_CHORDS}`, lead: SCREECH, melody: GALOP + GALOP2, fx: { crash: true, impact: true } },
     ff2: { chords: `${FF_CHORDS} ${FF2_CHORDS}`, lead: ANTHEM, melody: FF_OCT + FF_OCT2, fx: { crash: true } },
     bal: { chords: BAL_CHORDS, lead: CHANT, melody: BAL },
-    breakdown: { chords: 'D D Bm Bm G A E7 A7', lead: HITS, melody: HELD, fx: { down: true } },
+    breakdown: { chords: 'A7 D D D G G D D', lead: HITS, melody: GALOP_LONG, fx: { down: true } },
     build: { extends: 'race' },
     final: { extends: 'drop', transpose: 2 },
     final2: { extends: 'ff2', transpose: 2 },

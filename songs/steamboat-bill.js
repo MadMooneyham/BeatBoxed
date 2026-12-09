@@ -1,9 +1,9 @@
 // Steamboat Bill: an old riverboat song, as Melbourne bounce. The chorus exactly as the 1910 sheet music has it
-// (the Leighton Brothers, public domain), G major, 128 BPM, with BeatBoxed's own interludes between:
-//   the steam whistle (saws sliding up into a chord) and turns; the chorus on the squeaky bounce lead over a
-//   kick and claps; the deck (the player stabs the chords); a build (snare roll, the backing swept away, a riser);
+// (the Leighton Brothers, public domain), G major, 128 BPM, with only its own notes throughout:
+//   the chorus's first notes on a steam whistle (saws sliding up), with turns; the chorus on the squeaky bounce lead
+//   over a kick and claps; the deck (the chorus chopped into stabs); a build (snare roll, the backing swept away, a riser);
 //   the drop (the bouncing octave bass, shuffled hats, the lead with a fat octave under it); the chorus an octave
-//   up; a breakdown of held whistles; a build; the last drop a step up.
+//   up; a breakdown (the chorus in long notes on the whistle); a build; the last drop a step up.
 // The chromatic notes (A#, D#, C#) are the black keys.
 // Format: see DESIGN.md "Song files".
 
@@ -16,7 +16,7 @@ const BOUNCE = { inst: 'bounce', opts: { dive: 7, q: 11 },
 // an octave up: the squeak dives a whole octave
 const HIGH = { inst: 'bounce', opts: { dive: 12, q: 12, decay: 0.12 },
   with: [{ inst: 'bounce', octave: -1, gain: 0.55, opts: { dive: 7, q: 9 } }, { inst: 'supersaw', octave: -1, gain: 0.2, opts: { cutoff: 3500, env: 4, snap: 0.06 } }] };
-// the deck: chord stabs that bite
+// the deck: the chorus as stabs that bite
 const STAB = { inst: 'supersaw', opts: { cutoff: 2800, voices: 9, detune: 18, env: 5, snap: 0.08, r: 0.12 },
   with: [{ inst: 'bounce', gain: 0.4, opts: { dive: 5, q: 9 } }] };
 
@@ -30,12 +30,11 @@ const CH_BIG = '*A#4 B4 - G4 - A4 - *A#4 | B4 *A#4 B4 *A#4 B4 G4+D5 = = | *A#4 B
 const CH_UP = '*A#5 B5 - G5 - A5 - *A#5 | B5 *A#5 B5 *A#5 B5 D6 = = | *A#5 B5 - G5 - - - A5 | C6 D6 C6 A5 F#5 = = = | '
             + '*A#5 B5 - G5 - - - B5 | D6 E6 D6 B5 G5 = = = | E6 *D#6 E6 *C#6 D6 B5 A5 G5 | B5 G5 A5 G5 = = = . | ';
 const CH_CHORDS = 'G G G D7 G G A7,D7 G';
-// the deck (BeatBoxed's own): horn chords, a stab and a push
-const DECK = 'G4+B4 - . G4+B4 . . G4+B4 . | C5+E5 - . C5+E5 . . C5+E5 . | B4+D5 - . B4+D5 . . A4+C5 . | A4+C5 = = = . . . . | '
-           + 'G4+B4 - . G4+B4 . . G4+B4 . | C5+E5 - . C5+E5 . . C5+E5 . | A4+C5 - . A4+C5 . . F#4+C5 . | G4+B4 = = = . . . . | ';
-// the steam whistle (a whistle is a chord), held, and the turns between
-const WHISTLES = 'B4+D5 = = = = = . . | ~> ~ ~ ~ . . . . | A4+C5 = = = = = . . | ~< ~ ~ ~ . . . . | '
-               + 'B4+D5 = = = = = . . | C5+E5 = = = = = . . | A4+C5 = = = = = . . | ~> ~ ~ ~ . . . . | ';
+// the chorus chopped: every note a stab, the holds gone (the player stabs the tune)
+const CH_CHOP = CH.replace(/ [-=]/g, ' .');
+// the chorus in long notes (the breakdown): its first half, each note held
+const CH_LONG = 'B4 = = = G4 = = = | A4 = = = = = . . | ~> ~ ~ ~ . . . . | B4 = = = D5 = = = | '
+              + 'B4 = = = G4 = = = | C5 = = = A4 = = = | F#4 = = = = = . . | ~< ~ ~ ~ . . . . | ';
 
 export default {
   format: 1,
@@ -84,21 +83,21 @@ export default {
   ],
 
   sections: {
-    intro: { chords: 'G G D7 D7', lead: WHISTLE, melody: 'B4+D5 = = = = = . . | ~> ~ ~ ~ . . . . | A4+C5 = = = = = . . | ~< ~ ~ ~ . . . . | ' },
+    intro: { chords: 'G G G D7', lead: WHISTLE, melody: '*A#4 B4 = = = = . . | ~> ~ ~ ~ . . . . | G4 = = = = = . . | ~< ~ ~ ~ . . . . | ' },
     v1: { chords: CH_CHORDS, lead: BOUNCE, melody: CH },
-    deck: { chords: 'G C G D7 G C D7 G', lead: STAB, melody: DECK },
+    deck: { chords: CH_CHORDS, lead: STAB, melody: CH_CHOP },
     build: {
-      chords: 'G C G D7', lead: BOUNCE, fx: { riser: 4, sweep: 4 },
-      melody: 'B4 . *A#4 B4 . . D5 . | C5 . B4 C5 . . E5 . | B4 . *A#4 B4 . . D5 . | A4 . A4 . A4 A4 A4 A4 | ',
+      chords: 'G G G D7', lead: BOUNCE, fx: { riser: 4, sweep: 4 },
+      melody: 'B4 *A#4 B4 *A#4 B4 D5 . . | B4 *A#4 B4 *A#4 B4 D5 . . | B4 . B4 . D5 . D5 . | D5 D5 D5 D5 D5 D5 D5 D5 | ',
     },
     drop: { chords: CH_CHORDS, lead: BOUNCE, melody: CH_BIG, fx: { crash: true, impact: true } },
     drop2: { chords: CH_CHORDS, lead: HIGH, melody: CH_UP, fx: { crash: true } },
-    breakdown: { chords: 'G G D7 D7 G C D7 G', lead: WHISTLE, melody: WHISTLES, fx: { down: true } },
+    breakdown: { chords: 'G G G G G D7 D7 D7', lead: WHISTLE, melody: CH_LONG, fx: { down: true } },
     build2: { extends: 'build' },
     final: { extends: 'drop', transpose: 2 },
     outro: {
       chords: 'A7,D7 G G G', lead: BOUNCE, transpose: 2,
-      melody: 'E5 *D#5 E5 *C#5 D5 B4 A4 G4 | B4 G4 A4 G4 = = . . | ~> ~ ~ ~ . . . . | B4+D5 = = = = = . . | ',
+      melody: 'E5 *D#5 E5 *C#5 D5 B4 A4 G4 | B4 G4 A4 G4 = = . . | ~> ~ ~ ~ . . . . | G4+D5 = = = = = . . | ',
     },
   },
   form: ['intro', 'v1', 'deck', 'build', 'drop', 'drop2', 'breakdown', 'build2', 'final', 'outro'],

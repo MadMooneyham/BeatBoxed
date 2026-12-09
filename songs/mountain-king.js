@@ -41,7 +41,7 @@ export default {
       pattern: '1 5 8 5 10 5 8 5 1 5 8 5 12 10 8 5', opts: { cutoff: 1700, decay: 0.12 },
       bus: { gain: 0.42, reverb: 0.35, delay: 0.45, pan: -0.25 } },
     { name: 'riff', enter: 0.5, only: ['drop', 'final'], part: 'riff', inst: 'supersaw', legato: 0.5,
-      pattern: 'B3 B3 F#4 B3 D4 B3 F#4 B3 C#4 B3 F#4 B3 D4 B3 E4 F#4',
+      pattern: 'B3 C#4 D4 E4 F#4 D4 F#4 . B3 C#4 D4 E4 F#4 D4 F#4 .',   // (Grieg's first bar, twice as fast, low)
       opts: { cutoff: 2600, voices: 9, detune: 20, env: 4, snap: 0.06, a: 0.005, r: 0.06 }, bus: { gain: 0.38, reverb: 0.3, delay: 0.2, pan: 0.2 } },
     { name: 'ride', enter: 0.55, only: ['drop', 'final'], part: 'drums', pattern: { ride: 'x.x.x.x.x.x.x.x.', crash: 'x...............' },
       kit: { ride: { inst: 'ride', gain: 0.4 }, crash: { inst: 'crash', gain: 0.35 } }, bus: { gain: 0.7, reverb: 0.3, pan: 0.25 } },
@@ -74,14 +74,14 @@ export default {
     t2: { extends: 't1', mute: [], bpm: [116, 126] },                 // the drums come in, and it starts to hurry
     t3: { extends: 't1', mute: [], transpose: 7, bpm: [126, 134] },   // up a fifth, as Grieg does
     build: {
-      chords: 'G A F# F#', bpm: [134, 140], fx: { riser: 4 },
-      melody: 'B4 . B4 . D5 . D5 . | C#5 . C#5 . E5 . E5 . | F#5 . F#5 . F#5 . F#5 . | F#5 F#5 F#5 F#5 F#5 F#5 - -',
+      chords: 'Bm Bm Bm F#', bpm: [134, 140], fx: { riser: 4 },
+      melody: 'B4 C#5 D5 E5 F#5 D5 F#5 - | B4 C#5 D5 E5 F#5 D5 F#5 - | B4 C#5 D5 E5 F#5 F#5 F#5 F#5 | F#5 F#5 F#5 F#5 F#5 F#5 - -',
     },
     drop: { extends: 't1', mute: [], bpm: 140, fx: { crash: true, impact: true } },
     breakdown: {
-      chords: 'G % A % Bm % F# %', mute: ['drums', 'bass', 'timpani'], fx: { down: true },
-      melody: `B5 - - - - - - - | . . . . . . . . | ~> ~ ~ ~ ~ ~ . . | A5 - - - - - - - |
-               F#5 - - - - - - - | . . . . . . . . | ~< ~ ~ ~ ~ ~ . . | C#6 - - - - - . .`,
+      chords: 'Bm Bm Bm Bm Bm Bm Bm Bm', mute: ['drums', 'bass', 'timpani'], fx: { down: true },
+      melody: `B4 = = = C#5 = = = | D5 = = = E5 = = = | F#5 = = = D5 = . . | ~> ~ ~ ~ ~ ~ . . |
+               *F5 = = = C#5 = = = | E5 = = = *C5 = = = | E5 = = = = = . . | ~< ~ ~ ~ ~ ~ . . |`,
     },
     final: { extends: 't1', mute: [], bpm: [140, 160], fx: { crash: true, impact: true } },
     end: {
