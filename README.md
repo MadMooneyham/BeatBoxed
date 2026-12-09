@@ -10,7 +10,7 @@ every sound is synthesized in the browser.
 
 Tracks across many genres, from a gentle beginner's piano to drum & bass: BeatBoxed's own, and classics whose
 melodies come straight from their public-domain scores (Beethoven, Grieg, Pachelbel, Tchaikovsky, Mozart, Joplin,
-Offenbach, Bizet and the 1910 song Steamboat Bill), arranged anew. Each track builds as it
+Offenbach, Bizet, Saint-Saëns and the 1910 song Steamboat Bill), arranged anew. Each track builds as it
 goes: new instruments, drops, breakdowns, key changes, chords to press together and notes to hold.
 
 ## Play it
