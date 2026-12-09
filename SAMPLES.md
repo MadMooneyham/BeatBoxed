@@ -42,6 +42,8 @@ They are credited here with thanks, though CC0 doesn't require it.
 | `tubular` | `tubular` | VCSL: Tubular Bells |
 | `marimba` | `marimba` | VCSL: Marimba |
 | `upright` | `upright` | VSCO 2 CE: Solo Contrabass, pizzicato |
+
+| `rhodes` | `keys` | jRhodes3d (Jeff Learman, samples CC BY 4.0): a 1977 Rhodes Mark I Stage 73, two velocity layers |
 | `congas`, `bongos`, `shaker`, `cowbell`, `tambourine`, `claves`, `woodblock` | `conga`, `bongo`, `shaker`, `cowbell`, `tambourine`, `claves`, `woodblock` | VCSL: one-shots, velocity layers and round robins |
 
 ## Drum kits

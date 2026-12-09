@@ -302,6 +302,11 @@ to that sixteenth pattern every bar)):
   stays the synth voice. The effects are the firmwares' too (js/fx.js, dsp/README.md): the room, delay and ping-pong
   are X0X's, the hall, plate and chorus FM-106's; `gated` keeps its convolver. `?fx=off` hears the engine's own,
   `?samples=off` the synth voices instead of the recordings.
+- `lead`, `bass`, `reese`, `pluck` and `hoover` are Monohull (js/mono.js), each from one of its factory patches (SAW LEAD,
+  FAT BASS, SUPERSAW) or its default saw, with the song's opts mapped on: cutoff in Hz, q to resonance, a / r / decay to its
+  envelopes, the lead's `voices` to its two oscillators, the bass's `blip` to the filter envelope. Lead, pluck and hoover
+  play chords (a copy of the voice per note); the bass and reese are one voice, legato as on the unit. `keys` is a recorded
+  Rhodes (jRhodes3d). `opts: { synth: true }` asks for the synth voice.
 - `riff`: exact notes, a hook that keeps its shape whatever the chord: `'F#4 F#4 A4 F#4 C#5 ...'`, one per `step`
   beats (0.25 as standard), looped through the section; `.` rests, `-` holds, `!` accents. A key change moves it.
 - `notes`: a list of notes, played as written: `notes: [{ beat, note, dur, vel }]`, beats from the song's start.

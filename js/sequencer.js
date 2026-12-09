@@ -58,7 +58,7 @@ export class Sequencer {
     // let the tails ring out, then give the channels back (off the pump's list, disconnected)
     const buses = [...this.layers.map((l) => l.bus), this.lead, this.fx, this.fxDirect, ...this.voiceBuses.values()];
     const places = [...this.layers.map((l) => l.gate), ...buses.map((b) => b.input)];
-    setTimeout(() => { buses.forEach((b) => b.release()); this.e.x0x?.drop(places); this.e.juno?.drop(places); }, 4000);   // (and the X0X instruments)
+    setTimeout(() => { buses.forEach((b) => b.release()); this.e.x0x?.drop(places); this.e.juno?.drop(places); this.e.mono?.drop(places); }, 4000);   // (and the X0X instruments)
   }
 
   time(beat) { return this.t0 + this.song.secAt(beat); }   // (the tempo map: steady, or speeding up)

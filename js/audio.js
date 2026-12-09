@@ -11,6 +11,7 @@
 import { mtof } from './theory.js';
 import { X0XHost, TRACKS } from './x0x.js';
 import { JunoHost, PATCH as JUNO, CC as JCC, knob as jknob } from './juno.js';
+import { MonoHost, PRESET as MH } from './mono.js';
 import { loadSets, loaded, playSet, playHit } from './samples.js';
 import { FxHost, DELAY_DIV } from './fx.js';
 // ?fx=off: the engine's own effects instead of the firmwares' (for comparing)
@@ -36,9 +37,11 @@ export class Engine {
     this.x0x = null;
     // the Juno-106 (FM-106's firmware, js/juno.js) plays the pads, the same way
     this.juno = null;
+    // and Monohull (js/mono.js) the lead, bass, reese, pluck and hoover
+    this.mono = null;
     // and the effects from the firmwares (js/fx.js): until they have (or where they can't), the engine's own
     this.fx = null;
-    this.ready = Promise.all([X0XHost.load(ctx).then((h) => (this.x0x = h)), JunoHost.load(ctx).then((h) => (this.juno = h)),
+    this.ready = Promise.all([X0XHost.load(ctx).then((h) => (this.x0x = h)), JunoHost.load(ctx).then((h) => (this.juno = h)), MonoHost.load(ctx).then((h) => (this.mono = h)),
       FX_OFF ? null : FxHost.load(ctx).then((h) => h && this.useFx(h))]);
     this.out = ctx.createGain();
     this.out.gain.value = OUT_GAIN;
@@ -524,6 +527,15 @@ const DRIVE = new Map();
 // The firmwares' effects beside the ones they replace: their returns' trims (measured, render-test.js)
 const FX_TRIM = { hall: 0.53, plate: 0.44, room: 0.67, chorus: 1.06, delay: 0.91, pingpong: 0.44 };
 
+// Monohull's oscillator shape for a Web Audio wave name (saw 0, pulse 1/3, triangle 2/3, sine 1), on both oscillators
+const SHAPE = { sawtooth: 0, square: 0.333, triangle: 0.667, sine: 1 };
+function monoWave(w) {
+  const s = w === 'sawtooth' ? null : SHAPE[w];
+  return s == null ? {} : { osc1_shape: s, osc2_shape: s };
+}
+// Monohull's voices against the synth voices they replace (dB, measured: js/mono.js)
+const MONO_TRIM = { bass: -2.8, lead: -7.5, reese: -3, pluck: -5.7, hoover: -6.4 };   // (bass: +1.5 more for a sine or triangle)
+
 function driver(ctx, amount) {                      // a waveshaper for a voice's own grit (curves shared)
   const key = Math.round(amount * 10);
   if (!DRIVE.has(key)) DRIVE.set(key, softClip(1 + amount * 3));
@@ -724,7 +736,23 @@ export const INST = {
     f.connect(g).connect(dest);
   },
   // Bass: a saw (or square) with a filter blip and a little drive, a sine sub under it.
+  // ---- Monohull's voices (js/mono.js): its factory patches, the song's settings on top; the synth voices (the same
+  // names + 'Synth') stand in where it can't, or for opts: { synth: true }. Times: the synth voices' d and r are
+  // RC time constants (60 dB in 2.3 d and 1.73 r); Monohull's are to -60 dB. Trims measured against the synth voices.
   bass(e, dest, t, n, dur, vel, o) {
+    if (!e.mono || o.synth) return INST.bassSynth(e, dest, t, n, dur, vel, o);
+    // FAT BASS, the song's cutoff moving the patch's own (a sine or triangle bass, soft already, takes it as it is);
+    // q the resonance, blip how far the filter opens on each note (the synth's default, x4, gives FAT BASS's own 3.5 octaves)
+    const P = MH.fatBass, smooth = o.wave === 'sine' || o.wave === 'triangle';
+    const params = { ...P, ...monoWave(o.wave), cutoff: smooth ? o.cutoff ?? 500 : P.cutoff * (o.cutoff ?? 500) / 500,
+      resonance: Math.min(0.85, 0.11 * (o.q ?? 4)), fenv_amount: P.fenv_amount * Math.log2(o.blip ?? 4) / 2,
+      drive: Math.min(0.6, P.drive * (o.drive ?? 0.6) / 0.6), aenv_sustain: Math.min(1, P.aenv_sustain * (o.sustain ?? 0.6) / 0.6),
+      sub_level: P.sub_level * (o.sub ?? 0.35) / 0.35, ...(smooth ? { osc2_level: 0.3 } : {}),
+      ...(o.glide ? { glide: o.glide, glide_legato: 1 } : {}) };
+    e.mono.get(dest, 'bass' + JSON.stringify(params), params, { trimDb: MONO_TRIM.bass + (smooth ? 1.5 : 0) }).note(t, n, vel, dur);
+  },
+
+  bassSynth(e, dest, t, n, dur, vel, o) {
     const { ctx } = e, g = ctx.createGain(), cut = o.cutoff ?? 500, f = lp(ctx, cut, o.q ?? 4), drv = driver(ctx, o.drive ?? 0.6);
     const end = env(g, t, { a: 0.004, d: 0.15, s: o.sustain ?? 0.6, r: 0.08, peak: vel * 0.3 }, dur);
     f.frequency.setValueAtTime(cut * (o.blip ?? 4), t);
@@ -747,6 +775,14 @@ export const INST = {
   },
   // A pluck: two detuned voices, one each side, a fast filter snap, a breath of noise on the attack.
   pluck(e, dest, t, n, dur, vel, o) {
+    if (!e.mono || o.synth) return INST.pluckSynth(e, dest, t, n, dur, vel, o);
+    const params = { osc1_fine: -7, osc2_level: 1, osc2_fine: 7, ...monoWave(o.wave), cutoff: o.cutoff ?? 900, resonance: Math.min(0.85, 0.11 * (o.q ?? 3)),
+      drive: 0.12, fenv_amount: 2.6, fenv_attack: 0.001, fenv_decay: 0.3, fenv_sustain: 0, aenv_attack: 0.002,
+      aenv_decay: 2.3 * (o.decay ?? 0.18), aenv_sustain: 0, aenv_release: 0.2, amp_velocity: 0.5, volume: 0.45 };
+    e.mono.get(dest, 'pluck' + JSON.stringify(params), params, { poly: true, trimDb: MONO_TRIM.pluck }).note(t, n, vel, Math.min(dur, 0.35));
+  },
+
+  pluckSynth(e, dest, t, n, dur, vel, o) {
     const { ctx } = e, g = ctx.createGain(), cut = o.cutoff ?? 900, f = lp(ctx, cut, o.q ?? 3);
     const end = env(g, t, { a: 0.003, d: o.decay ?? 0.18, s: 0.0, r: 0.12, peak: vel * 0.22 }, Math.min(dur, 0.35));
     f.frequency.setValueAtTime(cut * 6, t);
@@ -779,7 +815,20 @@ export const INST = {
   },
   // The player's lead: its voices spread across the stereo field, a filter that opens on each note and settles,
   // vibrato that comes in late, a touch of drive.
+  // The lead: SAW LEAD, the song's voices (o.voices: [wave, cents] pairs, the synth voice's two saws by default) on
+  // its two oscillators, its filter opening on each note, vibrato coming in late.
   lead(e, dest, t, n, dur, vel, o) {
+    if (!e.mono || o.synth) return INST.leadSynth(e, dest, t, n, dur, vel, o);
+    const [v1, v2] = o.voices ?? [['sawtooth', -7], ['sawtooth', 7]], shape = (w) => SHAPE[w] ?? 0;
+    const params = { ...MH.sawLead, osc1_shape: shape(v1[0]), osc1_fine: v1[1] ?? 0,
+      ...(v2 ? { osc2_shape: shape(v2[0]), osc2_fine: v2[1] ?? 0, osc2_level: 0.8 } : {}),
+      cutoff: o.cutoff ?? 2600, fenv_amount: 1.1, fenv_decay: 0.36, fenv_sustain: 0, aenv_attack: o.a ?? 0.008, aenv_decay: 0.58,
+      aenv_sustain: 0.65, aenv_release: 1.73 * (o.r ?? 0.25), vibrato: (o.vibrato ?? 12) / 100, lfo1_rate: 5.5, lfo1_delay: 0.15,
+      lfo1_fade: 0.35, ...(o.glide ? { glide: o.glide } : {}) };
+    e.mono.get(dest, 'lead' + JSON.stringify(params), params, { poly: true, trimDb: MONO_TRIM.lead }).note(t, n, vel, dur);
+  },
+
+  leadSynth(e, dest, t, n, dur, vel, o) {
     const { ctx } = e, g = ctx.createGain(), cut = o.cutoff ?? 2600, f = lp(ctx, cut, o.q ?? 1.5), drv = driver(ctx, 0.4);
     const end = env(g, t, { a: o.a ?? 0.008, d: 0.25, s: 0.65, r: o.r ?? 0.25, peak: vel * 0.17 }, dur);
     f.frequency.setValueAtTime(cut * 2.2, t);
@@ -847,12 +896,23 @@ export const INST = {
     // drive: pushed into saturation (the electro-house lead)
     if (o.env) { f.frequency.setValueAtTime(Math.min(18000, cut * o.env), t); f.frequency.setTargetAtTime(cut, t, o.snap ?? 0.07); }
     if (o.sub) { const sg = ctx.createGain(); sg.gain.value = o.sub; osc(ctx, 'square', mtof(n) / 2, t, end).connect(sg).connect(f); }
-    if (o.drive) { const pre = ctx.createGain(); pre.gain.value = 1 + o.drive; f.connect(pre).connect(driver(ctx, o.drive)).connect(g); }
+    // (eased to 0.6 of the song's drive: at full, chords went past warm into grit)
+    if (o.drive) { const d = o.drive * 0.6, pre = ctx.createGain(); pre.gain.value = 1 + d; f.connect(pre).connect(driver(ctx, d)).connect(g); }
     else f.connect(g);
     g.connect(dest);
   },
   // Drum & bass's reese: two saws detuned against each other, through a low-pass that breathes.
+  // The reese: two saws against each other through the ladder, its cutoff breathing on the second LFO, a sub under.
   reese(e, dest, t, n, dur, vel, o) {
+    if (!e.mono || o.synth) return INST.reeseSynth(e, dest, t, n, dur, vel, o);
+    const det = o.detune ?? 14;
+    const params = { osc1_fine: -det, osc2_level: 1, osc2_fine: det, sub_level: 0.5, cutoff: o.cutoff ?? 600, resonance: 0.3,
+      fenv_amount: 0, lfo2_rate: o.rate ?? 0.6, lfo2_shape: 1, lfo2_cutoff: 0.7, aenv_attack: 0.01, aenv_decay: 0.46,
+      aenv_sustain: 0.85, aenv_release: 0.2, bass_comp: 0.6, volume: 0.45 };
+    e.mono.get(dest, 'reese' + JSON.stringify(params), params, { trimDb: MONO_TRIM.reese }).note(t, n, vel, dur);
+  },
+
+  reeseSynth(e, dest, t, n, dur, vel, o) {
     const { ctx } = e, g = ctx.createGain(), f = lp(ctx, o.cutoff ?? 600, o.q ?? 2);
     const end = env(g, t, { a: 0.01, d: 0.2, s: 0.85, r: 0.12, peak: vel * 0.3 }, dur);
     const wob = osc(ctx, 'sine', o.rate ?? 0.6, t, end), wg = ctx.createGain();
@@ -1233,7 +1293,17 @@ export const INST = {
   },
   // The rave hoover: detuned saws an octave apart swooping up into the note from below, through a warm low-pass
   // (give its bus chorus). opts: swoop (cents), cutoff.
+  // The hoover: SUPERSAW's two seven-saw stacks, the second an octave down, through the Juno chorus, the mod
+  // envelope swooping the pitch up into the note.
   hoover(e, dest, t, n, dur, vel, o) {
+    if (!e.mono || o.synth) return INST.hooverSynth(e, dest, t, n, dur, vel, o);
+    const params = { ...MH.supersaw, osc2_semi: -12, detune: 0.5, chorus: 3, chorus_mix: 0.7, cutoff: o.cutoff ?? 3200, resonance: 0.2,
+      drive: 0.25, fenv_amount: 0.5, fenv_attack: 0.01, aenv_attack: 0.01, aenv_decay: 0.7, aenv_sustain: 0.8, aenv_release: 0.26,
+      mod1_src: 5, mod1_dst: 1, mod1_amount: -(o.swoop ?? 700) / 2400, menv_attack: 0.001, menv_decay: 0.41, menv_sustain: 0, menv_release: 0.1 };
+    e.mono.get(dest, 'hoover' + JSON.stringify(params), params, { poly: true, trimDb: MONO_TRIM.hoover }).note(t, n, vel, dur);
+  },
+
+  hooverSynth(e, dest, t, n, dur, vel, o) {
     const { ctx } = e, fr = mtof(n), end = t + dur + 0.2, f = lp(ctx, o.cutoff ?? 3200, 1), g = ctx.createGain();
     env(g, t, { a: 0.01, d: 0.3, s: 0.8, r: 0.15, peak: vel * 0.13 }, dur);
     for (const [mul, dt] of [[1, -22], [1, 22], [0.5, 0], [0.5, 9], [2, -5]]) {
@@ -1255,7 +1325,7 @@ export const INST = {
       a.gain.value = k ? 2 : 3; src.connect(bp).connect(a).connect(sum);
     });
     env(g, t, { a: 0.008, d: 0.2, s: 0.8, r: 0.08, peak: vel * 0.3 }, dur);
-    sum.connect(driver(ctx, 1)).connect(g).connect(dest);
+    sum.connect(driver(ctx, 0.6)).connect(g).connect(dest);   // (0.6: buzz, not grit)
   },
 
   // ---- jazz-age voices (electro swing) ----
@@ -1521,6 +1591,7 @@ for (const kit of Object.keys(KIT_SET)) {
 // attack and release unless the song's opts give them. A voice without a synth original falls back to `standin`.
 const SAMPLED = {
   piano: { set: (o) => (o.upright ? 'upright-piano' : 'piano'), sets: ['piano', 'upright-piano'], level: 2.3, gainRef: 0.7 },
+  keys: { set: 'rhodes', level: 0.8, r: 0.8 },   // (a 1977 Rhodes Mark I Stage 73: jRhodes3d; measured: +1.8 dB soft, +7.3 hard at 1; the lo-fi songs play it soft)
   strings: { set: (o) => (o.pizz ? 'pizz' : 'strings'), sets: ['strings', 'pizz'], level: 2.3, a: 0.06, r: 0.45 },
   trumpet: { synthIf: (o) => o.mute, set: (o, dur) => (dur < 0.22 ? 'trumpet-stac' : 'trumpet'), sets: ['trumpet', 'trumpet-stac'], level: 1.05, a: 0.01, r: 0.15 },
   flute: { set: 'flute', level: 1.25, a: 0.03, r: 0.25 },

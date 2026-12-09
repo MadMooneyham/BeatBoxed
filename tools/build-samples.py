@@ -58,6 +58,8 @@ INSTRUMENTS = {
                   credit=VCSL + ': Pipe Organ (loud registration, with pedal)'),
     'sax': dict(src=['vcsl/Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato'], pick=rf'BrettTenor_NV_Main_{NOTE_RE}_vl(?P<vel>\d)_rr1',
                   vels=['2', '3'], step=3, lo=44, hi=80, secs=4, loop=True, credit=VCSL + ': Tenor Saxophone'),
+    'rhodes': dict(src=['jlearman.jRhodes3d/jRhodes3d-mono'], pick=rf'A_\d+__{NOTE_RE}_(?P<vel>\d)', vels=['2', '4'], step=5,
+                  lo=29, hi=96, secs=4, credit='jRhodes3d (Jeff Learman, samples CC BY 4.0): a 1977 Rhodes Mark I Stage 73'),
     'vibes': dict(src=['vcsl/Idiophones/Struck Idiophones/Vibraphone/Soft Mallets'], pick=rf'Vibes_soft_{NOTE_RE}_v(?P<vel>\d)_rr1_Main',
                   vels=['2'], step=3, lo=53, hi=89, secs=4, credit=VCSL + ': Vibraphone, soft mallets'),
     'glock': dict(src=['vcsl/Idiophones/Struck Idiophones/Glockenspiel'], pick=rf'glock_loud_{NOTE_RE}_01', step=3, lo=72, hi=108, secs=3,
@@ -152,7 +154,7 @@ def trim(x, secs, loop):
 def build(name, cfg, libs):
     files = []
     for d in cfg['src']:
-        files += sorted((libs / d).glob('*.wav'))
+        files += sorted([*(libs / d).glob('*.wav'), *(libs / d).glob('*.flac')])
     if not files:
         print(f'{name}: no files under {cfg["src"]}'); return None
     rx = re.compile(cfg['pick'])

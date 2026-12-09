@@ -29,7 +29,7 @@ export async function renderTrack(def, { seconds = 16, fullness = 1, from = 32 }
     const t = seq.time(n.beat);
     if (n.kind === 'tap' && t >= 0 && t < seconds) seq.playLead(n, t);
   }
-  await Promise.all([e.x0x?.sync(), e.juno?.sync()]);   // (every note they were sent has arrived before the render starts)
+  await Promise.all([e.x0x?.sync(), e.juno?.sync(), e.mono?.sync()]);   // (every note they were sent has arrived first)
   const buf = await ctx.startRendering();
   let peak = 0, sum = 0, clip = 0, bad = 0, n = 0;
   for (let c = 0; c < 2; c++) {
@@ -71,7 +71,7 @@ export async function checkVoices(names) {
     try {
       for (const [i, n] of [[0, 48], [0, 55], [0, 64], [1, 60], [1.5, 67], [2, 72]]) INST[name](e, ctx.destination, 0.05 + i * 0.6, n, 0.5, 0.9, {});
     } catch (err) { out.push({ name, error: String(err) }); continue; }
-    await Promise.all([e.x0x?.sync(), e.juno?.sync()]);
+    await Promise.all([e.x0x?.sync(), e.juno?.sync(), e.mono?.sync()]);
     const buf = await ctx.startRendering();
     let peak = 0, sum = 0, bad = 0, n = 0;
     for (let c = 0; c < 2; c++) for (const v of buf.getChannelData(c)) { if (!Number.isFinite(v)) { bad++; continue; } peak = Math.max(peak, Math.abs(v)); sum += v * v; n++; }
