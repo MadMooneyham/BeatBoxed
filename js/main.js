@@ -171,6 +171,7 @@ $('btn-install').onclick = async () => {
     }
     $('ok').onclick = () => overlay('');
     input.hook();                                // (the installer borrowed the ports: take them back)
+    for (const ms of [2500, 6000, 12000]) input.hello(ms);   // (and ask again as the new controller starts up)
   };
 };
 

@@ -59,7 +59,6 @@ export class Input {
 
   /** (Re)attach to the ports: the BeatBoxed FM-1 by its USB name, "BeatBoxed FM-1". */
   hook() {
-    const had = this.fm1?.input;
     this.devices = []; this.fm1 = null; this.otherFm1 = null;
     const outs = [...this.midi.outputs.values()];
     for (const inp of this.midi.inputs.values()) {
@@ -73,16 +72,21 @@ export class Input {
         if (/fm-1/i.test(inp.name)) this.otherFm1 = inp.name;
       }
     }
-    if (this.fm1 && this.fm1.input !== had) this.hello();
+    if (this.fm1) this.hello();
+    else this.proto = 0;
     this.onDevices?.(this);
   }
 
-  /** Ask the controller what it speaks (CC 118). 1.1 and later answer; 1.0 is silent, so no answer means 1. */
-  hello() {
-    this.proto = 0;
-    try { this.fm1.output?.send([0xb0, 118, 0]); } catch { /* unplugged */ }
-    clearTimeout(this.helloT);
-    this.helloT = setTimeout(() => { if (this.fm1 && !this.proto) { this.proto = 1; this.onDevices?.(this); } }, 1500);
+  /** Ask the controller what it speaks (CC 118). 1.2 and later answer; 1.0 is silent, so no answer means 1.
+   *  Asked on every port change (a port can come back as the same object after a reinstall, so the answer is
+   *  never taken as settled), and again as a newly installed controller restarts (after: ms to wait). */
+  hello(after = 0) {
+    if (after) { setTimeout(() => this.fm1 && this.hello(), after); return; }
+    const asked = this.askedAt = performance.now();
+    try { this.fm1?.output?.send([0xb0, 118, 0]); } catch { /* unplugged */ }
+    setTimeout(() => {
+      if (this.fm1 && this.askedAt === asked && !(this.answeredAt > asked) && this.proto !== 1) { this.proto = 1; this.onDevices?.(this); }
+    }, 1500);
   }
 
   onMidi(m) {
@@ -98,7 +102,11 @@ export class Input {
       this.emit({ kind: 'release', row, index, t, src: 'midi' });
     } else if (ty === 0xb0) {
       const k = KNOB_CCS.indexOf(d1);
-      if (d1 === 118) { this.proto = d2; this.onDevices?.(this); return; }   // (the hello's answer)
+      if (d1 === 118) {                             // (the hello's answer)
+        this.answeredAt = performance.now();
+        if (d2 !== this.proto) { this.proto = d2; this.onDevices?.(this); }
+        return;
+      }
       if (k >= 0) { if (d2 !== 64) this.emit({ kind: 'turn', dir: d2 > 64 ? 1 : -1, knob: k, t, src: 'midi' }); }
       else if (d1 === 7) this.emit({ kind: 'master', value: d2 / 127 });
       else if (d1 >= BTN_CC0 && d1 < BTN_CC0 + BUTTONS.length) this.emit({ kind: 'button', name: BUTTONS[d1 - BTN_CC0], down: d2 >= 64, t, src: 'midi' });
@@ -139,7 +147,7 @@ export class FM1Link {
   allOff() { this.lights.fill(0); this.send([0xb0, 123, 0]); }
 
   /** The FM-1's screen: CC 102 fullness, 103/104 combo, 105 judgement, 106 state (0 menu, 1 playing, 2 results);
-   *  from controller 1.1 (protocol 2), 107 life, 108 failing, 109-111 the score. */
+   *  from controller 1.2 (protocol 2), 107 life, 108 failing, 109-111 the score. */
   screen({ full, combo, state, life, failMode, score }) {
     const s = this.scr, p2 = this.input.proto >= 2;
     if (state !== undefined && state !== s.state) {

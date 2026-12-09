@@ -5,7 +5,7 @@ makes all of the sound. The FM-1 is the controller. Play well and the music fill
 brighter sound and more space. Miss and it thins out again. It never goes silent, and the notes you hit are the
 melody itself.
 
-Lunar Eclipse Forge. Version 1.0. Plain JavaScript, Web MIDI and Web Audio, no build step and no samples:
+Lunar Eclipse Forge. Version 1.2. Plain JavaScript, Web MIDI and Web Audio, no build step and no samples:
 every sound is synthesized in the browser.
 
 Twenty-two tracks across twenty genres, from a gentle beginner's piano to drum & bass: thirteen of BeatBoxed's
@@ -90,7 +90,7 @@ you play from the keyboard.
 - `fmhub.json`, `assets/card.png`: The Firmware Hub's listing and its card; `tools/make-card.py` draws the card
   (`python3 tools/make-card.py`, needs Pillow)
 - `cheatsheet/`: the one-page cheat sheet (the hub's sheet key links to it)
-- `RELEASE-1.0.md`: what's in the release
+- `RELEASE-1.2.md`: what's in this release (`RELEASE-1.0.md`: the first)
 
 Pick your FM-1's finish on the menu (the seven it is sold in), and the drawn one matches.
 
