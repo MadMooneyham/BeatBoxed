@@ -30,6 +30,7 @@ export class Sequencer {
     this.changes = [];
     this.nextBar = 0;
     if (song.def.delay) engine.setDelay(song.def.delay.beats, song.bpm, song.def.delay.feedback);
+    engine.setMix(song.def.mix);                  // (its room, glue and delay; the defaults when it has none)
   }
 
   start(t0) {
@@ -69,6 +70,7 @@ export class Sequencer {
     // Bar lines inside the horizon: decide who plays this bar.
     while (this.nextBar < song.bars.length && this.time(song.bars[this.nextBar].startBeat) < horizon) {
       const bar = song.bars[this.nextBar++], t = Math.max(ctx.currentTime, this.time(bar.startBeat)), f = this.getFullness();
+      this.automate(bar, t);
       for (const l of this.layers) {
         if (l.def.core) continue;
         const want = l.on ? f >= l.def.enter - HYST : f >= l.def.enter;
@@ -115,6 +117,34 @@ export class Sequencer {
     while (this.autoNext < auto.length && this.time(auto[this.autoNext].beat) < horizon) {
       const n = auto[this.autoNext++], t = this.time(n.beat);
       if (t >= ctx.currentTime - 0.02) this.playLead(n, Math.max(ctx.currentTime, t), 0.7);
+    }
+  }
+
+  /** A bar's automation on the layers' buses: the trance gate (bus.gate, sixteen steps a bar: 'x' open, '.'
+   *  shut, chopping the layer in time) and the moving low-pass (bus.lpMove: { section: [from Hz, to Hz] },
+   *  swept across that section from its first bar). */
+  automate(bar, t) {
+    const song = this.song, spb = song.spbAt(bar.startBeat), first = bar.index === 0 || song.bars[bar.index - 1].section !== bar.section;
+    for (const l of this.layers) {
+      const b = l.def.bus;
+      if (b?.gate && l.bus.gate) {
+        const g = l.bus.gate.gain, steps = b.gate.replace(/\s/g, ''), len = steps.length, step = (4 * spb) / len;
+        g.cancelScheduledValues(t);
+        for (let i = 0; i < len; i++) {
+          const at = t + i * step, on = steps[i] === 'x';
+          g.setValueAtTime(on ? 1 : 0.06, at);
+          if (on) g.setTargetAtTime(0.5, at + step * 0.4, step * 0.3);
+        }
+      }
+      const mv = b?.lpMove?.[bar.section];
+      if (first && mv && l.bus.lpf) {
+        let nb = 0;
+        while (song.bars[bar.index + nb]?.section === bar.section) nb++;
+        const fq = l.bus.lpf.frequency, endT = this.time(bar.startBeat + nb * 4);
+        fq.cancelScheduledValues(t); fq.setValueAtTime(mv[0], t); fq.exponentialRampToValueAtTime(mv[1], endT);
+      } else if (first && b?.lpMove && l.bus.lpf) {
+        l.bus.lpf.frequency.cancelScheduledValues(t); l.bus.lpf.frequency.setValueAtTime(20000, t);
+      }
     }
   }
 

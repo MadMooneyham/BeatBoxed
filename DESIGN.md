@@ -121,7 +121,12 @@ a browser can. Still all synthesized, no samples.
   glue and the limiter only touch the peaks, so the mix keeps its punch and fullness keeps its range.
 - **The room**: a stereo hall, rendered once: 18 ms pre-delay, early reflections different on each side, then a
   dense tail whose highs die faster than its lows. A high-pass keeps the bass out of it.
-- **The delay**: tape-ish, darker and a little dirtier each repeat.
+- **The delay**: tape-ish, darker and a little dirtier each repeat; or a ping-pong, each repeat on the other side.
+- **The song's mix** (David, 2026-12-08: one shared mix made every classic sound alike): `mix: { room, size, wet,
+  glue, ratio, warmth, pingpong, level }` sets the room (`hall`, `plate`, `room`, or a `gated` 80s burst), its
+  length in seconds and level, the glue compressor's threshold and ratio, the master's saturation, the delay's
+  kind, and `level`, the mix going into the master (dense mixes sit lower, so the glue and saturation stay gentle:
+  David, 2026-12-08, "watch the distortion"). Leave `warmth` at its default: more grits up a dense mix.
 - **The chorus**: two short delays swaying out of step, one each side. Pads, keys and supersaws send to it unless
   their bus says otherwise (`bus.chorus`).
 - **The sidechain pump**: `duck: 0.3-0.5` in a song makes every layer but the drums dip under each kick and swell
@@ -248,7 +253,10 @@ export default {
 
 **Layers**: `{ name, core: true | enter: 0..1, part, inst, opts, bus: { gain, reverb, delay, pan } }`, where
 `part` is one of these (a bus can also take inserts, in this order: `lofi` (true, or `[low, high]` Hz: an old
-record's band and honk), `hp`, `lp` (Hz), `drive` (0..3, saturation to distortion), `crush` (bits: a sampler's grit)):
+record's band and honk), `hp`, `lp` (Hz), `drive` (0..3, saturation to distortion), `crush` (bits: a sampler's grit),
+`phaser` (its sweep in Hz), `lpMove: { section: [from, to] }` (a low-pass ramping across that section, French
+house's filtered loop or a build opening up; wide open elsewhere), `gate: 'x.xx...'` (a trance gate: the bus chopped
+to that sixteenth pattern every bar)):
 
 - `chords`: the bar's chord voiced near `center` (each tone placed as close to it as possible, so the voice
   leading takes care of itself), plus the root in octave `root` if given. `pattern` is a rhythm: `'x'` holds
@@ -310,6 +318,8 @@ end, and not where a section says `fill: false`.
 - **Sound like the genre** (David, 2026-12-08: the first classics sounded like a toy synth): each track leans
   on its genre's own voices and production (electro swing's muted trumpets and old-record band, big beat's
   crushed break and 303, electro house's dirty bass and pumping saws), not the soft general-purpose voices.
+  Then further (the same day): each classic in a very distinct, synth-native genre, made the most typical example
+  of it, with the genre's own mix (`mix`) and the composer's tune bent into its phrasing, the pitches kept.
 
 The tracks follow a shape like: intro, verse, a build with a riser, chorus (crash), the verse again with a new
 tune, build, chorus, a breakdown, the last chorus up a step, outro.
@@ -339,7 +349,14 @@ strings (`a`, `r`, `cutoff`, `vibrato`), brass (the same), trumpet (`mute`: 'ope
 or 'slow'), choir (`vowel`), bass808 (`glide`, `decay`, `drive`), tom (`pitch`), rim, cowbell, conga (`pitch`,
 `slap`), crash, ride, uplifter, downlifter, impact; the dance voices: acid (a 303: `cutoff`, `q`, `env`, `decay`,
 `drive`; a '!' note is an accent), electro (the dirty electro-house bass: `cutoff`, `env`, `drive`, `wobble`), scratch
-(`len`, `strokes`); supersaw also takes `env` (a stab's filter snap), `drive` and `sub`. `checkVoices()` in `js/render-test.js` renders each one alone.
+(`len`, `strokes`); supersaw also takes `env` (a stab's filter snap), `drive`, `sub`, `voices` (how many saws),
+`bend` (cents it slides in from, future bass) with `bendTime`, and `wubs` (filter wobbles per note). The bass
+music voices (David, 2026-12-08: "the most trance trance song that ever tranced"): wub (the dubstep growl: an FM
+saw through a moving filter, `wubs`, `lo`, `hi`, `fm`, `drive`, `sub`), bounce (Melbourne bounce's squeaky lead:
+`dive`, `q`, `decay`), screech (hardstyle's: `bend`, `sweep`, `drive`), hardkick and revbass (hardstyle's kick and
+its reverse bass, drum voices: `note` Hz, `decay`/`len`, `drive`), hoover (the rave hoover: `swoop`, `cutoff`),
+talkbox (a voice through a talk box, its vowel moving: `from`, `to`, `glide`); snare takes `gated` (the 80s gated
+reverb: true or a hold time). `checkVoices()` in `js/render-test.js` renders each one alone.
 
 **Swing**: `swing: 0.22` (the song's, or a layer's own) makes each off-beat sixteenth of the backing late by that
 much of a sixteenth. The chart stays on the grid.
@@ -388,15 +405,15 @@ original score, credited, and the arrangement is BeatBoxed's own.
 | Pixel Lantern Quest | Chiptune | C major, 140, 1:43 | pixel | pulse chords, noise hats; triangle bass, noise drums, fast arp, echo, harmony, bells. Last chorus up a step |
 | Velocity Bloom | Drum & bass | D minor, 172, 2:14 | tunnel | pad, shaker; reese bass, the break, piano, arp, strings, ride and claps, choir. The chart moves in quarter notes (half-time), so it stays playable |
 | Dust Engine | Trance | F# minor, 136, 1:46 | tunnel, amber | kick, pad; rolling bass, hats and snare-roll builds, a sixteenth-note supersaw riff, stabs, choir, bells. A turn-of-the-millennium anthem of its own |
-| Ode to Joy | Happy hardcore (Beethoven, 1824) | D major, 170-176, 1:53 | eclipse | piano, pad; hard kick, offbeat bass, hats and snare-roll builds, supersaw stabs, arp, choir, strings, a hoover, a string counter-melody. Each statement dressed anew: a lone piano, a half-time beat creeping in, two drops (the second skipping harder), a half-time break where a choir sings back every other two bars, a held breakdown, a build that pushes the tempo, two last drops a step up. The drops end their phrases on held chords |
-| Ode to Joy (Big Room) | Big room (Beethoven, 1824) | D major, 128, 2:45 | skyline | pad, piano; huge kick, sub, bouncing octave bass, claps, toms and rimshots, congas, supersaw chords, brass, choir. A piano, claps creeping in, two drops (rolling bass and toms in the second), a stripped groove where brass calls and the player answers, a held breakdown, the last drops a step up on festival horns, then with a supersaw counter-melody |
-| Hall of the Mountain King | Trance (Grieg, 1875) | B minor, 116-160, 2:12 | tunnel, green | plucked strings, strings; rolling bass, drums and snare-roll builds, a supersaw riff in the drops, timpani, brass, choir. Speeds up all the way, as Grieg's does; the tune up a fifth the third time |
-| Canon in D | Progressive house (Pachelbel, c. 1680-1706) | D major, 124, 2:19 | aurora | pad, a cello on the ground; kick, offbeat bass, hats, stabs, arp. A canon: each line the player plays goes on behind the next (strings, choir, pluck, bell): the ground, the two violin lines held, the quarter-note line, the running eighths in the drop; the breakdown plays both violins at once in held chords; the last drop a step up, every line at once. Chords change each half bar |
-| Swan Lake | Darksynth (Tchaikovsky, 1876) | B minor, 112-120, 2:17 | eclipse, violet | pad, a harp, trembling strings; driving sixteenth bass, gated snare and tom fills, arp, synth brass, a reese growl, choir. The theme on an oboe, a synth, a big saw lead (held chords at each end), then an octave down on an overdriven guitar with power chords; the last drop with the strings an octave up |
-| Eine kleine Nachtmusik | Nu-disco (Mozart, 1787) | G major, 120, 2:08 | skyline, gold | strings, a harpsichord-like pluck; octave bass, four-on-the-floor, congas and cowbell, funk guitar, horn stabs, choir. A rondo: Mozart's opening on strings, with the beat, in the drop (then an octave up); between, BeatBoxed's own interludes where the player plays chord stabs, then held chords; the last drop a step up |
-| The Entertainer | Big beat (Joplin, 1902) | C major, 132, 2:47 | tunnel, amber | crackle, a sampled ragtime piano and stride (crushed, overdriven); a break through the wall, then the full break crushed and driven, a tambourine, a fuzz bass, a 303 acid line, an overdriven organ, distorted saw stabs, scratches. Joplin's introduction off an old record, his first strain on the sampled piano, then whole with the break kicked in, his second strain on a squelching 303, a filter-sweep build, the drop on a big distorted saw with a 303 under it and held chords on the long notes, a held breakdown with turns, the last drop a step up. Each of his 2/4 bars is a bar, his sixteenths the chart's eighths |
-| Steamboat Bill | Electro swing (the Leighton Brothers, 1910) | G major, 120, 2:24 | skyline, sepia | crackle, an old 78's band (a slapped upright and banjo in two-beat, brushes, through a gramophone's band); a walking upright, swung four-on-the-floor, a pumping house bass, chopped piano, a trumpet section, trombones, choir, shaker. A steam whistle (held chords) and turns; the 1910 chorus as an old record on a Harmon-muted trumpet, then on a clarinet as the club takes over; the deck, where the player plays horn chords; a filter-sweep build with scratches; the drop on open trumpets with held chords at the phrase ends; again an octave up on clarinet and wah trumpet; a breakdown back on the record; the last drop a step up |
-| Can-Can | Electro house (Offenbach, 1858) | D major, 132, 2:25 | eclipse, pink and gold | a pumping saw pad; four-on-the-floor, the rolling dirty electro bass, a wobbling growl, a 303 arp, distorted saw stabs, choir, shaker and ride. Distorted saw hits and turns; the galop on a plucky saw; the fortissimo strain; the race into the drop on his repeated notes (a filter sweep); the galop on the dirty electro lead itself, the fortissimo strain in octaves on a huge saw; the dancers' chorus as piano house; a held breakdown; both again a step up. Two of his 2/4 bars make a bar |
+| Ode to Joy | Happy hardcore (Beethoven, 1824) | D major, 175-180, 1:50 | eclipse | a rave piano (driven, an octave doubling), a saw pad; the hardcore kick, offbeat bass, snare-roll builds, saw stabs, arp, choir, a hoover, a saw counter-melody. Each statement dressed anew: a lone rave piano, a half-time beat creeping in, two drops on an eleven-voice saw over a hoover (the second skipping harder), a half-time break where a choir sings back every other two bars, a held breakdown, a build that pushes the tempo, two last drops a step up. The drops end their phrases on held chords |
+| Ode to Joy (Big Room) | Big room (Beethoven, 1824) | D major, 128, 2:45 | skyline | saw pad (its filter opening through the builds), a grand piano; the festival kick, sub, bouncing octave bass, claps, toms and rimshots, congas, saw chords, brass, choir. A piano, claps creeping in, two drops on a driven saw stack (rolling bass and toms in the second), a stripped groove where brass calls and the player answers, a held breakdown, the last drops a step up on festival horns, then with a saw counter-melody |
+| Hall of the Mountain King | Trance (Grieg, 1875) | B minor, 116-160, 2:12 | tunnel, green | plucked strings, strings; rolling bass, drums and snare-roll builds, a nine-voice saw riff and a trance-gated pad in the drops, timpani, brass, choir; a big hall and ping-pong delay. Speeds up all the way, as Grieg's does; the tune up a fifth the third time |
+| Canon in D | Future bass (Pachelbel, c. 1680-1706) | D major, 140, 2:00 | aurora | a warm saw pad, a sub on the ground; a half-time trap beat, huge pumping chords that bend in and wobble, vocal chops, a choir. A canon: each line the player plays goes on behind the next (chops, choir, plucked saw, saw): the ground on a soft electric piano, the two violin lines on a breathy saw, the quarter-note line, the running eighths on a bright saw in the drop, the chops in the second; the breakdown plays both violins at once; the last drop a step up, every line at once |
+| Swan Lake | Darksynth (Tchaikovsky, 1876) | B minor, 112-120, 2:17 | eclipse, violet | a dark saw pad, a sequence on the delay, ghostly voices; a distorted sixteenth bass, the gated snare and tom fills, arp, driven brass, a reese growl, choir. The theme on a haunting saw, an analog lead, a huge driven saw over brass (held chords at each end), then an octave down on metal guitar power chords; a horror-film piano breakdown; the last drop with a saw an octave up |
+| Eine kleine Nachtmusik | French house (Mozart, 1787) | G major, 122, 2:05 | skyline, gold | a disco loop (strings, horn hits, a muted guitar), phased and under one filter that opens and closes section by section, pumping hard under the kick; a rubbery bass, congas and shaker, choir. A rondo: Mozart's opening on the loop's strings, then on a talk box, in the drop (then an octave up); between, BeatBoxed's own interludes where the player plays phased chord stabs, then held chords as the filter closes; the last drop a step up |
+| The Entertainer | Acid house (Joplin, 1902) | C major, 124, 2:21 | tunnel, amber | a 909 kit (four on the floor, claps, open hats, rimshots), an acid line whose filter opens section by section, a second 303 answering, a sub, house organ stabs, cowbell, shaker. Joplin's introduction and first strain on a 303, the whole strain as the 909 jacks, his second strain on a square-wave 303 over the organ, a build, the drop on two 303s an octave apart, an organ breakdown with turns, the last drop a step up. Each of his 2/4 bars is a bar, his sixteenths the chart's eighths |
+| Steamboat Bill | Melbourne bounce (the Leighton Brothers, 1910) | G major, 128, 2:00 | skyline | a saw pad; a punchy kick, claps, shuffled hats, the bouncing octave bass, a sub, squeaks, saw stabs, choir, shaker. A steam whistle (saws sliding up into a chord) and turns; the 1910 chorus on the squeaky bounce lead; the deck, where the player plays the chord stabs; a build; the drop with a fat octave under the lead; again an octave up; a breakdown of held whistles; the last drop a step up |
+| Can-Can | Hardstyle (Offenbach, 1858) | D major, 150, 2:10 | eclipse, pink and gold | a saw pad (filter moving); the hardstyle kick and its reverse bass, claps and hats, a euphoric arp, saw stabs, choir, ride. Wide saw hits and turns; the galop on a euphoric eleven-voice saw; the fortissimo strain; the race into the drop on his repeated notes (the kick rolling faster); the galop on the screech, the fortissimo strain in octaves on an anthem saw; the dancers' chorus sung over a half-time kick; a held breakdown; both again a step up. Two of his 2/4 bars make a bar |
 
 **Easy** keeps the notes on the beat that are at least a beat and 0.7 s apart, so the fast tracks thin out too.
 

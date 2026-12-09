@@ -32,8 +32,10 @@ export class Engine {
     const air = ctx.createBiquadFilter(); air.type = 'highshelf'; air.frequency.value = 9000; air.gain.value = 2.5;
     const glue = ctx.createDynamicsCompressor();
     glue.threshold.value = -18; glue.knee.value = 8; glue.ratio.value = 2.5; glue.attack.value = 0.02; glue.release.value = 0.25;
-    const warm = ctx.createWaveShaper(); warm.curve = softClip(1.6); warm.oversample = '2x';
+    const warm = ctx.createWaveShaper(); warm.curve = softClip(1.6); warm.oversample = '2x'; const warmIn = padded(ctx, warm);
+    this.glue = glue; this.sat = warm;               // (a song's mix sets them: setMix)
     const trim = ctx.createGain(); trim.gain.value = 0.9;
+    const pre = this.pre = ctx.createGain();          // (the song's level, before the glue and the saturation: setMix)
     const limit = ctx.createDynamicsCompressor();
     limit.threshold.value = -2; limit.knee.value = 0; limit.ratio.value = 20; limit.attack.value = 0.002; limit.release.value = 0.12;
     // stereo width (setWet): L' = aL + bR, R' = bL + aR, a = (1 + w) / 2, b = (1 - w) / 2; w 0 is mono, 1 as mixed
@@ -44,7 +46,7 @@ export class Engine {
     split.connect(ll, 0); split.connect(rl, 1); split.connect(lr, 0); split.connect(rr, 1);
     ll.connect(join, 0, 0); rl.connect(join, 0, 0); lr.connect(join, 0, 1); rr.connect(join, 0, 1);
     this.setWidth(1);
-    join.connect(low).connect(mudCut).connect(air).connect(glue).connect(warm).connect(trim).connect(limit).connect(ctx.destination);
+    join.connect(pre).connect(low).connect(mudCut).connect(air).connect(glue).connect(warmIn).connect(trim).connect(limit).connect(ctx.destination);
     this.master = limit;
     // what the music is doing, for the picture (the eclipse's rays follow the spectrum)
     this.analyser = ctx.createAnalyser();
@@ -64,11 +66,12 @@ export class Engine {
 
     // the room: a stereo hall, pre-delay and early reflections, a tail that darkens as it fades
     this.reverb = ctx.createConvolver();
-    this.reverb.buffer = this.hall(3.4);
+    this.rooms = new Map();
+    this.reverb.buffer = this.room('hall', 3.4); this.roomKey = 'hall|3.4';
     this.revIn = ctx.createGain();
     this.musicRev.connect(this.revIn);
     const revHp = ctx.createBiquadFilter(); revHp.type = 'highpass'; revHp.frequency.value = 180;   // (no boom in the room)
-    const revOut = ctx.createGain(); revOut.gain.value = 0.8;
+    const revOut = (this.revOut = ctx.createGain()); revOut.gain.value = 0.8;
     this.revIn.connect(revHp).connect(this.reverb).connect(revOut).connect(this.out);
 
     // a tape-ish delay: darker and dirtier each repeat
@@ -78,8 +81,17 @@ export class Engine {
     const fb = (this.delayFb = ctx.createGain()); fb.gain.value = 0.38;
     const tone = ctx.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 3200;
     const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 250;
-    const wear = ctx.createWaveShaper(); wear.curve = softClip(1.3);
-    this.dlyIn.connect(hp).connect(this.delay).connect(tone).connect(wear).connect(fb).connect(this.delay);
+    const wear = padded(ctx, Object.assign(ctx.createWaveShaper(), { curve: softClip(1.3) }));
+    this.monoIn = ctx.createGain();                  // (the mono tape delay, or the ping-pong instead: setMix)
+    this.dlyIn.connect(this.monoIn).connect(hp).connect(this.delay).connect(tone).connect(wear).connect(fb).connect(this.delay);
+    // a ping-pong delay: each repeat on the other side, darker each time
+    this.ppIn = ctx.createGain(); this.ppIn.gain.value = 0;
+    const dl = ctx.createDelay(2), dr = ctx.createDelay(2), ppHp = lp(ctx, 300, 0.7, 'highpass'), ppTone = lp(ctx, 5000, 0.5);
+    const ppFb = (this.ppFb = ctx.createGain()), ppMerge = ctx.createChannelMerger(2), ppOut = ctx.createGain();
+    this.pp = [dl, dr]; ppFb.gain.value = 0.4; ppOut.gain.value = 0.6;
+    this.dlyIn.connect(this.ppIn).connect(ppHp).connect(dl);
+    dl.connect(ppTone); ppTone.connect(ppMerge, 0, 0); ppTone.connect(dr); dr.connect(ppMerge, 0, 1); dr.connect(ppFb).connect(dl);
+    ppMerge.connect(ppOut).connect(this.out);
     const dlyOut = ctx.createGain(); dlyOut.gain.value = 0.55;
     const dlyPan = ctx.createStereoPanner(); dlyPan.pan.value = 0;
     tone.connect(dlyOut).connect(dlyPan).connect(this.out);
@@ -103,6 +115,44 @@ export class Engine {
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     this.hats = { closed: this.metalHat(0.09), open: this.metalHat(0.5) };
     this.cymbals = { crash: this.cymbal('crash'), ride: this.cymbal('ride') };
+  }
+
+  /** A room's impulse, made once per kind and length: 'hall' (a pre-delay, early reflections, a dark tail),
+   *  'plate' (no pre-delay, dense and bright: trance, pop), 'room' (short), 'gated' (the eighties snare: a flat
+   *  burst of room, cut dead). */
+  room(kind, seconds) {
+    const key = `${kind}|${seconds}`;
+    if (!this.rooms.has(key)) this.rooms.set(key, kind === 'hall' ? this.hall(seconds) : this.space(kind, seconds));
+    return this.rooms.get(key);
+  }
+  space(kind, seconds) {
+    const { ctx } = this, sr = ctx.sampleRate, n = Math.floor(sr * seconds), b = ctx.createBuffer(2, n, sr);
+    for (let c = 0; c < 2; c++) {
+      const d = b.getChannelData(c);
+      let y = 0;
+      for (let i = 0; i < n; i++) {
+        const t = i / n, bright = kind === 'plate' ? 0.95 - 0.5 * t : 0.7 - 0.4 * t;
+        y += bright * ((Math.random() * 2 - 1) - y);
+        const env = kind === 'gated' ? (t < 0.8 ? 1 : Math.max(0, 1 - (t - 0.8) / 0.2) ** 2) : Math.pow(1 - t, kind === 'plate' ? 1.8 : 2.6);
+        d[i] = y * env * Math.min(1, i / (sr * 0.004)) * 0.8;
+      }
+    }
+    return b;
+  }
+
+  /** The song's mix (def.mix), set when its sequencer starts; every field optional, the defaults otherwise:
+   *  room 'hall' | 'plate' | 'room' | 'gated', size (s), wet (the room's level), glue (the bus compressor's
+   *  threshold, dB), ratio, warmth (the master's saturation), pingpong (the delay bounces side to side),
+   *  level (the mix going into the master, 1 as is: dense mixes sit lower, so the glue and saturation stay gentle
+   *  and nothing grits up). */
+  setMix(m = {}) {
+    const room = m.room ?? 'hall', size = m.size ?? { hall: 3.4, plate: 2.6, room: 1.2, gated: 0.5 }[room], key = `${room}|${size}`;
+    if (key !== this.roomKey) { this.reverb.buffer = this.room(room, size); this.roomKey = key; }
+    this.revOut.gain.value = m.wet ?? 0.8;
+    this.glue.threshold.value = m.glue ?? -18; this.glue.ratio.value = m.ratio ?? 2.5;
+    this.sat.curve = softClip(m.warmth ?? 1.6);
+    this.pre.gain.value = m.level ?? 1;
+    this.monoIn.gain.value = m.pingpong ? 0 : 1; this.ppIn.gain.value = m.pingpong ? 1 : 0;
   }
 
   /** A stereo hall impulse: a short pre-delay, a few early reflections (each side its own), then a dense tail
@@ -247,6 +297,8 @@ export class Engine {
   setDelay(beats, bpm, feedback = 0.38) {
     this.delay.delayTime.value = Math.min(1.9, (beats * 60) / bpm);
     this.delayFb.gain.value = feedback;
+    for (const d of this.pp) d.delayTime.value = Math.min(1.9, (beats * 60) / bpm);
+    this.ppFb.gain.value = feedback;
   }
 
   /** The audio-clock time being heard at performance time `perfMs` (output latency taken off). */
@@ -285,7 +337,8 @@ export class Engine {
    *  the fullness tone (the player's notes); `duck` dips it under each kick (duckAt).
    *  Inserts, in this order: `lofi` (true, or [low, high] Hz: an old record's band, a gramophone's honk), `hp` and
    *  `lp` (Hz), `drive` (0..3: saturation to distortion), `crush` (bits: a cheap sampler's grit). */
-  bus({ gain = 1, reverb = 0.2, delay = 0, chorus = 0, pan = 0, direct = false, duck = 0, lofi = null, hp = 0, lp: top = 0, drive = 0, crush = 0 } = {}) {
+  bus({ gain = 1, reverb = 0.2, delay = 0, chorus = 0, pan = 0, direct = false, duck = 0, lofi = null, hp = 0, lp: top = 0, drive = 0, crush = 0,
+        phaser = 0, lpMove = null, gate = null } = {}) {
     const { ctx } = this;
     const input = ctx.createGain();
     const fader = ctx.createGain(); fader.gain.value = gain;
@@ -306,6 +359,17 @@ export class Engine {
       insert(pre); insert(driver(ctx, drive)); insert(post);
     }
     if (crush) insert(crusher(ctx, crush));
+    if (phaser) {                                     // four all-passes swept by a slow wave, mixed with the dry
+      const sum = ctx.createGain(), dry = ctx.createGain(), wet = ctx.createGain(), lfo = ctx.createOscillator(), depth = ctx.createGain();
+      dry.gain.value = 0.6; wet.gain.value = 0.6; lfo.frequency.value = phaser; depth.gain.value = 700; lfo.connect(depth); lfo.start();
+      let ap = head;
+      for (const f of [400, 900, 1700, 3000]) { const a = lp(ctx, f, 0.6, 'allpass'); depth.connect(a.frequency); ap = ap.connect(a); }
+      head.connect(dry).connect(sum); ap.connect(wet).connect(sum); head = sum;
+    }
+    let lpf = null;                                   // a low-pass the song moves, section by section (Sequencer)
+    if (lpMove) lpf = insert(lp(ctx, 20000, 1.2));
+    let gateNode = null;                              // the trance gate's chop (Sequencer, from the pattern)
+    if (gate) gateNode = insert(ctx.createGain());
     head.connect(ducker).connect(p).connect(direct ? this.out : this.music);
     if (reverb) { const s = ctx.createGain(); s.gain.value = reverb; p.connect(s).connect(direct ? this.revIn : this.musicRev); }
     if (delay) { const s = ctx.createGain(); s.gain.value = delay; p.connect(s).connect(this.dlyIn); }
@@ -314,7 +378,7 @@ export class Engine {
     if (dk) this.duckers.push(dk);
     // release: done with this channel (a preview, a track that ended): off the pump's list, disconnected
     const release = () => { if (dk) this.duckers = this.duckers.filter((d) => d !== dk); p.disconnect(); };
-    return { input, fader, release };
+    return { input, fader, release, lpf, gate: gateNode };
   }
 
   /** The sidechain pump: every ducking bus dips at a kick and swells back over most of a beat. */
@@ -344,17 +408,30 @@ export class Engine {
 }
 
 /** A soft-clipping curve (tanh), `drive` > 1 pushes harder: warmth, not distortion, at the gains used here. */
+// A waveshaper only maps -1..1 and clamps the rest flat: a hard clip, the harsh kind. So every shaper here is fed
+// through a quarter-gain pad (PAD) and its curve spans -4..4 of the real signal: the same soft tanh in range, and
+// a loud note pushed in has four times the room before anything clamps.
+const PAD = 0.25;
 function softClip(drive) {
-  const n = 2048, c = new Float32Array(n), norm = Math.tanh(drive);
-  for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1; c[i] = Math.tanh(x * drive) / norm; }
+  const n = 8192, c = new Float32Array(n), norm = Math.tanh(drive);
+  for (let i = 0; i < n; i++) { const x = ((i / (n - 1)) * 2 - 1) / PAD; c[i] = Math.tanh(x * drive) / norm; }
   return c;
+}
+/** A pad in front of a shaper, used as one node: connect into it, connect on from it (the shaper's output). */
+function padded(ctx, shaper) {
+  const pad = ctx.createGain(); pad.gain.value = PAD;
+  AudioNode.prototype.connect.call(pad, shaper);
+  pad.connect = (...a) => shaper.connect(...a);
+  pad.disconnect = (...a) => shaper.disconnect(...a);
+  pad.shaper = shaper;
+  return pad;
 }
 const DRIVE = new Map();
 function driver(ctx, amount) {                      // a waveshaper for a voice's own grit (curves shared)
   const key = Math.round(amount * 10);
   if (!DRIVE.has(key)) DRIVE.set(key, softClip(1 + amount * 3));
   const w = ctx.createWaveShaper(); w.curve = DRIVE.get(key);
-  return w;
+  return padded(ctx, w);
 }
 
 const CRUSH = new Map();
@@ -440,6 +517,12 @@ export const INST = {
     const c = e.noise(t, 0.01), cf = lp(ctx, 7000, 0.5, 'highpass'), cg = ctx.createGain();
     cg.gain.setValueAtTime(vel * 0.5, t); cg.gain.exponentialRampToValueAtTime(0.001, t + 0.008);
     c.connect(cf).connect(cg).connect(out);
+    if (o.gated) {                                    // the eighties gated snare: a flat burst of room, cut dead
+      const gn = e.noise(t, 0.5), gf = lp(ctx, 2200, 0.5, 'bandpass'), gg = ctx.createGain(), hold = o.gated === true ? 0.26 : o.gated;
+      gg.gain.setValueAtTime(0.0001, t); gg.gain.linearRampToValueAtTime(vel * 0.5, t + 0.01);
+      gg.gain.setValueAtTime(vel * 0.42, t + hold); gg.gain.linearRampToValueAtTime(0.0001, t + hold + 0.015);
+      gn.connect(gf).connect(gg).connect(out);
+    }
   },
   clap(e, dest, t, _n, _d, vel) {
     const { ctx } = e, n = e.noise(t, 0.4), f = lp(ctx, 1300, 1.2, 'bandpass'), g = ctx.createGain();
@@ -596,12 +679,15 @@ export const INST = {
   supersaw(e, dest, t, n, dur, vel, o) {
     const { ctx } = e, g = ctx.createGain(), f = lp(ctx, o.cutoff ?? 3500, o.q ?? 0.7);
     const end = env(g, t, { a: o.a ?? 0.01, d: 0.3, s: 0.75, r: o.r ?? 0.35, peak: vel * 0.12 }, dur);
-    const spread = o.detune ?? 22, cut = o.cutoff ?? 3500;
-    for (let i = 0; i < 7; i++) {
-      const dt = (i - 3) * (spread / 3), p = ctx.createStereoPanner(), v = osc(ctx, 'sawtooth', mtof(n), t, end, dt);
-      p.pan.value = (i - 3) / 3 * 0.7;
+    const spread = o.detune ?? 22, cut = o.cutoff ?? 3500, N = o.voices ?? 7, mid = (N - 1) / 2;
+    for (let i = 0; i < N; i++) {
+      const dt = (i - mid) * (spread / mid), p = ctx.createStereoPanner(), v = osc(ctx, 'sawtooth', mtof(n), t, end, dt);
+      if (o.bend) { v.detune.setValueAtTime(dt + o.bend, t); v.detune.linearRampToValueAtTime(dt, t + (o.bendTime ?? 0.12)); }   // (bend: cents it slides in from)
+      p.pan.value = (i - mid) / mid * 0.8;
       v.connect(p).connect(f);
     }
+    // opts.wubs: the filter wobbles that many times across the note (future bass chords, a wobble lead)
+    if (o.wubs) { const w = osc(ctx, 'sine', o.wubs / Math.max(0.05, dur), t, end), wg = ctx.createGain(); wg.gain.value = cut * 0.6; w.connect(wg).connect(f.frequency); }
     // opts.env: the filter starts env times open and snaps shut (a stab's bite); sub: a square an octave down;
     // drive: pushed into saturation (the electro-house lead)
     if (o.env) { f.frequency.setValueAtTime(Math.min(18000, cut * o.env), t); f.frequency.setTargetAtTime(cut, t, o.snap ?? 0.07); }
@@ -891,6 +977,109 @@ export const INST = {
     env(s, t, { a: 0.003, d: 0.2, s: 0.9, r: 0.04, peak: vel * (o.sub ?? 0.3) }, dur);
     osc(ctx, 'sine', fr, t, end).connect(s).connect(dest);
   },
+  // A dubstep growl / wobble bass: saws and an FM grind through a resonant low-pass and a talking formant, both
+  // swung by one wave `wubs` times across the note (so it's in time at any tempo), crushed by distortion; a
+  // clean sub under. opts: wubs, lo/hi (the filter's swing, Hz), fm (the grind), drive, shape ('sine', 'square',
+  // 'sawtooth': the wobble's shape), sub.
+  wub(e, dest, t, n, dur, vel, o) {
+    const { ctx } = e, fr = mtof(n), end = t + dur + 0.05, rate = (o.wubs ?? 2) / Math.max(0.05, dur);
+    const lo = o.lo ?? 180, hi = o.hi ?? 2600, src = ctx.createGain();
+    const mod = osc(ctx, 'sine', fr * (o.ratio ?? 1), t, end), mi = ctx.createGain(); mi.gain.value = fr * (o.fm ?? 1.5);
+    for (const dt of [-12, 12]) { const v = osc(ctx, 'sawtooth', fr, t, end, dt); mod.connect(mi).connect(v.frequency); v.connect(src); }
+    const sq = osc(ctx, 'square', fr / 2, t, end), sg = ctx.createGain(); sg.gain.value = 0.5; sq.connect(sg).connect(src);
+    const f = lp(ctx, (lo + hi) / 2, o.q ?? 7), form = lp(ctx, 900, 4, 'bandpass'), fg = ctx.createGain(), dry = ctx.createGain(), sum = ctx.createGain();
+    fg.gain.value = 2.2; dry.gain.value = 0.7;
+    const lfo = ctx.createOscillator(); lfo.type = o.shape ?? 'sine'; lfo.frequency.value = rate; lfo.start(t); lfo.stop(end);
+    const d1 = ctx.createGain(), d2 = ctx.createGain(); d1.gain.value = (hi - lo) / 2; d2.gain.value = 500;
+    lfo.connect(d1).connect(f.frequency); lfo.connect(d2).connect(form.frequency);
+    src.connect(f); f.connect(dry).connect(sum); f.connect(form).connect(fg).connect(sum);
+    const pre = ctx.createGain(), tame = lp(ctx, o.top ?? 7000, 0.7), g = ctx.createGain();
+    pre.gain.value = 3;
+    env(g, t, { a: 0.004, d: 0.1, s: 0.9, r: 0.04, peak: vel * 0.14 }, dur);
+    sum.connect(pre).connect(driver(ctx, o.drive ?? 3)).connect(tame).connect(g).connect(dest);
+    const s = ctx.createGain();
+    env(s, t, { a: 0.004, d: 0.2, s: 0.9, r: 0.04, peak: vel * (o.sub ?? 0.32) }, dur);
+    osc(ctx, 'sine', fr / (o.subOct ?? 1), t, end).connect(s).connect(dest);
+  },
+  // The Melbourne-bounce lead: a squeaky, rubbery pluck. A saw and a narrow pulse dive into the note from above,
+  // a screaming resonant filter snaps shut, a whistle on top. opts: dive (semitones), q, decay, len.
+  bounce(e, dest, t, n, dur, vel, o) {
+    const { ctx } = e, fr = mtof(n), len = Math.min(dur, o.len ?? 0.3), end = t + len + 0.15;
+    const f = lp(ctx, fr * 3, o.q ?? 11), g = ctx.createGain(), drv = driver(ctx, 0.9), dive = 2 ** ((o.dive ?? 7) / 12);
+    env(g, t, { a: 0.002, d: o.decay ?? 0.14, s: 0.35, r: 0.06, peak: vel * 0.2 }, len);
+    f.frequency.setValueAtTime(Math.min(16000, fr * 14), t); f.frequency.setTargetAtTime(fr * 2.5, t, (o.decay ?? 0.14) / 3);
+    const saw = osc(ctx, 'sawtooth', fr * dive, t, end), pul = ctx.createOscillator();
+    pul.setPeriodicWave(pulseWave(ctx, 0.2)); pul.frequency.setValueAtTime(fr * dive, t); pul.start(t); pul.stop(end);
+    for (const v of [saw, pul]) { v.frequency.exponentialRampToValueAtTime(fr, t + 0.035); v.connect(f); }
+    f.connect(drv).connect(g).connect(dest);
+    const wh = osc(ctx, 'sine', fr * 2 * dive, t, end), wg = ctx.createGain();
+    wh.frequency.exponentialRampToValueAtTime(fr * 2, t + 0.03);
+    env(wg, t, { a: 0.002, d: 0.1, s: 0.2, r: 0.05, peak: vel * 0.05 }, len);
+    wh.connect(wg).connect(dest);
+  },
+  // The hardstyle screech: a stack of saws bent up into the note, a formant sweeping through them, and a lot of
+  // distortion. opts: bend (cents), sweep (Hz the formant opens to), drive.
+  screech(e, dest, t, n, dur, vel, o) {
+    const { ctx } = e, fr = mtof(n), end = t + dur + 0.1, src = ctx.createGain();
+    [-25, -10, 0, 10, 25].forEach((dt) => {
+      const v = osc(ctx, 'sawtooth', fr, t, end, dt - (o.bend ?? 250));
+      v.detune.linearRampToValueAtTime(dt, t + 0.07); v.connect(src);
+    });
+    const form = lp(ctx, 700, 3, 'bandpass'), body = lp(ctx, fr * 1.5, 0.7, 'highpass'), pre = ctx.createGain(), tame = lp(ctx, 7500, 0.6), g = ctx.createGain();
+    form.frequency.setValueAtTime(600, t); form.frequency.exponentialRampToValueAtTime(o.sweep ?? 2600, t + Math.min(0.25, dur));
+    pre.gain.value = 6;
+    env(g, t, { a: 0.005, d: 0.2, s: 0.85, r: 0.06, peak: vel * 0.11 }, dur);
+    src.connect(body).connect(form).connect(pre).connect(driver(ctx, o.drive ?? 3.5)).connect(tame).connect(g).connect(dest);
+  },
+  // A hardstyle / hardcore kick: a sine falling from high onto a tuned note, pushed into heavy distortion so the
+  // tail rings as a tone (the "tok"), a click on top. opts: note (Hz of the tail), decay, drive.
+  hardkick(e, dest, t, _n, _d, vel, o) {
+    const { ctx } = e, note = o.note ?? 55, dec = o.decay ?? 0.42, v = osc(ctx, 'sine', 320, t, t + dec + 0.1), g = ctx.createGain();
+    v.frequency.exponentialRampToValueAtTime(note * 1.6, t + 0.02); v.frequency.exponentialRampToValueAtTime(note, t + 0.09);
+    g.gain.setValueAtTime(vel, t); g.gain.setValueAtTime(vel, t + dec * 0.6); g.gain.exponentialRampToValueAtTime(0.001, t + dec);
+    const pre = ctx.createGain(), tame = lp(ctx, 6500, 0.7), out = ctx.createGain();
+    pre.gain.value = 4; out.gain.value = 0.42;
+    v.connect(g).connect(pre).connect(driver(ctx, o.drive ?? 3.5)).connect(tame).connect(out).connect(dest);
+    const ck = e.noise(t, 0.01), cf = lp(ctx, 3000, 0.7, 'highpass'), cg = ctx.createGain();
+    cg.gain.setValueAtTime(vel * 0.5, t); cg.gain.exponentialRampToValueAtTime(0.001, t + 0.006);
+    ck.connect(cf).connect(cg).connect(dest);
+  },
+  // Hardstyle's reverse bass: the kick's distorted tone swelling up on the off-beat and cut dead. opts: note
+  // (Hz), len (s), drive.
+  revbass(e, dest, t, _n, _d, vel, o) {
+    const { ctx } = e, len = o.len ?? 0.2, v = osc(ctx, 'sine', o.note ?? 55, t, t + len + 0.02), g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vel, t + len); g.gain.linearRampToValueAtTime(0.0001, t + len + 0.01);
+    const pre = ctx.createGain(), tame = lp(ctx, 4000, 0.7), out = ctx.createGain();
+    pre.gain.value = 4; out.gain.value = 0.35;
+    v.connect(g).connect(pre).connect(driver(ctx, o.drive ?? 3)).connect(tame).connect(out).connect(dest);
+  },
+  // The rave hoover: detuned saws an octave apart swooping up into the note from below, through a warm low-pass
+  // (give its bus chorus). opts: swoop (cents), cutoff.
+  hoover(e, dest, t, n, dur, vel, o) {
+    const { ctx } = e, fr = mtof(n), end = t + dur + 0.2, f = lp(ctx, o.cutoff ?? 3200, 1), g = ctx.createGain();
+    env(g, t, { a: 0.01, d: 0.3, s: 0.8, r: 0.15, peak: vel * 0.13 }, dur);
+    for (const [mul, dt] of [[1, -22], [1, 22], [0.5, 0], [0.5, 9], [2, -5]]) {
+      const v = osc(ctx, 'sawtooth', fr * mul, t, end, dt - (o.swoop ?? 700));
+      v.detune.setTargetAtTime(dt, t, 0.06); v.connect(f);
+    }
+    f.connect(driver(ctx, 0.8)).connect(g).connect(dest);
+  },
+  // A talk box: a buzzy saw and square "spoken" through two formants that move from oo to ah on every note (the
+  // French-house robot voice). opts: from, to ('oo' 'oh' 'ah' 'eh' 'ee'), glide (s).
+  talkbox(e, dest, t, n, dur, vel, o) {
+    const { ctx } = e, fr = mtof(n), end = t + dur + 0.12, src = ctx.createGain(), sum = ctx.createGain(), g = ctx.createGain();
+    const V = { oo: [300, 870], oh: [500, 900], ah: [750, 1150], eh: [550, 1800], ee: [280, 2250] }, A = V[o.from ?? 'oo'], B = V[o.to ?? 'ah'];
+    osc(ctx, 'sawtooth', fr, t, end).connect(src);
+    const sq = osc(ctx, 'square', fr, t, end, 6), sg = ctx.createGain(); sg.gain.value = 0.5; sq.connect(sg).connect(src);
+    [0, 1].forEach((k) => {
+      const bp = lp(ctx, A[k], 7, 'bandpass'), a = ctx.createGain();
+      bp.frequency.setValueAtTime(A[k], t); bp.frequency.exponentialRampToValueAtTime(B[k], t + (o.glide ?? 0.12));
+      a.gain.value = k ? 2 : 3; src.connect(bp).connect(a).connect(sum);
+    });
+    env(g, t, { a: 0.008, d: 0.2, s: 0.8, r: 0.08, peak: vel * 0.3 }, dur);
+    sum.connect(driver(ctx, 1)).connect(g).connect(dest);
+  },
+
   // ---- jazz-age voices (electro swing) ----
   // A trumpet: a saw and a narrow pulse scooping up into the note, its brightness blooming with the breath, late
   // vibrato, a breath of air. opts.mute: 'open' (bright, a bell's ring), 'harmon' (the buzzy, nasal Harmon mute

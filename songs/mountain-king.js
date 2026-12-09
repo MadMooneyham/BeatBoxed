@@ -1,6 +1,6 @@
 // Hall of the Mountain King: a classic, as trance. Grieg's tune (Peer Gynt, 1875, public domain), arranged
 // for BeatBoxed. Like the original it starts creeping and keeps speeding up, 116 to 160 BPM: plucked strings
-// alone, then the drums, the tune up a fifth, a riser, the drop with a supersaw riff, a breakdown, and a last run
+// alone, then the drums, the tune up a fifth, a riser, the drop with a supersaw riff and a gated pad, a breakdown, and a last run
 // that won't stop accelerating. B minor; the chromatic notes (F and C natural) are the black keys.
 // Format: see DESIGN.md "Song files".
 
@@ -14,10 +14,11 @@ export default {
   bpm: 116,
   key: 'B minor',
   theme: { scene: 'tunnel', hues: [130, 280], corona: 110 },
-  duck: 0.45,
+  duck: 0.5,
+  mix: { room: 'hall', size: 3.6, wet: 0.85, glue: -15, ratio: 2.5, pingpong: true, level: 0.92 },
   delay: { beats: 0.75, feedback: 0.4 },
   lead: { with: [{ inst: 'brass', gain: 0.42, opts: { cutoff: 2800, a: 0.02, r: 0.15 } }, { inst: 'pluck', octave: -1, gain: 0.35, opts: { cutoff: 1500, decay: 0.15 } }],   // (voices doubling the tune)
-          inst: 'supersaw', opts: { cutoff: 3600, detune: 18 }, bus: { reverb: 0.35, delay: 0.25 } },
+          inst: 'supersaw', opts: { cutoff: 4200, voices: 9, detune: 22, env: 1.6 }, bus: { gain: 0.9, reverb: 0.35, delay: 0.25 } },
 
   layers: [
     { name: 'pizzicato', core: true, part: 'line', inst: 'pluck', octave: 2, step: 0.5, pattern: '1 . 5 . 1 . 5 .',
@@ -41,7 +42,7 @@ export default {
       bus: { gain: 0.42, reverb: 0.35, delay: 0.45, pan: -0.25 } },
     { name: 'riff', enter: 0.5, only: ['drop', 'final'], part: 'riff', inst: 'supersaw', legato: 0.5,
       pattern: 'B3 B3 F#4 B3 D4 B3 F#4 B3 C#4 B3 F#4 B3 D4 B3 E4 F#4',
-      opts: { cutoff: 2600, a: 0.005, r: 0.06 }, bus: { gain: 0.42, reverb: 0.3, delay: 0.2, pan: 0.2 } },
+      opts: { cutoff: 2600, voices: 9, detune: 20, env: 4, snap: 0.06, a: 0.005, r: 0.06 }, bus: { gain: 0.38, reverb: 0.3, delay: 0.2, pan: 0.2 } },
     { name: 'ride', enter: 0.55, only: ['drop', 'final'], part: 'drums', pattern: { ride: 'x.x.x.x.x.x.x.x.', crash: 'x...............' },
       kit: { ride: { inst: 'ride', gain: 0.4 }, crash: { inst: 'crash', gain: 0.35 } }, bus: { gain: 0.7, reverb: 0.3, pan: 0.25 } },
     { name: 'timpani', enter: 0.6, part: 'drums', pattern: { timp: 'x.......x.......' },
@@ -52,7 +53,10 @@ export default {
       pattern: '8 - - - 10 - - - 12 - - - 10 - 9 -', legato: 1, opts: { a: 0.2, r: 0.6, cutoff: 5000, vibrato: 9 },
       bus: { gain: 0.42, reverb: 0.65, chorus: 0.2, pan: 0.3 } },
     { name: 'gate', enter: 0.8, only: ['drop', 'final'], part: 'chords', inst: 'supersaw', center: 69, pattern: 'x.x.x.x.x.xx.x.x', legato: 0.45,
-      opts: { cutoff: 3200, a: 0.005, r: 0.07 }, bus: { gain: 0.32, reverb: 0.4, pan: -0.2 } },
+      opts: { cutoff: 3200, voices: 9, detune: 20, a: 0.005, r: 0.07 }, bus: { gain: 0.3, reverb: 0.4, pan: -0.2 } },
+    // the trance gate: a held saw pad chopped into sixteenths
+    { name: 'trancegate', enter: 0.4, only: ['t3', 'drop', 'final'], part: 'chords', inst: 'supersaw', center: 66, legato: 1.02,
+      opts: { cutoff: 3800, voices: 9, detune: 24, a: 0.01, r: 0.3 }, bus: { gain: 0.3, reverb: 0.45, delay: 0.15, gate: 'x.xxx.xx.xx.x.xx' } },
     { name: 'choir', enter: 0.86, only: ['breakdown', 'final'], part: 'chords', inst: 'choir', center: 66, legato: 1.05,
       opts: { vowel: 'ah', a: 0.5, r: 1.2 }, bus: { gain: 0.6, reverb: 0.75 } },
   ],

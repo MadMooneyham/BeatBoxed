@@ -1,17 +1,21 @@
 // Ode to Joy: a classic, as happy hardcore. Beethoven's tune exactly as he wrote it (the Ninth Symphony's
-// finale, 1824, public domain), D major, 170 BPM. It grows the way Beethoven's own finale does, one statement of
+// finale, 1824, public domain), D major, 175 BPM. It grows the way Beethoven's own finale does, one statement of
 // the tune at a time, each dressed differently:
-//   a lone piano; the piano again with a half-time beat creeping in; a snare-roll build; the first drop (a hard
-//   kick, an offbeat bass, supersaw stabs, the tune on a supersaw); a second drop that skips harder, with a choir
-//   and strings; a half-time break where the player and a choir trade the tune two bars each; a piano breakdown;
-//   a build that pushes the tempo; the last two drops a step up, with a hoover bass and a string counter-melody.
+//   a lone rave piano; the piano again with a half-time beat creeping in; a snare-roll build; the first drop (the
+//   hardcore kick, an offbeat bass, saw stabs, the tune on an eleven-voice saw); a second drop that skips harder,
+//   with voices; a half-time break where the player and a choir trade the tune two bars each; a piano breakdown;
+//   a build that pushes the tempo; the last two drops a step up, with a hoover and a saw counter-melody.
 // Format: see DESIGN.md "Song files".
 
-const PIANO = { inst: 'piano', opts: { gain: 0.85, r: 0.3 }, with: [{ inst: 'strings', gain: 0.25, opts: { a: 0.1, r: 0.6, cutoff: 3000 } }] };
-const SAW = { inst: 'supersaw', opts: { cutoff: 4200, detune: 22 },
-  with: [{ inst: 'piano', gain: 0.45, opts: { gain: 0.8 } }, { inst: 'lead', octave: -1, gain: 0.3, opts: { cutoff: 2400, vibrato: 6 } }, { inst: 'bell', octave: 1, gain: 0.22, opts: { decay: 1.2, index: 1, ratio: 2 } }] };
-const PLUCK = { inst: 'pluck', opts: { cutoff: 3200, decay: 0.32 },     // the break: bright and short, with an echo
-  with: [{ inst: 'bell', octave: 1, gain: 0.4, opts: { decay: 1, index: 1.2, ratio: 2 } }, { inst: 'supersaw', gain: 0.22, opts: { cutoff: 2400, detune: 16 } }] };
+// the rave piano: bright, hammered, driven, in a big room
+const PIANO = { inst: 'piano', opts: { gain: 0.4, r: 0.3 }, bus: { gain: 0.5, drive: 0.3, hp: 180, reverb: 0.4, delay: 0.2 }, sparkle: false,
+  with: [{ inst: 'piano', octave: 1, gain: 0.25, opts: { gain: 0.8, r: 0.2 } }] };
+// the anthem lead: eleven saws with an octave on top, a hoover growling under
+const SAW = { inst: 'supersaw', opts: { cutoff: 6000, voices: 11, detune: 28, env: 1.5, drive: 1, r: 0.25 }, sparkle: false,
+  with: [{ inst: 'supersaw', octave: 1, gain: 0.3, opts: { cutoff: 5000, voices: 7, detune: 20 } }, { inst: 'hoover', octave: -1, gain: 0.3, opts: { swoop: 0.6, cutoff: 3000 } }] };
+// the break: a plucked saw with an echo
+const PLUCK = { inst: 'supersaw', opts: { cutoff: 3000, voices: 7, detune: 16, env: 7, snap: 0.05, a: 0.003, r: 0.15 }, sparkle: false,
+  with: [{ inst: 'piano', gain: 0.35, opts: { gain: 0.8 } }] };
 
 // Beethoven's tune, a phrase at a time (each of his quarter notes is a beat: two eighth steps)
 const A1 = 'F#5 - F#5 - G5 - A5 - | A5 - G5 - F#5 - E5 - | D5 - D5 - E5 - F#5 - | F#5 - - E5 E5 - - - | ';
@@ -31,31 +35,32 @@ export default {
   after: 'Ludwig van Beethoven, Symphony No. 9 (1824)',
   genre: 'Happy hardcore',
   vibe: 'Beethoven, hands in the air, bouncing',
-  bpm: 170,
+  bpm: 175,
   key: 'D major',
   theme: { scene: 'eclipse', hues: [320, 55], corona: 50 },
-  duck: 0.45,
+  duck: 0.55,
+  mix: { room: 'hall', size: 2.6, wet: 0.75, glue: -14, ratio: 3, pingpong: true, level: 1.35 },
   delay: { beats: 0.75, feedback: 0.35 },
-  lead: { ...SAW, bus: { reverb: 0.35, delay: 0.25 } },
+  lead: { ...SAW, bus: { gain: 1, reverb: 0.35, delay: 0.25 } },
 
   layers: [
     // core: the piano's chords (not in the drops: the supersaws have them) and a soft pad
     { name: 'piano', core: true, only: ['intro', 'verse', 'verse2', 'build', 'echo', 'breakdown', 'outro'], part: 'chords', inst: 'piano',
-      center: 62, pattern: { default: 'x...x...x...x...', verse: 'x.......x.......', echo: 'x..x..x...x..x..' }, legato: 0.95,
-      opts: { gain: 0.5 }, bus: { gain: 0.75, reverb: 0.4 } },
-    { name: 'pad', core: true, part: 'chords', inst: 'pad', center: 66, legato: 1.05,
-      opts: { cutoff: 2400, a: 0.4, r: 1.2, detune: 12 }, bus: { gain: 0.55, reverb: 0.6 } },
+      center: 62, pattern: { default: 'x..x..x...x..x..', verse: 'x.......x.......', echo: 'x..x..x...x..x..' }, legato: 0.6,
+      opts: { gain: 0.5 }, bus: { gain: 0.28, hp: 200, reverb: 0.4 } },
+    { name: 'pad', core: true, part: 'chords', inst: 'supersaw', center: 66, legato: 1.02,
+      opts: { cutoff: 1800, voices: 9, detune: 22, a: 0.3, r: 1 }, bus: { gain: 0.3, reverb: 0.6, lpMove: { intro: [400, 1200], verse: [900, 1400], verse2: [1200, 2200], build: [1500, 9000], breakdown: [600, 3500], outro: [2000, 500] } } },
     // the beat: half time under the second verse and the break, four to the floor in the drops
     { name: 'kick', enter: 0.15, skip: ['intro', 'verse', 'breakdown'], part: 'drums',
       pattern: { default: { kick: 'x...x...x...x...' }, verse2: { kick: 'x.......x.......' }, echo: { kick: 'x.........x.....' } },
-      kit: { kick: { inst: 'kick', gain: 1, opts: { start: 170, end: 52, decay: 0.24, click: 0.45 } } }, bus: { gain: 1, reverb: 0.05 } },
+      kit: { kick: { inst: 'hardkick', gain: 0.9, opts: { note: 58, decay: 0.22, drive: 1.8 } } }, bus: { gain: 0.95, reverb: 0.05 } },
     { name: 'bass', enter: 0.25, only: ['drop', 'drop2', 'echo'], part: 'line', inst: 'bass', octave: 2,
       pattern: { default: '. . 1 . . . 1 . . . 1 . . . 8 .', drop2: '. . 1 8 . . 1 8 . . 1 8 . . 1 8', echo: '1 - - - - - . . . . 5 - - - . .' },
-      opts: { cutoff: 900, q: 4, blip: 3, sustain: 0.5 }, legato: 0.6, bus: { gain: 0.85, reverb: 0.05 } },
+      opts: { cutoff: 700, q: 7, blip: 5, sustain: 0.5, drive: 1 }, legato: 0.6, bus: { gain: 0.8, reverb: 0.05 } },
     // the last drops: a hoover under the bass
-    { name: 'hoover', enter: 0.4, only: ['final', 'final2'], part: 'line', inst: 'reese', octave: 2, step: 0.5,
-      pattern: '1 - - - - - 1 - 1 - - - 8 - 5 -', opts: { cutoff: 1400, q: 3, rate: 2.8, detune: 22 }, legato: 0.9,
-      bus: { gain: 0.42, reverb: 0.15, pan: -0.1 } },
+    { name: 'hoover', enter: 0.4, only: ['drop2', 'final', 'final2'], part: 'line', inst: 'hoover', octave: 2, step: 0.5,
+      pattern: '1 - - - - - 1 - 1 - - - 8 - 5 -', opts: { swoop: 0.8, cutoff: 2400 }, legato: 0.9,
+      bus: { gain: 0.32, reverb: 0.15, pan: -0.1 } },
     { name: 'hats', enter: 0.32, skip: ['intro', 'verse', 'breakdown'], part: 'drums',
       pattern: { default: { open: '..o...o...o...o.', clap: '....x.......x...', shaker: 'x.x.x.x.x.x.x.x.' },
                  verse2: { shaker: '..x...x...x...x.', tick: '....x.......x...' },
@@ -69,14 +74,15 @@ export default {
       bus: { gain: 0.9, reverb: 0.25 } },
     { name: 'stabs', enter: 0.5, only: ['drop', 'drop2'], part: 'chords', inst: 'supersaw', center: 69, legato: 0.35,
       pattern: { default: '..x...x...x...x.', drop2: 'x..x..x...x..x..' },
-      opts: { cutoff: 3600, a: 0.004, r: 0.08 }, bus: { gain: 0.42, reverb: 0.4, pan: 0.2 } },
-    { name: 'arp', enter: 0.6, skip: ['intro', 'verse', 'breakdown'], part: 'line', inst: 'pluck', octave: 5,
-      pattern: { default: '1 5 8 5 10 8 5 8 1 5 8 12 10 8 5 3', verse2: '1 . 5 . 8 . 5 . 1 . 5 . 8 . 12 .' }, opts: { cutoff: 2200, decay: 0.1 },
-      bus: { gain: 0.35, reverb: 0.35, delay: 0.45, pan: -0.3 } },
+      opts: { cutoff: 3800, voices: 9, detune: 20, env: 4, snap: 0.07, a: 0.004, r: 0.08 }, bus: { gain: 0.36, reverb: 0.4, pan: 0.2 } },
+    { name: 'arp', enter: 0.6, skip: ['intro', 'verse', 'breakdown'], part: 'line', inst: 'supersaw', octave: 5,
+      pattern: { default: '1 5 8 5 10 8 5 8 1 5 8 12 10 8 5 3', verse2: '1 . 5 . 8 . 5 . 1 . 5 . 8 . 12 .' },
+      opts: { cutoff: 2200, voices: 3, detune: 8, env: 6, snap: 0.04, r: 0.08 },
+      bus: { gain: 0.28, reverb: 0.35, delay: 0.45, pan: -0.3 } },
     { name: 'choir', enter: 0.7, only: ['breakdown', 'drop2'], part: 'chords', inst: 'choir', center: 67, legato: 1.05,
       opts: { vowel: 'ah', a: 0.4, r: 1 }, bus: { gain: 0.5, reverb: 0.75 } },
-    { name: 'strings', enter: 0.8, only: ['drop2', 'breakdown'], part: 'chords', inst: 'strings', center: 74, legato: 1.05,
-      opts: { a: 0.3, r: 1, cutoff: 4500, vibrato: 8 }, bus: { gain: 0.42, reverb: 0.65, chorus: 0.2 } },
+    { name: 'strings', enter: 0.8, only: ['drop2', 'breakdown'], part: 'chords', inst: 'supersaw', center: 74, legato: 1.02,
+      opts: { cutoff: 4000, voices: 7, detune: 18, a: 0.3, r: 1 }, bus: { gain: 0.3, reverb: 0.65, chorus: 0.2 } },
     // the break: a choir (and a bell, an octave up) answers each two bars the player plays with the next two
     { name: 'answer', core: true, only: ['echo'], part: 'riff', inst: 'choir', step: 0.5, legato: 0.95, opts: { vowel: 'ah', a: 0.08, r: 0.4 },
       pattern: `${REST2R} D5 - D5 - E5 - F#5 - F#5 - - E5 E5 - - - ${REST2R} D5 - D5 - E5 - F#5 - E5 - - D5 D5 - - -`,
@@ -84,10 +90,10 @@ export default {
     { name: 'answerbell', enter: 0.3, only: ['echo'], part: 'riff', inst: 'bell', step: 0.5, opts: { decay: 0.9, index: 1.2, ratio: 2 },
       pattern: `${REST2R} D6 - D6 - E6 - F#6 - F#6 - - E6 E6 - - - ${REST2R} D6 - D6 - E6 - F#6 - E6 - - D6 D6 - - -`,
       bus: { gain: 0.35, reverb: 0.6, delay: 0.4, pan: 0.3 } },
-    // the last drop: strings sing a counter-melody over the tune (BeatBoxed's own, in long notes)
-    { name: 'counter', enter: 0.55, only: ['final'], part: 'riff', inst: 'strings', step: 1, legato: 1,
+    // the last drop: a saw sings a counter-melody over the tune (BeatBoxed's own, in long notes)
+    { name: 'counter', enter: 0.55, only: ['final'], part: 'riff', inst: 'supersaw', step: 1, legato: 1,
       pattern: 'D6 - - - C#6 - E6 - D6 - A5 - C#6 - - - D6 - F#6 - E6 - C#6 - B5 - A5 - A5 - - -',
-      opts: { a: 0.15, r: 0.6, cutoff: 5000, vibrato: 10 }, bus: { gain: 0.5, reverb: 0.6, pan: 0.15 } },
+      opts: { cutoff: 4500, voices: 7, detune: 18, a: 0.05, r: 0.5 }, bus: { gain: 0.3, reverb: 0.6, delay: 0.3, pan: 0.15 } },
     { name: 'sparkle', enter: 0.86, skip: ['verse'], part: 'line', inst: 'bell', octave: 6, step: 0.5, pattern: '8 . 12 . 10 . 12 .',
       opts: { decay: 1.2, index: 1.2, ratio: 2 }, bus: { gain: 0.35, reverb: 0.7, delay: 0.5 } },
   ],
@@ -115,7 +121,7 @@ export default {
       melody: `B5 = = = = = = = | . . . . . . . . | ~> ~ ~ ~ ~ ~ . . | A5 = = = = = = = |
                G5 = = = = = = = | . . . . . . . . | ~< ~ ~ ~ ~ ~ . . | E5 = = = = = . .`,   // held notes
     },
-    build2: { extends: 'build', bpm: [170, 176] },                       // it starts to push
+    build2: { extends: 'build', bpm: [175, 180] },                       // it starts to push
     final: { extends: 'drop', transpose: 2 },                            // a step up, a hoover, the counter-melody
     final2: { extends: 'drop2', transpose: 2 },
     outro: {
