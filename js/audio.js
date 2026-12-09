@@ -32,7 +32,7 @@ export class Engine {
     const air = ctx.createBiquadFilter(); air.type = 'highshelf'; air.frequency.value = 9000; air.gain.value = 2.5;
     const glue = ctx.createDynamicsCompressor();
     glue.threshold.value = -18; glue.knee.value = 8; glue.ratio.value = 2.5; glue.attack.value = 0.02; glue.release.value = 0.25;
-    const warm = ctx.createWaveShaper(); warm.curve = softClip(1.6); warm.oversample = '2x'; const warmIn = padded(ctx, warm);
+    const warm = ctx.createWaveShaper(); warm.curve = softClip(1.6); warm.oversample = '4x'; const warmIn = padded(ctx, warm);
     this.glue = glue; this.sat = warm;               // (a song's mix sets them: setMix)
     const trim = ctx.createGain(); trim.gain.value = 0.9;
     const pre = this.pre = ctx.createGain();          // (the song's level, before the glue and the saturation: setMix)
@@ -452,7 +452,9 @@ const DRIVE = new Map();
 function driver(ctx, amount) {                      // a waveshaper for a voice's own grit (curves shared)
   const key = Math.round(amount * 10);
   if (!DRIVE.has(key)) DRIVE.set(key, softClip(1 + amount * 3));
-  const w = ctx.createWaveShaper(); w.curve = DRIVE.get(key);
+  // (oversampled: distorting a bright saw makes overtones past half the sample rate, and without it they fold
+  // back as inharmonic grit only 20-30 dB under the note; 4x pushes that down another 20 dB)
+  const w = ctx.createWaveShaper(); w.curve = DRIVE.get(key); w.oversample = '4x';
   return padded(ctx, w);
 }
 
