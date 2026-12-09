@@ -355,8 +355,11 @@ release ... pack a huge amount of stimulation and novelty into these very short 
   reverse swells into every drop, impacts and crashes on it, air horns and shouts where the genre has them.
 - **Escalation**: each pass of the theme bigger than the last; the last drop the biggest (a key change, a faster
   tempo, or both, and everything at once).
-- **Tempo that moves** (David, 2026-12-09): ease in under the drop tempo and push up section by section, fall back
-  hard for the breakdown, race up through the last build, and slow down out. Ramps (`bpm: [from, to]`) and jumps.
+- **Novelty, not a formula** (David, 2026-12-09: "only when it's appropriate for the context, not universally. It's
+  all about novelty"). Every tool here is used where it fits the song and its genre, and no song should feel like
+  the last one put through the same machine. Tempo changes are one such tool: Habanera eases in, pushes up, falls
+  back for the breakdown and races into the last drop, but a song whose genre lives on a locked tempo keeps it.
+  Ramps are `bpm: [from, to]`, jumps a plain `bpm`.
 - The composer's notes stay exactly as written: the stimulation is all production, rhythm and arrangement.
 
 The backing's moves (`fx`, on the backing only: the player's notes, shouts, horns and swells go on through them):
