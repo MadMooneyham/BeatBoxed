@@ -393,8 +393,9 @@ export class Engine {
   /** The sidechain pump: every ducking bus dips at a kick and swells back over most of a beat. */
   duckAt(t, spb) {
     for (const d of this.duckers) {
-      d.g.cancelScheduledValues(t);
-      d.g.setValueAtTime(1, t);
+      // (from wherever the gain is: a fast run of kicks catches it still swelling back, and a jump up to 1
+      // there would click)
+      if (d.g.cancelAndHoldAtTime) d.g.cancelAndHoldAtTime(t); else { d.g.cancelScheduledValues(t); d.g.setValueAtTime(1, t); }
       d.g.linearRampToValueAtTime(1 - d.depth, t + 0.012);
       d.g.setTargetAtTime(1, t + 0.03, spb * 0.22);
     }
@@ -427,6 +428,18 @@ function softClip(drive) {
   return c;
 }
 /** A pad in front of a shaper, used as one node: connect into it, connect on from it (the shaper's output). */
+/** One kick at a time on a channel: a new one fades the last out over 5 ms (overlapping kicks pile their low end
+ *  up into the limiter, and a fast fill becomes a crackle). `level`: the gain the old one is fading from. */
+function choke(e, dest, out, t, end, level) {
+  const kicks = (e.kicks ??= new Map()), prev = kicks.get(dest);
+  if (prev && prev.end > t) {
+    const g = prev.out.gain;
+    if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(t); else { g.cancelScheduledValues(t); g.setValueAtTime(prev.level, t); }
+    g.linearRampToValueAtTime(0, t + 0.005);
+  }
+  kicks.set(dest, { out, end, level });
+}
+
 function padded(ctx, shaper) {
   const pad = ctx.createGain(); pad.gain.value = PAD;
   AudioNode.prototype.connect.call(pad, shaper);
@@ -495,8 +508,10 @@ export const INST = {
   // A layered kick: a sine sub falling in pitch, a short body a fifth up, a click, all through a little drive.
   kick(e, dest, t, _n, _d, vel, o) {
     const { ctx } = e, drv = driver(ctx, o.drive ?? 0.5), out = ctx.createGain();
-    out.gain.value = 0.9; drv.connect(out).connect(dest);
     const dec = o.decay ?? 0.45, start = o.start ?? 150, endF = o.end ?? 46;
+    out.gain.setValueAtTime(0.9, t); out.gain.setValueAtTime(0.9, t + dec); out.gain.linearRampToValueAtTime(0, t + dec + 0.09);
+    drv.connect(out).connect(dest);
+    choke(e, dest, out, t, t + dec + 0.1, 0.9);
     const sub = osc(ctx, 'sine', start, t, t + dec + 0.1), sg = ctx.createGain();
     sub.frequency.exponentialRampToValueAtTime(endF, t + (o.drop ?? 0.11));
     sg.gain.setValueAtTime(vel, t); sg.gain.setTargetAtTime(0.0001, t + dec * 0.35, dec * 0.3);
@@ -1047,7 +1062,8 @@ export const INST = {
     v.frequency.exponentialRampToValueAtTime(note * 1.6, t + 0.02); v.frequency.exponentialRampToValueAtTime(note, t + 0.09);
     g.gain.setValueAtTime(vel, t); g.gain.setValueAtTime(vel, t + dec * 0.6); g.gain.exponentialRampToValueAtTime(0.001, t + dec);
     const pre = ctx.createGain(), tame = lp(ctx, 6500, 0.7), out = ctx.createGain();
-    pre.gain.value = 4; out.gain.value = 0.42;
+    pre.gain.value = 4; out.gain.setValueAtTime(0.42, t);
+    choke(e, dest, out, t, t + dec + 0.1, 0.42);
     v.connect(g).connect(pre).connect(driver(ctx, o.drive ?? 3.5)).connect(tame).connect(out).connect(dest);
     const ck = e.noise(t, 0.01), cf = lp(ctx, 3000, 0.7, 'highpass'), cg = ctx.createGain();
     cg.gain.setValueAtTime(vel * 0.5, t); cg.gain.exponentialRampToValueAtTime(0.001, t + 0.006);
