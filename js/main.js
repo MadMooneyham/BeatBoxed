@@ -105,7 +105,10 @@ function showStatus() {
   const pill = $('midi-status'), fw = $('fw-status');
   if (input.fm1) {
     pill.textContent = 'FM-1: BeatBoxed controller'; pill.classList.add('ok');
-    fw.textContent = 'Your FM-1 is running the BeatBoxed controller firmware. Ready to play.';
+    fw.textContent = input.proto === 1
+      ? 'Your FM-1 runs BeatBoxed controller 1.0. It plays fine; install the new one (below) for the score, the life gauge and the results on its screen.'
+      : 'Your FM-1 is running the BeatBoxed controller firmware. Ready to play.';
+    if (input.proto === 1) { pill.textContent = 'FM-1: controller update available'; pill.classList.remove('ok'); }
   } else if (input.otherFm1) {
     pill.textContent = 'FM-1: other firmware'; pill.classList.remove('ok');
     fw.textContent = `Your FM-1 ("${input.otherFm1}") runs other firmware. Install the BeatBoxed controller to play on it.`;
@@ -119,13 +122,21 @@ function showStatus() {
 
 async function connect() {
   await input.connectMidi();
-  input.onDevices = () => { showStatus(); link.allOff(); };
+  input.onDevices = () => { showStatus(); link.allOff(); lightButtons(); };
   input.onRaw = (m) => { $('midi-last').textContent = m; };
   showStatus();
   link.allOff();
   link.screen({ state: 0 });
+  lightButtons();
 }
-connect();   // Chrome asks once; after that it connects by itself
+connect();
+
+/** The FM-1's buttons that do something here light up: PLAY and HOME on the menu and the results, HOME in a song. */
+function lightButtons() {
+  const inSong = game && !game.ended;
+  link.button('PLAY', !inSong);
+  link.button('HOME', true);
+}   // Chrome asks once; after that it connects by itself
 
 // Install the controller firmware onto the FM-1 (Felucca's web installer protocol, as Penumbra's installer uses).
 // Going back to the firmware it had before is the player's own job: its maker's installer.
@@ -237,16 +248,23 @@ function play(def, level = menu.level) {
     toFM1(game, now);
     raf = requestAnimationFrame(frame);
   };
-  link.screen({ state: 1, full: game.fullness, combo: 0 });
-  seenJudge = performance.now();
+  link.screen({ state: 1, full: game.fullness, combo: 0, failMode: game.failMode, life: game.life, score: 0 });
+  lightButtons();
+  seenJudge = performance.now(); seenMilestone = null; sentMoment = false;
   raf = requestAnimationFrame(frame);
 }
 
 /** Every frame, to the FM-1: the keys the next notes land on light up (dim as they come, lit just before),
  *  and its screen gets the combo, the fullness and each judgement. (Extra colour: never needed to play.) */
-let seenJudge = 0;
+let seenJudge = 0, seenMilestone = null, sentMoment = false;
 function toFM1(g, now) {
   if (!input.fm1) return;
+  if (!sentMoment && (g.failed || g.finishing)) {   // the song's end: FAILED, CLEAR or the full-combo lamp
+    sentMoment = true;
+    link.setLights(new Array(27).fill(0));
+    link.moment(g.failed ? 1 : { fc: 3, pfc: 4, mfc: 5 }[g.finishing.lamp] ?? 2);
+  }
+  if (sentMoment) return;
   const want = new Array(27).fill(0), b = g.beatAt(now), zones = g.song.match === 'zones';
   const lead = renderer.leadBeats(g.song.spbAt(b));   // (the same as the drawn keys: Setup's "Lights come on")
   for (const n of g.song.chart) {
@@ -264,8 +282,9 @@ function toFM1(g, now) {
     want[k] = 2;
   }
   link.setLights(want);
-  link.screen({ full: g.fullness, combo: g.combo });
+  link.screen({ full: g.fullness, combo: g.combo, life: g.life, score: g.score });
   for (const fl of g.flashes) if (fl.at > seenJudge) { seenJudge = fl.at; link.judge(fl.j); }
+  if (g.milestone && g.milestone !== seenMilestone) { seenMilestone = g.milestone; link.moment(6); }
 }
 
 // Debug: ?autoplay plays the chart by itself (?autoplay=0.6 hits only 60% of the notes, to hear fullness fall).
@@ -300,6 +319,7 @@ function quit() {
   overlay('');
   link.allOff();
   link.screen({ state: 0 });
+  lightButtons();
   menu.shown();
 }
 
@@ -308,7 +328,8 @@ function results(def, r) {
   const rank = records.add(def, playLevel, r, (performance.now() - playStart) / 1000);
   const board = records.board(def.id, playLevel).slice(0, 5);
   link.allOff();
-  link.screen({ state: 2 });
+  link.results(r);
+  lightButtons();
   const news = r.failed ? '' : rank === 1 ? `<div class="newrec">NEW RECORD${prev ? ` · +${(r.score - prev.score).toLocaleString()}` : ''}</div>`
     : rank ? `<div class="newrec soft">#${rank} on your board</div>` : '';
   const counts = TIERS.map((k) => `<div class="j-${k}"><span>${k.toUpperCase()}</span><b>${r.counts[k]}</b></div>`).join('')
@@ -361,5 +382,6 @@ input.onOtherKey = (e) => {
   else if (e.code === 'Enter') { e.preventDefault(); menu.playSel(); }
 };
 window.addEventListener('resize', () => game && renderer.resize());
+window.addEventListener('pagehide', () => { link.allOff(); link.screen({ state: 0 }); });   // (the FM-1 goes back to its idle screen)
 
 showStatus();

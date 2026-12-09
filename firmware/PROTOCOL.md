@@ -12,6 +12,7 @@ makes no sound. Everything is on **MIDI channel 1**.
 | A knob turned | Relative CCs (binary offset: 64 + n clockwise, 64 - n back): KNOB1-4 are 74-77, SELECT 78, ALGORITHM 79, PRESETS 80 |
 | MASTER | CC 7, 0 to 127 |
 | A button | CC 20 (FX) to 33 (OCT+), in panel order: FX SEL ENV LFO EDIT GLO HOME SAVE ARP SEQ PLAY REC OCT- OCT+. 127 when pressed, 0 when let go |
+| Hello's answer | CC 118 = the protocol it speaks: 2 from controller 1.1 (1.0 doesn't answer, which means 1) |
 
 Every key, knob and button always sends: there are no pages and no holds.
 
@@ -23,8 +24,15 @@ Every key, knob and button always sends: there are no pages and no holds.
 | A button's light | CC 20-33: 64-127 lit, below that off (unlit buttons glow dimly) |
 | Fullness | CC 102, 0-127 (the screen's ring) |
 | The combo | CC 103 (the high 7 bits), then CC 104 (the low 7 bits); the screen redraws on 104 |
-| A judgement | CC 105: 1 marvelous or perfect (or a hold kept), 2 great, 3 good, 4 miss (or a hold dropped); shown for a moment |
-| The game's state | CC 106: 0 menu, 1 playing, 2 results. The screen shows the play view only while playing (and the game has spoken in the last 4 seconds) |
+| A judgement | CC 105: 1 perfect, 2 great, 3 good, 4 miss, and from 1.1: 5 marvelous, 6 OK! (a hold kept), 7 NG (a hold dropped); shown for a moment. (To 1.0 the game sends marvelous and OK! as 1, NG as 4) |
+| The game's state | CC 106: 0 menu, 1 playing, 2 results. The play view shows only while playing (and the game has spoken in the last 4 seconds); the results stay up until the state changes or USB goes |
+| Life (1.1) | CC 107, 0-127: the life gauge, drawn when failing is the life gauge |
+| Failing (1.1) | CC 108: 0 off (the screen shows fullness), 1 the life gauge, 2 sudden death |
+| The score (1.1) | CC 109, 110, 111: 7 bits each, high first (up to 2,097,151); the screen redraws on 111 |
+| The grade (1.1) | CC 112: 0 AAA, 1 AA, 2 A, 3 B, 4 C, 5 D, 6 E; sent before the results state |
+| The lamp (1.1) | CC 113: 0 clear, 1 FC, 2 PFC, 3 MFC, 4 failed; sent before the results state |
+| A moment (1.1) | CC 114: 1 FAILED, 2 CLEAR, 3 FC, 4 PFC, 5 MFC (held until the results), 6 a combo milestone (the ring flashes) |
+| Hello (1.1) | CC 118, any value: the controller answers with its protocol (above) |
 | All lights off | CC 123 |
 
 A key that is held lights at once, before the game answers.
@@ -37,7 +45,12 @@ A key that is held lights at once, before the game answers.
 - Lights: the keys the next notes land on light dim as the notes come (Setup's "Lights come on": by default soon
   after the note appears on the highway, at least a beat ahead) and lit as they land (the last 30% of that, at
   least half a beat). On the zone levels that's the zone's four keys, and every black key, dim, for a black note.
-- The screen gets the fullness, the combo and each judgement. It is extra colour: nothing on it is needed to play.
+- The screen gets the fullness, the combo, each judgement, the score and the life gauge; the song's end (FAILED,
+  CLEAR, or the full-combo lamp in rays); then the grade, the lamp and the score on the results. It is extra
+  colour: nothing on it is needed to play.
+- Buttons: PLAY and HOME light on the menu and the results, HOME during a song.
+- The game says hello when the controller connects; on no answer (1.0) the FM-1 tab offers the update, and the
+  game sends 1.0 only what it knows.
 
 The update protocol (M-UPGRADE, SysEx) is Felucca's, unchanged, so Penumbra's, M-VAVE's and other web installers
 can still install over this firmware.

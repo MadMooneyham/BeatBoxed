@@ -59,6 +59,7 @@ export class Input {
 
   /** (Re)attach to the ports: the BeatBoxed FM-1 by its USB name, "BeatBoxed FM-1". */
   hook() {
+    const had = this.fm1?.input;
     this.devices = []; this.fm1 = null; this.otherFm1 = null;
     const outs = [...this.midi.outputs.values()];
     for (const inp of this.midi.inputs.values()) {
@@ -72,7 +73,16 @@ export class Input {
         if (/fm-1/i.test(inp.name)) this.otherFm1 = inp.name;
       }
     }
+    if (this.fm1 && this.fm1.input !== had) this.hello();
     this.onDevices?.(this);
+  }
+
+  /** Ask the controller what it speaks (CC 118). 1.1 and later answer; 1.0 is silent, so no answer means 1. */
+  hello() {
+    this.proto = 0;
+    try { this.fm1.output?.send([0xb0, 118, 0]); } catch { /* unplugged */ }
+    clearTimeout(this.helloT);
+    this.helloT = setTimeout(() => { if (this.fm1 && !this.proto) { this.proto = 1; this.onDevices?.(this); } }, 1500);
   }
 
   onMidi(m) {
@@ -88,6 +98,7 @@ export class Input {
       this.emit({ kind: 'release', row, index, t, src: 'midi' });
     } else if (ty === 0xb0) {
       const k = KNOB_CCS.indexOf(d1);
+      if (d1 === 118) { this.proto = d2; this.onDevices?.(this); return; }   // (the hello's answer)
       if (k >= 0) { if (d2 !== 64) this.emit({ kind: 'turn', dir: d2 > 64 ? 1 : -1, knob: k, t, src: 'midi' }); }
       else if (d1 === 7) this.emit({ kind: 'master', value: d2 / 127 });
       else if (d1 >= BTN_CC0 && d1 < BTN_CC0 + BUTTONS.length) this.emit({ kind: 'button', name: BUTTONS[d1 - BTN_CC0], down: d2 >= 64, t, src: 'midi' });
@@ -127,10 +138,25 @@ export class FM1Link {
   }
   allOff() { this.lights.fill(0); this.send([0xb0, 123, 0]); }
 
-  /** The FM-1's screen: CC 102 fullness, 103/104 combo, 105 judgement, 106 state (0 menu, 1 playing, 2 results). */
-  screen({ full, combo, state }) {
-    const s = this.scr;
-    if (state !== undefined && state !== s.state) { s.state = state; this.send([0xb0, 106, state]); }
+  /** The FM-1's screen: CC 102 fullness, 103/104 combo, 105 judgement, 106 state (0 menu, 1 playing, 2 results);
+   *  from controller 1.1 (protocol 2), 107 life, 108 failing, 109-111 the score. */
+  screen({ full, combo, state, life, failMode, score }) {
+    const s = this.scr, p2 = this.input.proto >= 2;
+    if (state !== undefined && state !== s.state) {
+      s.state = state; this.send([0xb0, 106, state]);
+      if (state === 1) { s.life = s.score = s.failMode = undefined; }
+    }
+    if (p2 && failMode !== undefined && failMode !== s.failMode) {
+      s.failMode = failMode; this.send([0xb0, 108, { off: 0, life: 1, sudden: 2 }[failMode] ?? 0]);
+    }
+    if (p2 && life !== undefined) {
+      const v = Math.round(Math.max(0, Math.min(1, life)) * 127);
+      if (v !== s.life) { s.life = v; this.send([0xb0, 107, v]); }
+    }
+    if (p2 && score !== undefined) {
+      const v = Math.min(2097151, Math.round(score));
+      if (v !== s.score) { s.score = v; this.send([0xb0, 109, v >> 14]); this.send([0xb0, 110, (v >> 7) & 127]); this.send([0xb0, 111, v & 127]); }
+    }
     if (full !== undefined) {
       const v = Math.round(full * 127);
       if (v !== s.full) { s.full = v; this.send([0xb0, 102, v]); }
@@ -141,6 +167,21 @@ export class FM1Link {
       this.send([0xb0, 103, c >> 7]); this.send([0xb0, 104, c & 127]);
     }
   }
-  judge(j) { this.send([0xb0, 105, { marvelous: 1, perfect: 1, great: 2, good: 3, miss: 4, ok: 1, ng: 4 }[j] ?? 0]); }
+  judge(j) {
+    const codes = this.input.proto >= 2 ? { perfect: 1, great: 2, good: 3, miss: 4, marvelous: 5, ok: 6, ng: 7 }
+      : { marvelous: 1, perfect: 1, great: 2, good: 3, miss: 4, ok: 1, ng: 4 };   // (1.0 knows four words)
+    this.send([0xb0, 105, codes[j] ?? 0]);
+  }
+  /** The song's end on the screen (protocol 2): 1 failed, 2 clear, 3 FC, 4 PFC, 5 MFC; 6 a combo milestone. */
+  moment(m) { if (this.input.proto >= 2) this.send([0xb0, 114, m]); }
+  /** The results (protocol 2): the grade and the lamp, then the results state shows them. */
+  results(r) {
+    if (this.input.proto >= 2) {
+      this.screen({ score: r.score });
+      this.send([0xb0, 112, Math.max(0, ['AAA', 'AA', 'A', 'B', 'C', 'D', 'E'].indexOf(r.grade))]);
+      this.send([0xb0, 113, r.failed ? 4 : { fc: 1, pfc: 2, mfc: 3 }[r.lamp] ?? 0]);
+    }
+    this.screen({ state: 2 });
+  }
   button(name, lit) { const i = BUTTONS.indexOf(name); if (i >= 0) this.send([0xb0, BTN_CC0 + i, lit ? 127 : 0]); }
 }

@@ -24,11 +24,13 @@ FONTS = Path(__file__).resolve().parents[1] / "assets" / "fonts"
 SIZES = [("XS", "BarlowSemiCondensed-SemiBold.ttf", 12, 32, 126),
          ("S", "BarlowSemiCondensed-Medium.ttf", 15, 32, 126),
          ("B", "BarlowSemiCondensed-Bold.ttf", 15, 32, 126),
-         ("M", "BarlowSemiCondensed-SemiBold.ttf", 23, 32, 95)]
+         ("M", "BarlowSemiCondensed-SemiBold.ttf", 23, 32, 95),
+         ("L", "BarlowSemiCondensed-Bold.ttf", 60, 32, 95)]
 PAD = 2
 # the characters a face is ever drawn with, where that is fewer than its range: the others are
 # empty (no width, no bitmap). M shows knob values that are words (OFF, C#3, 1/16, LP 40%).
-KEEP = {"M": " #%+-./0123456789:ABCDEFGHIJKLMNOPQRSTUVWXYZ"}
+KEEP = {"M": " !#%+-./0123456789:ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+        "L": " !ACDEFILMPR"}                  # (the grades, FC / PFC / MFC, CLEAR, FAILED)
 
 
 def render(ttf, px, first, last):
