@@ -141,7 +141,9 @@ export class Sequencer {
         let nb = 0;
         while (song.bars[bar.index + nb]?.section === bar.section) nb++;
         const fq = l.bus.lpf.frequency, endT = this.time(bar.startBeat + nb * 4);
-        fq.cancelScheduledValues(t); fq.setValueAtTime(mv[0], t); fq.exponentialRampToValueAtTime(mv[1], endT);
+        fq.cancelScheduledValues(t);
+        if (endT > t + 0.01) { fq.setValueAtTime(mv[0], t); fq.exponentialRampToValueAtTime(mv[1], endT); }
+        else fq.setValueAtTime(mv[1], t);                // (a section already over: a start partway in)
       } else if (first && b?.lpMove && l.bus.lpf) {
         l.bus.lpf.frequency.cancelScheduledValues(t); l.bus.lpf.frequency.setValueAtTime(20000, t);
       }
