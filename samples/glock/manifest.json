@@ -1,0 +1,45 @@
+{
+ "name": "glock",
+ "sampleRate": 44100,
+ "layers": 1,
+ "loop": false,
+ "credit": "Versilian Community Sample Library (Versilian Studios, CC0 1.0): Glockenspiel",
+ "zones": [
+  {
+   "note": 79,
+   "vel": 0,
+   "tune": 17.0,
+   "file": "79.flac"
+  },
+  {
+   "note": 84,
+   "vel": 0,
+   "tune": -0.0,
+   "file": "84.flac"
+  },
+  {
+   "note": 91,
+   "vel": 0,
+   "tune": -0.0,
+   "file": "91.flac"
+  },
+  {
+   "note": 96,
+   "vel": 0,
+   "tune": 34.1,
+   "file": "96.flac"
+  },
+  {
+   "note": 104,
+   "vel": 0,
+   "tune": -20.0,
+   "file": "104.flac"
+  },
+  {
+   "note": 108,
+   "vel": 0,
+   "tune": 27.5,
+   "file": "108.flac"
+  }
+ ]
+}

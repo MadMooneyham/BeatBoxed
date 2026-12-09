@@ -1,0 +1,145 @@
+{
+ "name": "strings",
+ "sampleRate": 44100,
+ "layers": 1,
+ "loop": true,
+ "credit": "VSCO 2 Community Edition (Versilian Studios, CC0 1.0): Violin, Viola and Cello Sections, sustained",
+ "zones": [
+  {
+   "note": 36,
+   "vel": 0,
+   "tune": -2.1,
+   "loopStart": 2.09807,
+   "loopEnd": 3.30601,
+   "file": "36.flac"
+  },
+  {
+   "note": 40,
+   "vel": 0,
+   "tune": -1.3,
+   "loopStart": 2.09941,
+   "loopEnd": 3.29975,
+   "file": "40.flac"
+  },
+  {
+   "note": 43,
+   "vel": 0,
+   "tune": -0.4,
+   "loopStart": 2.09796,
+   "loopEnd": 3.30424,
+   "file": "43.flac"
+  },
+  {
+   "note": 48,
+   "vel": 0,
+   "tune": -0.0,
+   "loopStart": 2.09991,
+   "loopEnd": 3.29943,
+   "file": "48.flac"
+  },
+  {
+   "note": 50,
+   "vel": 0,
+   "tune": -11.2,
+   "loopStart": 2.10048,
+   "loopEnd": 3.29741,
+   "file": "50.flac"
+  },
+  {
+   "note": 53,
+   "vel": 0,
+   "tune": -0.3,
+   "loopStart": 2.09961,
+   "loopEnd": 3.30363,
+   "file": "53.flac"
+  },
+  {
+   "note": 57,
+   "vel": 0,
+   "tune": -0.0,
+   "loopStart": 2.09991,
+   "loopEnd": 3.30011,
+   "file": "57.flac"
+  },
+  {
+   "note": 60,
+   "vel": 0,
+   "tune": -3.5,
+   "loopStart": 2.10063,
+   "loopEnd": 3.30295,
+   "file": "60.flac"
+  },
+  {
+   "note": 62,
+   "vel": 0,
+   "tune": -0.9,
+   "loopStart": 2.10039,
+   "loopEnd": 3.30211,
+   "file": "62.flac"
+  },
+  {
+   "note": 66,
+   "vel": 0,
+   "tune": -8.0,
+   "loopStart": 2.10014,
+   "loopEnd": 3.3005,
+   "file": "66.flac"
+  },
+  {
+   "note": 69,
+   "vel": 0,
+   "tune": -6.4,
+   "loopStart": 2.1002,
+   "loopEnd": 3.29961,
+   "file": "69.flac"
+  },
+  {
+   "note": 72,
+   "vel": 0,
+   "tune": 1.4,
+   "loopStart": 2.10086,
+   "loopEnd": 3.30009,
+   "file": "72.flac"
+  },
+  {
+   "note": 74,
+   "vel": 0,
+   "tune": 2.2,
+   "loopStart": 2.09998,
+   "loopEnd": 3.30032,
+   "file": "74.flac"
+  },
+  {
+   "note": 77,
+   "vel": 0,
+   "tune": -2.3,
+   "loopStart": 2.10052,
+   "loopEnd": 3.29991,
+   "file": "77.flac"
+  },
+  {
+   "note": 79,
+   "vel": 0,
+   "tune": 6.5,
+   "loopStart": 2.09982,
+   "loopEnd": 3.29966,
+   "file": "79.flac"
+  },
+  {
+   "note": 83,
+   "vel": 0,
+   "tune": -3.1,
+   "loopStart": 2.10007,
+   "loopEnd": 3.2993,
+   "file": "83.flac"
+  },
+  {
+   "note": 86,
+   "vel": 0,
+   "tune": 2.5,
+   "loopStart": 2.09991,
+   "loopEnd": 3.30016,
+   "file": "86.flac"
+  }
+ ]
+}

@@ -22,6 +22,7 @@ export class Preview {
   play(def) {
     this.stop();
     const e = this.e, song = compile(def, { level: 'normal' });
+    e.prepare(song);                              // (its recordings start loading: ready by the time Play is pressed)
     const from = Preview.startBeat(song), to = Math.min(song.totalBeats, from + BARS * 4);
     const seq = (this.seq = new Sequencer(e, song, () => FULL));
     seq.t0 = e.ctx.currentTime + 0.15 - song.secAt(from);

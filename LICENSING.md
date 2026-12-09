@@ -19,6 +19,7 @@ or anything derived from it, give your recipients its complete source under the 
 
 | What | Licence | Where |
 | --- | --- | --- |
+| The recorded instruments in `samples/` (piano, strings, brass, woodwinds, harp, pipe organ, mallets, upright bass), made by `tools/build-samples.py`: Versilian Studios' VSCO 2 Community Edition and Versilian Community Sample Library; details in `SAMPLES.md` | CC0 1.0 | <https://github.com/sgossner/VSCO-2-CE>, <https://github.com/sgossner/VCSL> |
 | Barlow Semi Condensed (The Barlow Project Authors), the firmware's screen face, and the lettering on the hub card (`assets/card.png`) | SIL OFL 1.1 | `firmware/assets/fonts/` |
 | JieLi AC79 SDK: `uboot.boot`, `cfg_tool.bin`, `eq_cfg_hw.bin` are read from your SDK checkout at build time and placed in the package; no SDK files are in this tree | Apache-2.0 | <https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK> |
 

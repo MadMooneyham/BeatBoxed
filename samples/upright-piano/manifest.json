@@ -1,0 +1,147 @@
+{
+ "name": "upright-piano",
+ "sampleRate": 44100,
+ "layers": 2,
+ "loop": false,
+ "credit": "Versilian Community Sample Library (Versilian Studios, CC0 1.0): Upright Piano, Yamaha",
+ "zones": [
+  {
+   "note": 31,
+   "vel": 0,
+   "tune": -0.0,
+   "file": "31a.flac"
+  },
+  {
+   "note": 31,
+   "vel": 1,
+   "tune": -5.4,
+   "file": "31b.flac"
+  },
+  {
+   "note": 36,
+   "vel": 0,
+   "tune": 4.5,
+   "file": "36a.flac"
+  },
+  {
+   "note": 36,
+   "vel": 1,
+   "tune": 5.3,
+   "file": "36b.flac"
+  },
+  {
+   "note": 43,
+   "vel": 0,
+   "tune": -0.0,
+   "file": "43a.flac"
+  },
+  {
+   "note": 43,
+   "vel": 1,
+   "tune": -0.9,
+   "file": "43b.flac"
+  },
+  {
+   "note": 48,
+   "vel": 0,
+   "tune": -0.0,
+   "file": "48a.flac"
+  },
+  {
+   "note": 48,
+   "vel": 1,
+   "tune": -0.7,
+   "file": "48b.flac"
+  },
+  {
+   "note": 55,
+   "vel": 0,
+   "tune": -0.3,
+   "file": "55a.flac"
+  },
+  {
+   "note": 55,
+   "vel": 1,
+   "tune": -4.5,
+   "file": "55b.flac"
+  },
+  {
+   "note": 60,
+   "vel": 0,
+   "tune": -0.2,
+   "file": "60a.flac"
+  },
+  {
+   "note": 60,
+   "vel": 1,
+   "tune": -0.8,
+   "file": "60b.flac"
+  },
+  {
+   "note": 67,
+   "vel": 0,
+   "tune": -6.4,
+   "file": "67a.flac"
+  },
+  {
+   "note": 67,
+   "vel": 1,
+   "tune": -7.8,
+   "file": "67b.flac"
+  },
+  {
+   "note": 72,
+   "vel": 0,
+   "tune": -2.4,
+   "file": "72a.flac"
+  },
+  {
+   "note": 72,
+   "vel": 1,
+   "tune": -3.6,
+   "file": "72b.flac"
+  },
+  {
+   "note": 79,
+   "vel": 0,
+   "tune": 2.1,
+   "file": "79a.flac"
+  },
+  {
+   "note": 79,
+   "vel": 1,
+   "tune": -1.7,
+   "file": "79b.flac"
+  },
+  {
+   "note": 84,
+   "vel": 0,
+   "tune": -0.0,
+   "file": "84a.flac"
+  },
+  {
+   "note": 84,
+   "vel": 1,
+   "tune": 0.3,
+   "file": "84b.flac"
+  },
+  {
+   "note": 91,
+   "vel": 0,
+   "tune": -0.0,
+   "file": "91a.flac"
+  },
+  {
+   "note": 91,
+   "vel": 1,
+   "tune": -1.7,
+   "file": "91b.flac"
+  },
+  {
+   "note": 96,
+   "vel": 1,
+   "tune": -2.6,
+   "file": "96b.flac"
+  }
+ ]
+}

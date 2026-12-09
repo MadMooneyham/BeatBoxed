@@ -1,0 +1,285 @@
+{
+ "name": "piano",
+ "sampleRate": 44100,
+ "layers": 2,
+ "loop": false,
+ "credit": "Versilian Community Sample Library (Versilian Studios, CC0 1.0): Grand Piano, Kawai",
+ "zones": [
+  {
+   "note": 33,
+   "vel": 0,
+   "tune": 2.1,
+   "file": "33a.flac"
+  },
+  {
+   "note": 33,
+   "vel": 1,
+   "tune": -6.2,
+   "file": "33b.flac"
+  },
+  {
+   "note": 36,
+   "vel": 0,
+   "tune": 7.4,
+   "file": "36a.flac"
+  },
+  {
+   "note": 36,
+   "vel": 1,
+   "tune": -3.5,
+   "file": "36b.flac"
+  },
+  {
+   "note": 39,
+   "vel": 0,
+   "tune": 8.3,
+   "file": "39a.flac"
+  },
+  {
+   "note": 39,
+   "vel": 1,
+   "tune": 3.9,
+   "file": "39b.flac"
+  },
+  {
+   "note": 42,
+   "vel": 0,
+   "tune": 1.5,
+   "file": "42a.flac"
+  },
+  {
+   "note": 42,
+   "vel": 1,
+   "tune": -1.8,
+   "file": "42b.flac"
+  },
+  {
+   "note": 45,
+   "vel": 0,
+   "tune": 5.3,
+   "file": "45a.flac"
+  },
+  {
+   "note": 45,
+   "vel": 1,
+   "tune": -2.7,
+   "file": "45b.flac"
+  },
+  {
+   "note": 48,
+   "vel": 0,
+   "tune": 2.8,
+   "file": "48a.flac"
+  },
+  {
+   "note": 48,
+   "vel": 1,
+   "tune": -6.3,
+   "file": "48b.flac"
+  },
+  {
+   "note": 50,
+   "vel": 0,
+   "tune": 3.9,
+   "file": "50a.flac"
+  },
+  {
+   "note": 50,
+   "vel": 1,
+   "tune": -2.1,
+   "file": "50b.flac"
+  },
+  {
+   "note": 54,
+   "vel": 0,
+   "tune": -0.0,
+   "file": "54a.flac"
+  },
+  {
+   "note": 54,
+   "vel": 1,
+   "tune": -6.0,
+   "file": "54b.flac"
+  },
+  {
+   "note": 56,
+   "vel": 0,
+   "tune": -0.0,
+   "file": "56a.flac"
+  },
+  {
+   "note": 56,
+   "vel": 1,
+   "tune": -6.6,
+   "file": "56b.flac"
+  },
+  {
+   "note": 60,
+   "vel": 0,
+   "tune": 3.7,
+   "file": "60a.flac"
+  },
+  {
+   "note": 60,
+   "vel": 1,
+   "tune": -6.8,
+   "file": "60b.flac"
+  },
+  {
+   "note": 62,
+   "vel": 0,
+   "tune": 7.7,
+   "file": "62a.flac"
+  },
+  {
+   "note": 62,
+   "vel": 1,
+   "tune": -1.8,
+   "file": "62b.flac"
+  },
+  {
+   "note": 66,
+   "vel": 0,
+   "tune": 7.8,
+   "file": "66a.flac"
+  },
+  {
+   "note": 66,
+   "vel": 1,
+   "tune": 0.2,
+   "file": "66b.flac"
+  },
+  {
+   "note": 68,
+   "vel": 0,
+   "tune": 3.1,
+   "file": "68a.flac"
+  },
+  {
+   "note": 68,
+   "vel": 1,
+   "tune": -1.9,
+   "file": "68b.flac"
+  },
+  {
+   "note": 72,
+   "vel": 0,
+   "tune": 4.2,
+   "file": "72a.flac"
+  },
+  {
+   "note": 72,
+   "vel": 1,
+   "tune": -3.5,
+   "file": "72b.flac"
+  },
+  {
+   "note": 74,
+   "vel": 0,
+   "tune": 0.3,
+   "file": "74a.flac"
+  },
+  {
+   "note": 74,
+   "vel": 1,
+   "tune": -3.5,
+   "file": "74b.flac"
+  },
+  {
+   "note": 78,
+   "vel": 0,
+   "tune": -0.0,
+   "file": "78a.flac"
+  },
+  {
+   "note": 78,
+   "vel": 1,
+   "tune": -5.8,
+   "file": "78b.flac"
+  },
+  {
+   "note": 80,
+   "vel": 0,
+   "tune": -0.0,
+   "file": "80a.flac"
+  },
+  {
+   "note": 80,
+   "vel": 1,
+   "tune": -7.0,
+   "file": "80b.flac"
+  },
+  {
+   "note": 84,
+   "vel": 0,
+   "tune": 0.2,
+   "file": "84a.flac"
+  },
+  {
+   "note": 84,
+   "vel": 1,
+   "tune": 0.9,
+   "file": "84b.flac"
+  },
+  {
+   "note": 87,
+   "vel": 0,
+   "tune": 1.7,
+   "file": "87a.flac"
+  },
+  {
+   "note": 87,
+   "vel": 1,
+   "tune": -0.9,
+   "file": "87b.flac"
+  },
+  {
+   "note": 90,
+   "vel": 0,
+   "tune": -0.8,
+   "file": "90a.flac"
+  },
+  {
+   "note": 90,
+   "vel": 1,
+   "tune": -2.4,
+   "file": "90b.flac"
+  },
+  {
+   "note": 93,
+   "vel": 0,
+   "tune": -0.2,
+   "file": "93a.flac"
+  },
+  {
+   "note": 93,
+   "vel": 1,
+   "tune": -0.9,
+   "file": "93b.flac"
+  },
+  {
+   "note": 96,
+   "vel": 0,
+   "tune": -1.7,
+   "file": "96a.flac"
+  },
+  {
+   "note": 96,
+   "vel": 1,
+   "tune": -1.3,
+   "file": "96b.flac"
+  },
+  {
+   "note": 99,
+   "vel": 0,
+   "tune": -4.4,
+   "file": "99a.flac"
+  },
+  {
+   "note": 99,
+   "vel": 1,
+   "tune": -2.1,
+   "file": "99b.flac"
+  }
+ ]
+}

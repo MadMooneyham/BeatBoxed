@@ -222,12 +222,26 @@ $('btn-calib').onclick = () => {
 };
 
 // ------------------------------------------------------------------ play ---
+let playToken = 0;
 function play(def, level = menu.level) {
   const e = getEngine();
   menu.stopPreview();
   lastPlayed = def; playLevel = level;
   overlay('');
   const song = compile(def, { level });
+  // its sounds first (the X0X instruments, the recordings it uses): usually already loaded by the menu's preview;
+  // a note on screen only if it takes a moment, and never more than 8 s (the synth voices play what is missing)
+  const token = ++playToken;
+  const slow = setTimeout(() => token === playToken && overlay('<p>Loading the instruments…</p>'), 250);
+  Promise.race([e.prepare(song), new Promise((r) => setTimeout(r, 8000))]).then(() => {
+    clearTimeout(slow);
+    if (token !== playToken) return;
+    overlay('');
+    begin(def, song, level, e);
+  });
+}
+
+function begin(def, song, level, e) {
   $('menu').hidden = true; document.querySelector('header').hidden = true; $('menubg').hidden = true;
   $('stage').hidden = false;
   renderer.resize();
@@ -312,6 +326,7 @@ function autoplay(g, now) {
 }
 
 function quit() {
+  ++playToken;                                   // (a song still loading its instruments does not start after all)
   if (!game) return;
   game.stop(); game = null;
   cancelAnimationFrame(raf);

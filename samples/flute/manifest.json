@@ -1,0 +1,89 @@
+{
+ "name": "flute",
+ "sampleRate": 44100,
+ "layers": 1,
+ "loop": true,
+ "credit": "VSCO 2 Community Edition (Versilian Studios, CC0 1.0): Flute, sustained with vibrato",
+ "zones": [
+  {
+   "note": 60,
+   "vel": 0,
+   "tune": 13.2,
+   "loopStart": 1.74948,
+   "loopEnd": 2.95082,
+   "file": "60.flac"
+  },
+  {
+   "note": 64,
+   "vel": 0,
+   "tune": 0.1,
+   "loopStart": 1.75057,
+   "loopEnd": 2.95109,
+   "file": "64.flac"
+  },
+  {
+   "note": 69,
+   "vel": 0,
+   "tune": 5.6,
+   "loopStart": 1.75029,
+   "loopEnd": 2.94914,
+   "file": "69.flac"
+  },
+  {
+   "note": 72,
+   "vel": 0,
+   "tune": -0.6,
+   "loopStart": 1.74973,
+   "loopEnd": 2.94918,
+   "file": "72.flac"
+  },
+  {
+   "note": 76,
+   "vel": 0,
+   "tune": -0.4,
+   "loopStart": 1.75018,
+   "loopEnd": 2.94957,
+   "file": "76.flac"
+  },
+  {
+   "note": 81,
+   "vel": 0,
+   "tune": 0.1,
+   "loopStart": 1.74971,
+   "loopEnd": 2.94998,
+   "file": "81.flac"
+  },
+  {
+   "note": 84,
+   "vel": 0,
+   "tune": 1.1,
+   "loopStart": 1.75023,
+   "loopEnd": 2.95036,
+   "file": "84.flac"
+  },
+  {
+   "note": 88,
+   "vel": 0,
+   "tune": -2.6,
+   "loopStart": 1.75023,
+   "loopEnd": 2.94995,
+   "file": "88.flac"
+  },
+  {
+   "note": 93,
+   "vel": 0,
+   "tune": 0.7,
+   "loopStart": 1.75005,
+   "loopEnd": 2.94991,
+   "file": "93.flac"
+  },
+  {
+   "note": 96,
+   "vel": 0,
+   "tune": -0.9,
+   "loopStart": 1.66438,
+   "loopEnd": 2.86417,
+   "file": "96.flac"
+  }
+ ]
+}

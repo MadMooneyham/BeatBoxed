@@ -15,7 +15,7 @@ const db = (x) => (x > 0 ? 20 * Math.log10(x) : -Infinity);
 export async function renderTrack(def, { seconds = 16, fullness = 1, from = 32 } = {}) {
   const sr = SAMPLE_RATE, ctx = new OfflineAudioContext(2, sr * seconds, sr);
   const e = new Engine(ctx), song = compile(def);
-  await e.ready;                                     // (the X0X instruments)
+  await e.prepare(song);                             // (the X0X instruments, the recordings it uses)
   const seq = new Sequencer(e, song, () => fullness);
   seq.t0 = -song.secAt(from);                        // so beat `from` is at time 0
   // skip what comes before `from`

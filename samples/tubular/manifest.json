@@ -1,0 +1,33 @@
+{
+ "name": "tubular",
+ "sampleRate": 44100,
+ "layers": 2,
+ "loop": false,
+ "credit": "Versilian Community Sample Library (Versilian Studios, CC0 1.0): Tubular Bells",
+ "zones": [
+  {
+   "note": 60,
+   "vel": 0,
+   "tune": -0.0,
+   "file": "60a.flac"
+  },
+  {
+   "note": 62,
+   "vel": 1,
+   "tune": -0.0,
+   "file": "62b.flac"
+  },
+  {
+   "note": 68,
+   "vel": 1,
+   "tune": -0.0,
+   "file": "68b.flac"
+  },
+  {
+   "note": 70,
+   "vel": 1,
+   "tune": -0.0,
+   "file": "70b.flac"
+  }
+ ]
+}

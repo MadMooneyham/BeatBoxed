@@ -10,6 +10,7 @@
 
 import { mtof } from './theory.js';
 import { X0XHost, TRACKS } from './x0x.js';
+import { loadSets, loaded, playSet, playHit } from './samples.js';
 
 export const SAMPLE_RATE = 44100;
 const OUT_GAIN = 0.42;
@@ -275,6 +276,12 @@ export class Engine {
 
   /** Render ahead the notes a song's piano and guitar layers (and its lead) will play, so none is computed in
    *  the middle of the music. */
+  /** Everything a song needs before it plays: the X0X instruments and the recordings it uses. Resolves when they
+   *  have loaded or given up (their synth voices play then); a song can start without waiting, synth voices first. */
+  prepare(song) {
+    return Promise.all([this.ready, loadSets(sampleSetsFor(song))]);
+  }
+
   warm(song) {
     const parts = [...song.layers.map((l) => ({ inst: l.inst, opts: l.opts ?? {}, notes: l.events.map((e) => [e.note, e.vel]) })),
       ...song.chart.filter((n) => n.kind === 'tap').map((n) => { const L = n.voice ?? song.def.lead ?? {}; return [L, ...(L.with ?? [])].map((v) => ({ inst: v.inst, opts: v.opts ?? {}, notes: [1, 0.8, 0.5, 0.4].map((g) => [n.pitch + (v.octave ?? 0) * 12, g * (v === L ? 1 : v.gain ?? 0.5)]) })); }).flat()];
@@ -1369,6 +1376,89 @@ export function machineVoice(machine, inst, opts = {}, voiceName = '') {
   const m808 = { kick: 'bd', snare: 'sd', clap: 'cp', hat: voiceName === 'open' ? 'oh' : 'ch', tom, rim: 'rs', cowbell: 'cb', ride: 'cy', crash: 'cy' };
   const m909 = { kick: 'bd', snare: 'sd', clap: 'cp', hat: voiceName === 'open' ? 'oh' : 'ch', tom, rim: 'rs', ride: 'rd', crash: 'cr' };
   return ({ tr808: m808, tr909: m909 }[machine] ?? {})[inst] ?? null;
+}
+
+// ---- the sampled voices (js/samples.js): real instruments, recorded ----
+// Each plays its recordings once they have loaded (Engine.prepare loads what a song uses), its synth voice until
+// then or where they won't (kept as INST.<name>Synth; opts.synth: true asks for it). set: the recordings' name, or
+// a function of (opts, dur) choosing; level: its loudness beside the synth voice it replaces (measured); a, r: its
+// attack and release unless the song's opts give them. A voice without a synth original falls back to `standin`.
+const SAMPLED = {
+  piano: { set: (o) => (o.upright ? 'upright-piano' : 'piano'), sets: ['piano', 'upright-piano'], level: 2.3, gainRef: 0.7 },
+  strings: { set: (o) => (o.pizz ? 'pizz' : 'strings'), sets: ['strings', 'pizz'], level: 2.3, a: 0.06, r: 0.45 },
+  trumpet: { synthIf: (o) => o.mute, set: (o, dur) => (dur < 0.22 ? 'trumpet-stac' : 'trumpet'), sets: ['trumpet', 'trumpet-stac'], level: 1.05, a: 0.01, r: 0.15 },
+  flute: { set: 'flute', level: 1.25, a: 0.03, r: 0.25 },
+  clarinet: { set: 'clarinet', level: 0.95, a: 0.02, r: 0.2 },
+  upright: { set: 'upright', level: 0.5 },
+  // voices that are new with the recordings (their stand-ins where they haven't loaded)
+  horn: { set: 'horn', level: 0.46, a: 0.03, r: 0.3, standin: 'brass' },
+  trombone: { set: 'trombone', level: 1.27, a: 0.02, r: 0.25, standin: 'brass' },
+  oboe: { set: 'oboe', level: 0.54, a: 0.02, r: 0.2, standin: 'clarinet' },
+  sax: { set: 'sax', level: 0.69, a: 0.015, r: 0.2, standin: 'clarinet' },
+  harp: { set: 'harp', level: 0.6, standin: 'pluck' },
+  pipeorgan: { set: 'pipe-organ', level: 0.41, a: 0.04, r: 0.4, standin: 'organ' },
+  vibes: { set: 'vibes', level: 0.35, standin: 'bell' },
+  glock: { set: 'glock', level: 0.95, standin: 'bell' },
+  tubular: { set: 'tubular', level: 0.55, standin: 'bell' },
+  marimba: { set: 'marimba', level: 0.5, standin: 'pluck' },
+  pizz: { set: 'pizz', level: 0.6, standin: 'pluck' },
+};
+for (const [name, v] of Object.entries(SAMPLED)) {
+  const synth = INST[name] ?? ((...a) => (INST[`${v.standin}Synth`] ?? INST[v.standin])(...a));   // (the stand-in's synth: never a recording that may not be there)
+  INST[`${name}Synth`] = synth;
+  INST[name] = (e, dest, t, n, dur, vel, o) => {
+    const set = !o.synth && !v.synthIf?.(o) && loaded(typeof v.set === 'function' ? v.set(o, dur) : v.set);
+    if (!set) return synth(e, dest, t, n, dur, vel, o);
+    // the synth voice's opts that mean something for a recording: its gain (piano), attack and release, a cutoff
+    // (a gentle low-pass) or the clarinet's dark (the same, from 7 kHz down)
+    const cutoff = o.cutoff ?? (o.dark != null ? 7000 * (1 - 0.75 * o.dark) : undefined);
+    const level = v.level * (o.level ?? 1) * (v.gainRef && o.gain != null ? o.gain / v.gainRef : 1);
+    playSet(e, set, dest, t, n, dur, vel, { a: o.a ?? v.a, r: o.r ?? v.r, level, cutoff, detune: o.detune, pan: o.pan });
+  };
+}
+// The brass section: horns and trombones under the tune, trumpets on top from G3 up (each its own recording, a few
+// cents apart, so it sounds like players); short notes the trumpets' staccato.
+INST.brassSynth = INST.brass;
+INST.brass = (e, dest, t, n, dur, vel, o) => {
+  if (o.synth || !loaded('horn') || !loaded('trumpet')) return INST.brassSynth(e, dest, t, n, dur, vel, o);
+  const p = { a: o.a, r: o.r, cutoff: o.cutoff };
+  INST.horn(e, dest, t, n, dur, vel * 0.8, { ...p, detune: -6, pan: -0.25 });
+  if (n < 62) INST.trombone(e, dest, t, n, dur, vel * 0.7, { ...p, detune: 5, pan: 0.2 });
+  if (n >= 55) INST.trumpet(e, dest, t, n, dur, vel * 0.85, { ...p, detune: 4, pan: 0.25 });
+};
+SAMPLED.brass = { sets: ['horn', 'trombone', 'trumpet', 'trumpet-stac'] };
+
+// The percussion, recorded: one-shots, the layer by velocity, round robins in turn (js/samples.js playHit). piece:
+// which of the set's pieces a hit plays (from the synth voice's opts: the conga's pitch picks quinto, conga or tumba).
+let shakeDir = 0;
+const HIT = {
+  conga: { set: 'congas', level: 0.62, piece: (o) => (o.slap ? 'slap' : (o.pitch ?? 220) >= 260 ? 'quinto' : (o.pitch ?? 220) >= 180 ? 'conga' : 'tumba') },
+  bongo: { set: 'bongos', level: 1.0, piece: (o) => ((o.pitch ?? 400) >= 350 ? 'hi' : 'lo'), standin: 'conga' },
+  shaker: { set: 'shaker', level: 0.3, piece: () => (shakeDir++ % 2 ? 'up' : 'down') },
+  cowbell: { set: 'cowbell', level: 0.3, piece: () => 'hit' },
+  tambourine: { set: 'tambourine', level: 0.25, piece: () => 'hit', standin: 'shaker' },
+  claves: { set: 'claves', level: 0.5, piece: () => 'hit', standin: 'rim' },
+  woodblock: { set: 'woodblock', level: 0.35, piece: () => 'hit', standin: 'rim' },
+};
+for (const [name, v] of Object.entries(HIT)) {
+  const synth = INST[name] ?? ((...a) => (INST[`${v.standin}Synth`] ?? INST[v.standin])(...a));
+  INST[`${name}Synth`] = synth;
+  INST[name] = (e, dest, t, n, dur, vel, o) => {
+    const set = !o.synth && loaded(v.set);
+    if (!set) return synth(e, dest, t, n, dur, vel, o);
+    playHit(e, set, dest, t, v.piece(o), vel, { level: v.level * (o.level ?? 1), pan: o.pan, cutoff: o.cutoff });
+  };
+  SAMPLED[name] = { sets: [v.set] };
+}
+
+/** The recordings a song uses: every sampled voice in its layers, leads and stacks. */
+export function sampleSetsFor(song) {
+  const insts = new Set(song.layers.flatMap((l) => [l.inst, ...Object.values(l.kit ?? {}).map((k) => k.inst), ...l.events.map((ev) => ev.voice)]));
+  const lead = (L) => { if (!L) return; insts.add(L.inst); for (const w of L.with ?? []) insts.add(w.inst); };
+  lead(song.def.lead);
+  for (const s of Object.values(song.def.sections ?? {})) lead(s.lead);
+  for (const n of song.chart) lead(n.voice);
+  return [...insts].flatMap((i) => SAMPLED[i]?.sets ?? (SAMPLED[i] ? [SAMPLED[i].set] : []));
 }
 
 // The drum machines' voices where the X0X instruments can't play: the nearest synth voice.

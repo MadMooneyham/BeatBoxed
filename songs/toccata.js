@@ -50,25 +50,25 @@ const CADENCE = 'E5+A5 = = = = = = . F5+A5 = = = = = = . | D5+G5 = = = = = = = =
 const RUNCH = 'Dm A7 Dm Dm';
 const CASCH = 'Edim,Dm C,Bb Am,Gm F,Edim Dm,A7 A7';
 
-// the church organ: full drawbars, a slow rotor, an octave of pedal under it
-const ORGAN = { inst: 'organ', opts: { bars: [8, 8, 6, 8, 5, 7], rotor: 'slow' }, sparkle: false, bus: { gain: 0.95, reverb: 0.75, delay: 0.1 },
-  with: [{ inst: 'organ', octave: -1, gain: 0.5, opts: { bars: [8, 6, 0, 4, 0, 0], rotor: 'slow' } }] };
+// the church organ: a real pipe organ (VCSL's, loud registration), its pedal an octave under it
+const ORGAN = { inst: 'pipeorgan', sparkle: false, bus: { gain: 0.95, reverb: 0.75, delay: 0.1 },
+  with: [{ inst: 'pipeorgan', octave: -1, gain: 0.5}] };
 // the runs: a saw and the organ together, a dirty electro bass an octave down
 const DARK = { inst: 'supersaw', opts: { cutoff: 2800, voices: 5, detune: 14, env: 3, snap: 0.04, r: 0.08 }, sparkle: false,
   bus: { gain: 0.85, reverb: 0.35, delay: 0.2 },
-  with: [{ inst: 'organ', gain: 0.4, opts: { bars: [8, 8, 6, 8, 5, 7], rotor: 'slow' } },
+  with: [{ inst: 'pipeorgan', gain: 0.4},
          { inst: 'electro', octave: -1, gain: 0.22, opts: { cutoff: 900, drive: 2 } }] };
 // an octave up: a screaming synth over a saw, the organ an octave down
 const SCREAM = { inst: 'screech', opts: { bend: 80, sweep: 3200, drive: 1.6 }, sparkle: false, bus: { gain: 0.8, reverb: 0.35, delay: 0.25 },
   with: [{ inst: 'supersaw', gain: 0.3, opts: { cutoff: 3200, voices: 5, detune: 16, env: 3, r: 0.1 } },
-         { inst: 'organ', octave: -1, gain: 0.35, opts: { bars: [8, 8, 6, 8, 5, 7], rotor: 'slow' } }] };
+         { inst: 'pipeorgan', octave: -1, gain: 0.35}] };
 // the chase: a harpsichord-ish pluck, an acid an octave down, a glint of bell
 const HARPSI = { inst: 'pluck', opts: { cutoff: 1500, q: 1.5, decay: 0.2 }, sparkle: false, bus: { gain: 0.9, reverb: 0.3, delay: 0.3 },
   with: [{ inst: 'acid', octave: -1, gain: 0.25, opts: { cutoff: 500, q: 8, env: 3, decay: 0.15, drive: 1.1 } },
          { inst: 'bell', octave: 1, gain: 0.12, opts: { decay: 0.4, index: 3, ratio: 3.5 } }] };
 // in the dark: the choir, the organ, low strings
 const CHOIR = { inst: 'choir', opts: { vowel: 'ah', a: 0.05, r: 0.8 }, sparkle: false, bus: { gain: 0.95, reverb: 0.8, delay: 0.15 },
-  with: [{ inst: 'organ', gain: 0.4, opts: { bars: [8, 8, 6, 8, 5, 7], rotor: 'slow' } }, { inst: 'strings', octave: -1, gain: 0.3, opts: { a: 0.05, r: 0.8 } }] };
+  with: [{ inst: 'pipeorgan', gain: 0.4 }, { inst: 'strings', octave: -1, gain: 0.3, opts: { a: 0.05, r: 0.8 } }] };
 // the last drop: everything
 const FINAL = { ...DARK, with: [...DARK.with, { inst: 'screech', octave: 1, gain: 0.18, opts: { bend: 60, sweep: 3000, drive: 1.3 } },
   { inst: 'choir', gain: 0.25, opts: { vowel: 'ah', a: 0.03, r: 0.5 } }] };
@@ -95,8 +95,8 @@ export default {
 
   layers: [
     // ---- the cathedral: his pedal D (an A over it), a bell tolling, a horror pad
-    { name: 'pedal', core: true, part: 'riff', inst: 'organ', step: 1, legato: 1.02, pattern: 'D2 - - - - - - - - - - - - - - -',
-      opts: { bars: [8, 6, 0, 4, 0, 0], rotor: 'slow' }, bus: { gain: 0.42, reverb: 0.6, lp: 900 } },
+    { name: 'pedal', core: true, part: 'riff', inst: 'pipeorgan', step: 1, legato: 1.02, pattern: 'D2 - - - - - - - - - - - - - - -',
+      bus: { gain: 0.42, reverb: 0.6, lp: 900 } },
     { name: 'toll', core: true, only: [...DARKNESS], part: 'riff', inst: 'bell', step: 1, pattern: 'D3 . . . . . . . A2 . . . . . . .',
       opts: { decay: 4, index: 2.5, ratio: 1.41 }, bus: { gain: 0.32, reverb: 0.8, pan: -0.2 } },
     { name: 'dread', core: true, only: ['intro', 'chord', 'breakdown', 'chaseA', 'chaseB', 'outro'], part: 'chords', inst: 'strings', center: 55, legato: 1.03,

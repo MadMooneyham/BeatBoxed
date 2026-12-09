@@ -1,0 +1,63 @@
+{
+ "name": "marimba",
+ "sampleRate": 44100,
+ "layers": 1,
+ "loop": false,
+ "credit": "Versilian Community Sample Library (Versilian Studios, CC0 1.0): Marimba",
+ "zones": [
+  {
+   "note": 48,
+   "vel": 0,
+   "tune": -7.6,
+   "file": "48.flac"
+  },
+  {
+   "note": 55,
+   "vel": 0,
+   "tune": -0.0,
+   "file": "55.flac"
+  },
+  {
+   "note": 59,
+   "vel": 0,
+   "tune": -3.6,
+   "file": "59.flac"
+  },
+  {
+   "note": 65,
+   "vel": 0,
+   "tune": -0.2,
+   "file": "65.flac"
+  },
+  {
+   "note": 72,
+   "vel": 0,
+   "tune": -4.9,
+   "file": "72.flac"
+  },
+  {
+   "note": 79,
+   "vel": 0,
+   "tune": 1.9,
+   "file": "79.flac"
+  },
+  {
+   "note": 83,
+   "vel": 0,
+   "tune": -0.4,
+   "file": "83.flac"
+  },
+  {
+   "note": 89,
+   "vel": 0,
+   "tune": -0.0,
+   "file": "89.flac"
+  },
+  {
+   "note": 96,
+   "vel": 0,
+   "tune": -0.0,
+   "file": "96.flac"
+  }
+ ]
+}

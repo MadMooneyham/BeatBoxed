@@ -8,14 +8,14 @@
 // Format: see DESIGN.md "Song files".
 
 // the rave piano: bright, hammered, driven, in a big room
-const PIANO = { inst: 'piano', opts: { gain: 0.4, r: 0.3 }, bus: { gain: 0.5, drive: 0.3, hp: 180, reverb: 0.4, delay: 0.2 }, sparkle: false,
-  with: [{ inst: 'piano', octave: 1, gain: 0.25, opts: { gain: 0.8, r: 0.2 } }] };
+const PIANO = { inst: 'piano', opts: { gain: 0.4, r: 0.3, level: 1.55 }, bus: { gain: 0.5, drive: 0.3, hp: 180, reverb: 0.4, delay: 0.2 }, sparkle: false,
+  with: [{ inst: 'piano', octave: 1, gain: 0.25, opts: { gain: 0.8, r: 0.2, level: 1.55 } }] };
 // the anthem lead: eleven saws with an octave on top, a hoover growling under
 const SAW = { inst: 'supersaw', opts: { cutoff: 6000, voices: 11, detune: 28, env: 1.5, drive: 1, r: 0.25 }, sparkle: false,
   with: [{ inst: 'supersaw', octave: 1, gain: 0.3, opts: { cutoff: 5000, voices: 7, detune: 20 } }, { inst: 'hoover', octave: -1, gain: 0.3, opts: { swoop: 0.6, cutoff: 3000 } }] };
 // the break: a plucked saw with an echo
 const PLUCK = { inst: 'supersaw', opts: { cutoff: 3000, voices: 7, detune: 16, env: 7, snap: 0.05, a: 0.003, r: 0.15 }, sparkle: false,
-  with: [{ inst: 'piano', gain: 0.35, opts: { gain: 0.8 } }] };
+  with: [{ inst: 'piano', gain: 0.35, opts: { gain: 0.8, level: 1.55 } }] };
 
 // Beethoven's tune, a phrase at a time (each of his quarter notes is a beat: two eighth steps)
 const A1 = 'F#5 - F#5 - G5 - A5 - | A5 - G5 - F#5 - E5 - | D5 - D5 - E5 - F#5 - | F#5 - - E5 E5 - - - | ';
@@ -43,7 +43,7 @@ export default {
   key: 'D major',
   theme: { scene: 'eclipse', hues: [320, 55], corona: 50 },
   duck: 0.55,
-  mix: { room: 'hall', size: 2.6, wet: 0.75, glue: -14, ratio: 3, pingpong: true, level: 1.35 },
+  mix: { room: 'hall', size: 2.6, wet: 0.75, glue: -14, ratio: 3, pingpong: true, level: 1.555 },
   delay: { beats: 0.75, feedback: 0.35 },
   lead: { ...SAW, bus: { gain: 1, reverb: 0.35, delay: 0.25 } },
 
@@ -51,7 +51,7 @@ export default {
     // core: the piano's chords (not in the drops: the supersaws have them) and a soft pad
     { name: 'piano', core: true, only: ['intro', 'verse', 'verse2', 'build', 'echo', 'breakdown', 'outro'], part: 'chords', inst: 'piano',
       center: 62, pattern: { default: 'x..x..x...x..x..', verse: 'x.......x.......', echo: 'x..x..x...x..x..' }, legato: 0.6,
-      opts: { gain: 0.5 }, bus: { gain: 0.28, hp: 200, reverb: 0.4 } },
+      opts: { gain: 0.5, level: 1.55 }, bus: { gain: 0.28, hp: 200, reverb: 0.4 } },
     { name: 'pad', core: true, part: 'chords', inst: 'supersaw', center: 66, legato: 1.02,
       opts: { cutoff: 1800, voices: 9, detune: 22, a: 0.3, r: 1 }, bus: { gain: 0.3, reverb: 0.6, lpMove: { intro: [400, 1200], verse: [900, 1400], verse2: [1200, 2200], build: [1500, 9000], breakdown: [600, 3500], outro: [2000, 500] } } },
     // the beat: half time under the second verse and the break, four to the floor in the drops

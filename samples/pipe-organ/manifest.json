@@ -1,0 +1,177 @@
+{
+ "name": "pipe-organ",
+ "sampleRate": 44100,
+ "layers": 1,
+ "loop": true,
+ "credit": "Versilian Community Sample Library (Versilian Studios, CC0 1.0): Pipe Organ (loud registration, with pedal)",
+ "zones": [
+  {
+   "note": 24,
+   "vel": 0,
+   "tune": -0.0,
+   "loopStart": 1.74964,
+   "loopEnd": 2.95841,
+   "file": "24.flac"
+  },
+  {
+   "note": 27,
+   "vel": 0,
+   "tune": -4.1,
+   "loopStart": 1.75029,
+   "loopEnd": 2.95497,
+   "file": "27.flac"
+  },
+  {
+   "note": 30,
+   "vel": 0,
+   "tune": -3.3,
+   "loopStart": 1.74957,
+   "loopEnd": 2.95823,
+   "file": "30.flac"
+  },
+  {
+   "note": 33,
+   "vel": 0,
+   "tune": -1.4,
+   "loopStart": 1.74968,
+   "loopEnd": 2.94921,
+   "file": "33.flac"
+  },
+  {
+   "note": 36,
+   "vel": 0,
+   "tune": -2.3,
+   "loopStart": 1.7498,
+   "loopEnd": 2.9554,
+   "file": "36.flac"
+  },
+  {
+   "note": 39,
+   "vel": 0,
+   "tune": -0.8,
+   "loopStart": 1.74975,
+   "loopEnd": 2.94508,
+   "file": "39.flac"
+  },
+  {
+   "note": 42,
+   "vel": 0,
+   "tune": -1.5,
+   "loopStart": 1.7498,
+   "loopEnd": 2.94916,
+   "file": "42.flac"
+  },
+  {
+   "note": 45,
+   "vel": 0,
+   "tune": 1.4,
+   "loopStart": 1.75036,
+   "loopEnd": 2.95034,
+   "file": "45.flac"
+  },
+  {
+   "note": 48,
+   "vel": 0,
+   "tune": -0.0,
+   "loopStart": 1.75014,
+   "loopEnd": 2.94866,
+   "file": "48.flac"
+  },
+  {
+   "note": 51,
+   "vel": 0,
+   "tune": 2.9,
+   "loopStart": 1.75016,
+   "loopEnd": 2.94907,
+   "file": "51.flac"
+  },
+  {
+   "note": 54,
+   "vel": 0,
+   "tune": -0.0,
+   "loopStart": 1.74948,
+   "loopEnd": 2.95025,
+   "file": "54.flac"
+  },
+  {
+   "note": 57,
+   "vel": 0,
+   "tune": -0.0,
+   "loopStart": 1.74952,
+   "loopEnd": 2.95029,
+   "file": "57.flac"
+  },
+  {
+   "note": 60,
+   "vel": 0,
+   "tune": 1.4,
+   "loopStart": 1.74977,
+   "loopEnd": 2.95098,
+   "file": "60.flac"
+  },
+  {
+   "note": 63,
+   "vel": 0,
+   "tune": 1.8,
+   "loopStart": 1.75014,
+   "loopEnd": 2.9498,
+   "file": "63.flac"
+  },
+  {
+   "note": 66,
+   "vel": 0,
+   "tune": -0.0,
+   "loopStart": 1.75007,
+   "loopEnd": 2.95016,
+   "file": "66.flac"
+  },
+  {
+   "note": 69,
+   "vel": 0,
+   "tune": -0.0,
+   "loopStart": 1.75059,
+   "loopEnd": 2.94984,
+   "file": "69.flac"
+  },
+  {
+   "note": 72,
+   "vel": 0,
+   "tune": 0.3,
+   "loopStart": 1.74995,
+   "loopEnd": 2.95018,
+   "file": "72.flac"
+  },
+  {
+   "note": 75,
+   "vel": 0,
+   "tune": -0.0,
+   "loopStart": 1.74982,
+   "loopEnd": 2.9502,
+   "file": "75.flac"
+  },
+  {
+   "note": 78,
+   "vel": 0,
+   "tune": 0.7,
+   "loopStart": 1.74959,
+   "loopEnd": 2.95052,
+   "file": "78.flac"
+  },
+  {
+   "note": 81,
+   "vel": 0,
+   "tune": -0.0,
+   "loopStart": 1.75007,
+   "loopEnd": 2.94977,
+   "file": "81.flac"
+  },
+  {
+   "note": 84,
+   "vel": 0,
+   "tune": -0.0,
+   "loopStart": 1.74989,
+   "loopEnd": 2.94977,
+   "file": "84.flac"
+  }
+ ]
+}
