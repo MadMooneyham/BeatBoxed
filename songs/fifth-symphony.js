@@ -19,8 +19,9 @@ const BUILD = 'G4 - G4 - G4 - Eb4 - | G4 - G4 - G4 - Eb4 - | G4 G4 G4 Eb4 G4 G4 
 const CH_STACK = 'Cm Cm Cm,G7 G7', CH_MOTIF = 'Cm G7', CH_SECOND = 'Eb Bb7 Bbm Eb7';
 
 // the orchestra in unison: strings, brass, timpani's weight under it
-const TUTTI = { inst: 'strings', opts: { a: 0.01, r: 0.4, cutoff: 5000, vibrato: 3 }, sparkle: false, bus: { gain: 0.9, reverb: 0.5, delay: 0.1 },
-  with: [{ inst: 'brass', gain: 0.5, opts: { a: 0.01, r: 0.3, cutoff: 3000 } }, { inst: 'strings', octave: -1, gain: 0.45, opts: { a: 0.01, r: 0.4, cutoff: 3000 } }] };
+const TUTTI = { inst: 'strings', opts: { a: 0.01, r: 0.4, cutoff: 2800, vibrato: 3 }, sparkle: false, bus: { gain: 0.9, reverb: 0.5, delay: 0.1 },
+  with: [{ inst: 'brass', gain: 0.5, opts: { a: 0.01, r: 0.3, cutoff: 3000 } }, { inst: 'strings', octave: -1, gain: 0.45, opts: { a: 0.01, r: 0.4, cutoff: 3000 } },
+         { inst: 'trombone', octave: -1, gain: 0.4 }] };
 // the hard trance lead: a driven saw, a hoover an octave down, a 303 inside
 const HARD = { inst: 'supersaw', opts: { cutoff: 3800, voices: 9, detune: 22, env: 3, snap: 0.04, r: 0.12, drive: 1.2 }, sparkle: false,
   bus: { gain: 0.8, reverb: 0.3, delay: 0.35 },
@@ -31,9 +32,9 @@ const HORNS = { inst: 'horn', sparkle: false, bus: { gain: 0.9, reverb: 0.45, de
   with: [{ inst: 'brass', gain: 0.5, opts: { a: 0.02, r: 0.4, cutoff: 2800 } }, { inst: 'supersaw', gain: 0.3, opts: { cutoff: 3200, voices: 7, detune: 18, r: 0.2 } }] };
 // the second theme, dolce: a soft lead over strings, then the saw in the drops
 const DOLCE = { inst: 'lead', opts: { cutoff: 2600, vibrato: 6, a: 0.03, r: 0.5 }, sparkle: false, bus: { gain: 0.82, reverb: 0.5, delay: 0.4 },
-  with: [{ inst: 'strings', gain: 0.4, opts: { a: 0.1, r: 0.7, cutoff: 5000, vibrato: 5 } }, { inst: 'bell', octave: 1, gain: 0.12, opts: { decay: 0.6, index: 1.5, ratio: 3.5 } }] };
+  with: [{ inst: 'strings', gain: 0.4, opts: { a: 0.1, r: 0.7, cutoff: 2800, vibrato: 5 } }, { inst: 'horn', octave: -1, gain: 0.3 }] };
 const FINAL = { ...HARD, with: [...HARD.with, { inst: 'brass', gain: 0.3, opts: { a: 0.01, r: 0.3, cutoff: 3200 } },
-  { inst: 'strings', octave: 1, gain: 0.2, opts: { a: 0.01, r: 0.4, cutoff: 7000 } }] };
+  { inst: 'trombone', octave: -1, gain: 0.4 }] };
 
 const DROPS = ['dropA', 'dropB', 'callDrop', 'secondDrop', 'finalA', 'finalB', 'finalC'];
 const FINALS = ['finalA', 'finalB', 'finalC'];

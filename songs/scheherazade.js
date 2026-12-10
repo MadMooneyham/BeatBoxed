@@ -30,17 +30,16 @@ const VIOLIN = { inst: 'strings', opts: { a: 0.04, r: 0.7, cutoff: 5200, vibrato
 const TWIST = { inst: 'acid', opts: { cutoff: 1800, q: 14, env: 6, decay: 0.18, drive: 1.6 }, sparkle: false, bus: { gain: 0.82, reverb: 0.3, delay: 0.45 },
   with: [{ inst: 'screech', octave: 1, gain: 0.14, opts: { bend: 120, sweep: 3200, drive: 1 } },
          { inst: 'pluck', octave: 1, gain: 0.25, opts: { cutoff: 3500, decay: 0.12 } }] };
-// the drop lead: a bright full-on saw, the 303 inside, a pluck and bell an octave up
+// the drop lead: a bright full-on saw, the 303 inside, a pluck an octave up
 const SAW = { inst: 'supersaw', opts: { cutoff: 4200, voices: 7, detune: 16, env: 2, snap: 0.04, r: 0.1 }, sparkle: false,
   bus: { gain: 0.82, reverb: 0.3, delay: 0.45 },
   with: [{ inst: 'acid', gain: 0.25, opts: { cutoff: 1800, q: 12, env: 4, decay: 0.14, drive: 1.3 } },
-         { inst: 'pluck', octave: 1, gain: 0.22, opts: { cutoff: 3400, decay: 0.1 } },
-         { inst: 'bell', octave: 1, gain: 0.12, opts: { decay: 0.5, index: 2, ratio: 3.5 } }] };
+         { inst: 'pluck', octave: 1, gain: 0.22, opts: { cutoff: 3400, decay: 0.1 } }] };
 // the sultan in the drop: a low saw, brass, a hoover an octave down
 const THRONE = { inst: 'supersaw', opts: { cutoff: 3000, voices: 7, detune: 20, env: 3, snap: 0.05, r: 0.15, drive: 0.6 }, sparkle: false,
   bus: { gain: 0.82, reverb: 0.4, delay: 0.3 },
   with: [{ inst: 'brass', gain: 0.4, opts: { a: 0.02, r: 0.4, cutoff: 2600 } }, { inst: 'hoover', octave: -1, gain: 0.25, opts: { swoop: 0.3, cutoff: 2400 } }] };
-const FINAL = { ...SAW, with: [...SAW.with, { inst: 'strings', gain: 0.3, opts: { a: 0.02, r: 0.4, cutoff: 6000, vibrato: 6 } },
+const FINAL = { ...SAW, with: [...SAW.with, { inst: 'strings', gain: 0.3, opts: { a: 0.02, r: 0.4, cutoff: 4000, vibrato: 6 } },
   { inst: 'hoover', octave: -1, gain: 0.18, opts: { swoop: 0.3, cutoff: 2600 } }] };
 
 const DROPS = ['dropA', 'dropB', 'twist', 'finalA', 'finalB', 'finalC'];
