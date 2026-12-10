@@ -91,8 +91,9 @@ export class Sequencer {
         if (want === l.on) continue;
         l.on = want;
         const g = l.gate.gain;
-        g.cancelScheduledValues(t);
-        g.setValueAtTime(want ? 0 : 1, t);
+        // (from wherever the gain is: a layer still fading when the player's fullness turns it back used to jump to
+        // 0 or 1 first, a click at a moment that depends on the playing: David's "random crackle", 2026-12-10)
+        if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(t); else { g.cancelScheduledValues(t); g.setValueAtTime(want ? 0 : 1, t); }
         const fade = (want ? l.def.fadeIn ?? 1 : l.def.fadeOut ?? 2) * song.spbAt(bar.startBeat);
         g.linearRampToValueAtTime(want ? 1 : 0, t + fade);
         l.liveUntil = want ? Infinity : t + fade;
@@ -154,7 +155,7 @@ export class Sequencer {
         g.cancelScheduledValues(t);
         for (let i = 0; i < len; i++) {
           const at = t + i * step, on = steps[i] === 'x';
-          g.setValueAtTime(on ? 1 : 0.06, at);
+          g.setTargetAtTime(on ? 1 : 0.06, at, 0.0015);   // (each step's edge over a few ms: an instant one clicks)
           if (on) g.setTargetAtTime(0.5, at + step * 0.4, step * 0.3);
         }
       }

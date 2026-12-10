@@ -1438,10 +1438,10 @@ export const INST = {
     [2, 4, 8].forEach((k, part) => {
       for (let i = 0; i < k; i++) {
         const a = t + part * third + (i * third) / k, len = third / k;
-        g.setValueAtTime(1, a); g.setValueAtTime(0, a + len * 0.55);
+        g.setTargetAtTime(1, a, 0.0015); g.setTargetAtTime(0, a + len * 0.55, 0.0015);   // (edges over a few ms: instant ones click)
       }
     });
-    g.setValueAtTime(1, t + dur);
+    g.setTargetAtTime(1, t + dur, 0.0015);
   },
   // tapestop: the backing slows to a stop (its delay bending longer: the pitch falls to nothing), then snaps back
   tapestop(e, _dest, t, _n, dur) {
@@ -1449,7 +1449,7 @@ export const INST = {
     const curve = new Float32Array(n);
     for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * T; curve[i] = Math.min(1.15, (x * x) / (2 * T)); }   // pitch 1 - x/T
     d.cancelScheduledValues(t); d.setValueAtTime(0, t); d.setValueCurveAtTime(curve, t + 0.001, T); d.setValueAtTime(0, t + T + 0.01);
-    g.cancelScheduledValues(t); g.setValueAtTime(1, t + T * 0.7); g.linearRampToValueAtTime(0, t + T); g.setValueAtTime(1, t + T + 0.012);
+    g.cancelScheduledValues(t); g.setValueAtTime(1, t + T * 0.7); g.linearRampToValueAtTime(0, t + T); g.setValueAtTime(0, t + T + 0.012); g.linearRampToValueAtTime(1, t + T + 0.016);
     f.cancelScheduledValues(t); f.setValueAtTime(20000, t); f.exponentialRampToValueAtTime(700, t + T); f.setValueAtTime(20000, t + T + 0.01);
   },
   // dive: the backing goes under water (its low-pass closing), back up dry on the downbeat
@@ -1463,7 +1463,7 @@ export const INST = {
   revswell(e, dest, t, _n, dur, vel) {
     const { ctx } = e, ns = e.noise(t, dur + 0.05), hp = lp(ctx, 2500, 0.7, 'highpass'), bp = lp(ctx, 3000, 0.9, 'bandpass'), g = ctx.createGain();
     bp.frequency.setValueAtTime(2000, t); bp.frequency.exponentialRampToValueAtTime(9000, t + dur);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vel * 0.55, t + dur); g.gain.setValueAtTime(0.0001, t + dur + 0.004);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vel * 0.55, t + dur); g.gain.linearRampToValueAtTime(0.0001, t + dur + 0.004);
     ns.connect(hp).connect(bp).connect(g).connect(dest);
   },
   // a crowd's "HEY!": three throats, a vowel sliding eh to ay, a breath of noise, slightly apart
