@@ -16,6 +16,8 @@ import odeToJoy from './ode-to-joy.js';
 import odeToJoyBigRoom from './ode-to-joy-bigroom.js';
 import mountainKing from './mountain-king.js';
 import dustEngine from './dust-engine.js';
+import phosphorLines from './phosphor-lines.js';
+import myceliumDrift from './mycelium-drift.js';
 import canonInD from './canon-in-d.js';
 import greensleeves from './greensleeves.js';
 import planets from './planets.js';
@@ -31,4 +33,5 @@ import toccata from './toccata.js';
 
 export default [firstLightSteps, neonCauseway, tidepoolLanterns, rainyWindowStudy, paperKites, copperTides, glitterFerry,
   openLate, concreteLumen, summitSignal, pixelLanternQuest, velocityBloom, odeToJoy, odeToJoyBigRoom, mountainKing, dustEngine,
+  phosphorLines, myceliumDrift,
   canonInD, greensleeves, swanLake, nachtmusik, entertainer, steamboatBill, canCan, habanera, bacchanale, toccata, planets, raveRelay];
