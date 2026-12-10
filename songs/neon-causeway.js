@@ -15,8 +15,8 @@ export default {
   theme: { scene: 'eclipse', hues: [300, 190], corona: 320 },   // the scene, its colours (HSL hues)
   duck: 0.35,                                    // the sidechain pump: layers dip under each kick
   delay: { beats: 0.75, feedback: 0.42 },
-  lead: { with: [{ inst: 'brass', gain: 0.32, opts: { cutoff: 4500, a: 0.02, r: 0.2 } }, { inst: 'pluck', octave: -1, gain: 0.35, opts: { cutoff: 1500, decay: 0.2 } }, { inst: 'bell', octave: 1, gain: 0.22, opts: { decay: 1.2, index: 1, ratio: 2 } }],   // (voices doubling the tune)
-          inst: 'lead', opts: { cutoff: 3000, vibrato: 14 }, bus: { reverb: 0.35, delay: 0.3 } },
+  lead: { with: [{ inst: 'brass', gain: 0.35, opts: { cutoff: 2500, a: 0.02, r: 0.2 } }, { inst: 'pluck', octave: -1, gain: 0.35, opts: { cutoff: 1500, decay: 0.2 } }, { inst: 'pad', gain: 0.25, opts: { cutoff: 2200, a: 0.02, r: 0.4, detune: 12 } }],   // (voices doubling the tune)
+          inst: 'lead', opts: { cutoff: 2400, vibrato: 14 }, bus: { reverb: 0.35, delay: 0.3, chorus: 0.3 } },
 
   layers: [
     // core: always playing

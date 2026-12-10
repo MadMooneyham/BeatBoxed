@@ -14,8 +14,8 @@ export default {
   swing: 0.3,
   theme: { scene: 'eclipse', hues: [35, 15], corona: 25 },
   delay: { beats: 0.75, feedback: 0.3 },
-  lead: { with: [{ inst: 'brass', gain: 0.35, opts: { cutoff: 2200, r: 0.12 } }, { inst: 'keys', gain: 0.3, opts: { index: 1.6, r: 0.4 } }],   // (voices doubling the tune)
-          inst: 'lead', opts: { cutoff: 1600, vibrato: 6, voices: [['square', -3], ['triangle', 3]] }, bus: { reverb: 0.3, delay: 0.25 } },
+  lead: { with: [{ inst: 'horn', gain: 0.45 }, { inst: 'sax', octave: -1, gain: 0.3 }],   // (voices doubling the tune: a horn section off an old record)
+          inst: 'piano', opts: { gain: 0.8, r: 0.4 }, bus: { reverb: 0.3, delay: 0.25, lofi: true } },
 
   layers: [
     { name: 'keys', core: true, part: 'chords', inst: 'keys', center: 62, pattern: 'x.......x..x....',
