@@ -51,8 +51,8 @@ The screen shows the whole FM-1, and the notes land on its keys: what you see is
 | Difficulty | Keys | Knob turns (the bands with ↻ / ↺) |
 | --- | --- | --- |
 | Easy | Zones (any white key in the lit group of four, any black key for a black note), only the main notes. The rest play by themselves | They play themselves |
-| Normal | Zones, every note | Any knob |
-| Hard | The real keys. A neighbouring key still counts (up to "good") | Any knob, the right way |
+| Normal | Zones, every note | Any knob, either way |
+| Hard | The real keys. A neighbouring key still counts (up to "good") | The named knob (K1-K4, in its colour), either way |
 | Expert | The real keys, exactly | The named knob (K1-K4, in its colour), the right way |
 
 Without an FM-1 the knob turns play themselves on every level.

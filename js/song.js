@@ -12,13 +12,14 @@ export const BLACK_AFTER = [0, 1, 2, 4, 5, 7, 8, 9, 11, 12, 14];
 //          near:  the exact key, or its neighbour in the same row (capped at "good")
 //          exact: the exact key only
 //   knobs  auto:      the turns play themselves (also on every level when no FM-1 is connected)
-//          any:       any knob, either way (the wrong way counts a little less)
-//          direction: any knob, the right way
-//          named:     the named knob (K1-K4, in its group's colour), the right way
+//          any:       any knob, either way
+//          knob:      the named knob (K1-K4, in its group's colour), either way
+//          named:     the named knob, the right way
+//          (David, 2026-12-10: the knob's name comes at Hard, the direction only at Expert, to even the steps out)
 export const LEVELS = {
   easy: { name: 'Easy', match: 'zones', thin: true, knobs: 'auto', about: 'Zones, the main notes; the rest, and the knobs, play themselves' },
-  normal: { name: 'Normal', match: 'zones', thin: false, knobs: 'any', about: 'Zones, every note; any knob' },
-  hard: { name: 'Hard', match: 'near', thin: false, knobs: 'direction', about: 'The real keys (a neighbour still counts); knobs the right way' },
+  normal: { name: 'Normal', match: 'zones', thin: false, knobs: 'any', about: 'Zones, every note; any knob, either way' },
+  hard: { name: 'Hard', match: 'near', thin: false, knobs: 'knob', about: 'The real keys (a neighbour still counts); K1-K4, either way' },
   expert: { name: 'Expert', match: 'exact', thin: false, knobs: 'named', about: 'The real keys, exactly; K1-K4, the right way' },
 };
 

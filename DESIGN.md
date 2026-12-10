@@ -67,11 +67,14 @@ game: the tracks, the visuals and the names are all its own.
 | Level | Chart | A press counts when it is | A knob turn asks for |
 | --- | --- | --- | --- |
 | Easy | The notes on the beat, about a beat apart; the rest play by themselves | any white key in the note's zone (any black key for a black note) | nothing: the turns play themselves |
-| Normal | Every note | the same as Easy | any knob, either way (the wrong way counts at 70%) |
-| Hard | Every note | the exact key, or its neighbour in the same row (capped at "good") | any knob, the right way |
+| Normal | Every note | the same as Easy | any knob, either way |
+| Hard | Every note | the exact key, or its neighbour in the same row (capped at "good") | the named knob, K1-K4, either way |
 | Expert | Every note | the exact key | the named knob, K1-K4, the right way |
 
-**The knobs grow with the levels** (David's idea, 2026-12-08), as the keys go from zones to exact:
+**The knobs grow with the levels** (David's idea, 2026-12-08), as the keys go from zones to exact. The knob's name
+comes at Hard and the direction only at Expert (David, 2026-12-10, evening out the steps: Hard had asked for the
+direction and Expert for the name and direction at once). Below Expert a turn shows no arrows, so nothing asks for
+a way it won't judge; on Expert the arrows are big, the first slice naming the knob:
 
 - **With no FM-1 connected, the turns play themselves** on every level, as on Easy: the computer keyboard has no
   K1-K4. They aren't judged and don't count in the results; their sound sweeps along with the music. (`?knobs`
@@ -205,7 +208,7 @@ scores, and Play. From the FM-1: SELECT or K1-K4 scroll, ALGORITHM picks the lev
   between the taps and the heard clicks is stored (localStorage) and taken off every hit.
 - **Turn notes** are amber bands across the highway with ↻ or ↺ along them. The span is cut into half-beat slices,
   and a slice counts when any knob ticks in it: 90% of the slices is marvelous, 70% perfect, 45% great, 20% good. Turning the
-  wrong way still counts at 70% on Normal (Hard and Expert need the right way: see "Difficulty and lanes"). While you
+  wrong way counts in full on Normal and Hard (only Expert needs the right way: see "Difficulty and lanes"). While you
   turn, the turn's sound follows your hand.
 - **Easy** keeps the notes on the beat that are at least a beat and 0.7 s apart (at the tempo where the note is, so a
   song that speeds up thins out as it goes), and plays the turns itself. The notes it leaves

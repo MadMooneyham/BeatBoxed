@@ -15,6 +15,9 @@ import { FM1_COLORS } from './fm1-colors.js';
 import { shade, isLight, hexA, hslToHex } from './color.js';
 import { SCENES } from './scenes.js';
 
+// The levels where each turn names its knob (K1-K4 in its colour): Hard (either way) and Expert (the right way).
+const PER_KNOB = new Set(['knob', 'named']);
+
 const ZONE = ['#2ee6ff', '#6bff5e', '#ffd23f', '#ff4fb0'];     // white keys 1-4, 5-8, 9-12, 13-16
 // White-key notes are light and coloured (their group's colour); black-key notes are dark, like the keys: ink
 // with a white rim and white light. Light against dark tells the two rows apart at a glance, whatever the colours.
@@ -302,7 +305,7 @@ export class Renderer {
       if (n.judged) continue;
       const a = Math.max(0, Math.min(1, 1 - (n.beat - b) / lead));
       if (n.kind === 'turn') {
-        if (b < n.end) for (let k = 0; k < 4; k++) if (game.knobMode !== 'named' || k === n.knob) lit.knobs[k] = Math.max(lit.knobs[k], b >= n.beat ? 1 : a);
+        if (b < n.end) for (let k = 0; k < 4; k++) if (!PER_KNOB.has(game.knobMode) || k === n.knob) lit.knobs[k] = Math.max(lit.knobs[k], b >= n.beat ? 1 : a);
         continue;
       }
       if (n.row === 'black') {
@@ -389,7 +392,7 @@ export class Renderer {
     const r2 = Math.min(H * 0.022, roomR(y0 + H * 0.04) / 10);
     for (let i = 0; i < 4; i++) {
       const x = rightOuter - r2 * 1.6 - (3 - i) * r2 * 3.4, y = y0 + r2 * 2.6;
-      const kn = game.knobs[i], since = now - kn.at, named = game.knobMode === 'named';
+      const kn = game.knobs[i], since = now - kn.at, named = PER_KNOB.has(game.knobMode);
       const glowA = Math.max(this.lit?.knobs?.[i] ?? 0, since < 300 ? 1 - since / 300 : 0);
       // on Expert each knob wears its group's colour (K1 cyan .. K4 pink), the colour its turns come in
       this.drawKnob(x, y, r2, `KNOB${i + 1}`, kn.angle, glowA, labelFont(r2 * 0.5), named ? ZONE[i] : KNOB_C, named);
@@ -598,11 +601,11 @@ export class Renderer {
   drawTurn(n, b, spb, now) {
     const { g, k } = this, mode = this.knobMode;
     let L = k.kbX + k.m, R = k.kbX + k.kbW - k.m;
-    if (mode === 'named') { const q = (R - L) / 4; L += n.knob * q + 3; R = L + q - 6; }   // (Expert: its own quarter)
+    if (PER_KNOB.has(mode)) { const q = (R - L) / 4; L += n.knob * q + 3; R = L + q - 6; }   // (Hard, Expert: its own quarter)
     const z0 = Math.max(this.zNear ?? 0, this.zOf(n.beat)), z1 = this.zOf(n.end);
     if (z1 <= z0) return;
     const active = b >= n.beat && b <= n.end, missed = n.judged === 'miss', auto = n.judged === 'auto';
-    const col = mode === 'named' ? ZONE[n.knob] : KNOB_C;
+    const col = PER_KNOB.has(mode) ? ZONE[n.knob] : KNOB_C;
     this.strip(L, R, k.wyc, z0, Math.min(z1, this.lookSec));
     g.fillStyle = missed ? 'rgba(90,90,100,0.3)' : hexA(col, auto ? 0.1 : active ? 0.42 : 0.26); g.fill();
     if (!auto) { g.strokeStyle = missed ? '#666' : col; g.lineWidth = 2.5; g.stroke(); }
@@ -614,17 +617,22 @@ export class Renderer {
       const p = this.P((L + R) / 2, k.wyc, zz), on = n.ticks?.has(s);
       if (auto) { this.add(() => this.glow(p.x, p.y, 50 * p.f, col, 0.25)); continue; }
       const sweep = (((now / 300) * n.dir + s) % 3 + 3) % 3;
-      g.fillStyle = on ? '#ffffff' : hexA(mode === 'named' ? shade(col, 0.5) : '#ffe0b8', 0.55 + 0.3 * (sweep < 1 ? 1 : 0));
-      g.font = `800 ${Math.round(34 * p.f)}px system-ui`;
+      g.fillStyle = on ? '#ffffff' : hexA(PER_KNOB.has(mode) ? shade(col, 0.5) : '#ffe0b8', 0.55 + 0.3 * (sweep < 1 ? 1 : 0));
+      // Expert: the knob's name, then big arrows the way to turn; Hard: its name (either way counts); Normal: any knob
       const arrow = n.dir > 0 ? '↻' : '↺';
-      const marks = mode === 'named' ? [[0, s % 2 ? arrow : `K${n.knob + 1}`]] : [[-0.3, arrow], [0, arrow], [0.3, arrow]];
-      for (const [off, t] of marks) g.fillText(t, p.x + off * (R - L) * p.f, p.y + 12 * p.f);
+      const marks = mode === 'named' ? [[0, s === 0 ? `K${n.knob + 1}` : arrow]] : mode === 'knob' ? [[0, `K${n.knob + 1}`]]
+        : [[-0.3, '◎'], [0, '◎'], [0.3, '◎']];
+      for (const [off, t] of marks) {
+        const big = t === arrow;
+        g.font = `800 ${Math.round((big ? 64 : 34) * p.f)}px system-ui`;
+        g.fillText(t, p.x + off * (R - L) * p.f, p.y + (big ? 22 : 12) * p.f);
+      }
       if (on) this.add(() => this.glow(p.x, p.y, 70 * p.f, col, 0.7));
     }
     if (active && !auto) {
       const p = this.P((L + R) / 2, k.wyc, z0), way = n.dir > 0 ? '↻' : '↺';
-      const say = mode === 'named' ? `TURN K${n.knob + 1} ${way}` : mode === 'direction' ? `TURN A KNOB ${way}` : 'TURN A KNOB';
-      g.fillStyle = mode === 'named' ? col : '#fff'; g.font = `800 ${Math.round(18 + 4 * Math.sin(now / 90))}px system-ui`;
+      const say = mode === 'named' ? `TURN K${n.knob + 1} ${way}` : mode === 'knob' ? `TURN K${n.knob + 1}` : 'TURN A KNOB';
+      g.fillStyle = PER_KNOB.has(mode) ? col : '#fff'; g.font = `800 ${Math.round((mode === 'named' ? 28 : 20) + 4 * Math.sin(now / 90))}px system-ui`;
       g.fillText(say, p.x, p.y - 26);
     }
   }
@@ -633,7 +641,7 @@ export class Renderer {
   flashPos(fl) {
     const k = this.k;
     if (fl.row === 'knob') {
-      if (this.knobMode !== 'named') return { x: this.w / 2, y: k.wyc - 30 };
+      if (!PER_KNOB.has(this.knobMode)) return { x: this.w / 2, y: k.wyc - 30 };
       const L = k.kbX + k.m, q = (k.kbW - 2 * k.m) / 4;
       return { x: L + ((fl.knob ?? 0) + 0.5) * q, y: k.wyc - 30 };   // (Expert: the knob's quarter)
     }
@@ -641,7 +649,7 @@ export class Renderer {
     return { x: this.zones ? this.zx(fl.zone) : this.wx(fl.key), y: k.wyc };
   }
   flashColor(fl) {
-    if (fl.row === 'knob') return this.knobMode === 'named' ? ZONE[fl.knob ?? 0] : KNOB_C;
+    if (fl.row === 'knob') return PER_KNOB.has(this.knobMode) ? ZONE[fl.knob ?? 0] : KNOB_C;
     return fl.row === 'black' ? BLACK : ZONE[this.zones ? fl.zone : fl.key >> 2];
   }
 

@@ -180,11 +180,12 @@ export class Game {
     if (this.flashes.length > 16) this.flashes.shift();
   }
 
-  /** Does this tick count for turn n? any: any knob, either way; direction: the right way; named: the named
-   *  knob (K1-K4: knob 0-3) the right way. (SELECT, ALGORITHM, PRESETS are knobs 4-6.) */
+  /** Does this tick count for turn n? any: any knob, either way; knob: the named knob (K1-K4: knob 0-3), either
+   *  way; named: the named knob, the right way. (SELECT, ALGORITHM, PRESETS are knobs 4-6.) */
   turnCounts(n, dir, knob) {
     switch (this.knobMode) {
       case 'named': return knob === n.knob && dir === n.dir;
+      case 'knob': return knob === n.knob;
       case 'direction': return dir === n.dir;
       case 'auto': return false;
       default: return true;
@@ -256,7 +257,6 @@ export class Game {
         if (b > n.end + 0.25) {
           const slices = Math.ceil((n.end - n.beat) / 0.5);
           let frac = (n.ticks?.size ?? 0) / slices;
-          if ((n.wrongWay ?? 0) > (n.rightWay ?? 0)) frac *= 0.7;   // the wrong way still counts, a little less
           this.judge(n, frac >= 0.9 ? 'marvelous' : frac >= 0.7 ? 'perfect' : frac >= 0.45 ? 'great' : frac >= 0.2 ? 'good' : 'miss', 0);
           if (this.failed) return;
         }
@@ -276,12 +276,12 @@ export class Game {
     if (b > this.song.totalBeats + 2) this.finishing = { at: perfNow, lamp: this.lamp() };
   }
 
-  /** A turn's sound. On Expert each knob has its own (K1 a noise sweep, K2 a saw zap, K3 a swelling chord,
+  /** A turn's sound. On Hard and Expert each knob has its own (K1 a noise sweep, K2 a saw zap, K3 a swelling chord,
    *  K4 a rising tone), so learning the knobs is also learning what they do; elsewhere, the noise sweep. */
   startRiser(n) {
     const t = Math.max(this.e.ctx.currentTime, this.seq.time(n.beat));
     const dur = this.song.secAt(n.end) - this.song.secAt(n.beat);
-    const kind = this.knobMode === 'named' ? ['noise', 'zap', 'swell', 'tone'][n.knob] : 'noise';
+    const kind = this.knobMode === 'named' || this.knobMode === 'knob' ? ['noise', 'zap', 'swell', 'tone'][n.knob] : 'noise';
     this.e.play('riser', this.seq.lead.input, t, 0, dur, 0.6, {
       kind,
       ctl: (nodes) => { n.riser = nodes; this.sweep(n, 0); },
