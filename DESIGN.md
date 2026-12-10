@@ -414,12 +414,18 @@ beats from the song's start, adds to (or replaces) the section melodies. This is
 becomes.
 
 **Classics**: a song built on an out-of-copyright melody says so with `after: 'Composer, Work (year)'`; the menu
-shows it as a "classic" with the credit. The notes come from the composer's own score (never a modern
-arrangement or recording), and the arrangement is BeatBoxed's. **Style and rhythm, never notes** (David, 2026-12-09:
+shows it as a "classic" with the credit. **The notes come from the most popular version we can use** (David,
+2026-12-10: "Always preference the most popular rendition that we can use. Just don't add nonsense to it without
+explicit planning and permission from me."): the version people know best, as long as it is out of copyright
+itself, whether that's the composer's own score or a public-domain arrangement (Liszt's piano Danse Macabre, an
+old printed edition). Never a still-copyrighted arrangement, edition or recording; when unsure which version is
+the familiar one or whether it is free, ask David. Credit the arrangement too (`after: 'Saint-Saëns, Danse
+macabre (1874), after Liszt's transcription'`). The arrangement around it is BeatBoxed's. **Style and rhythm,
+never notes, unless David agrees** (David, 2026-12-09:
 Swan Lake was "by far the best one", the only classic where every melodic moment is the composer's own; "the fun
 is from really exaggerated representation of the genre juxtaposed with a familiar work"): change the genre, the
 voices, the mix, the tempo, the phrasing, the octave, and how long or chopped the notes are, but never add notes or
-phrases of our own. No invented interludes, counter-melodies, riffs or build melodies. Intros, builds, breakdowns
+phrases of our own without planning them with David and his go-ahead first. No invented interludes, counter-melodies, riffs or build melodies. Intros, builds, breakdowns
 and outros use the composer's own fragments re-timed: a motif repeated faster into a drop, the tune in long held
 notes in a breakdown, a phrase chopped into stabs. Backing made from the work's own harmony (its chords, arpeggios
 of their tones, a bassline on their roots) is style and fine; held chords on the tune's long notes take their tones
@@ -478,7 +484,8 @@ graphics. It isn't built yet; the base game is shaped so it won't need a rewrite
 
 The originals first, then the classics (the menu sorts them by difficulty, tempo, title or genre).
 All are written for BeatBoxed (no samples, no covers). The classics take a public-domain melody from its
-original score, credited, and the arrangement is BeatBoxed's own.
+best-known free version (the composer's score or a public-domain arrangement), credited, and the arrangement is
+BeatBoxed's own.
 
 | Track | Genre | Key, tempo, length | Scene | Core, then the layers fullness brings in |
 | --- | --- | --- | --- | --- |
