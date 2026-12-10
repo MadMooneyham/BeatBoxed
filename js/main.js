@@ -1,6 +1,6 @@
 // The page: the menu (songs, the FM-1 and its controller firmware, setup), and playing a song.
 
-import { Engine } from './audio.js';
+import { Engine, AUDIO } from './audio.js';
 import { Input, FM1Link, KEY_OF } from './input.js';
 import { Updater } from './vendor/fm1ota.js';
 import { productOf, logicalImage } from './vendor/fm1pkg.js';
@@ -76,6 +76,19 @@ for (const [, [id, def]] of Object.entries(NOTE_SETTINGS)) {
   if (el.type === 'checkbox') { el.checked = v; el.onchange = () => store.set(id, el.checked); }
   else { el.value = v; el.oninput = el.onchange = () => store.set(id, +el.value); }
 }
+// Sound (Setup): the audio buffer (audio.js BUFFERS), used when the sound first starts; and the dropouts so far,
+// from Chrome's own count (a crackle with no dropout counted is in the sound itself, not the buffer).
+AUDIO.buffer = store.get('audiobuf', 'medium');
+$('audiobuf').value = AUDIO.buffer;
+$('audiobuf').onchange = () => {
+  store.set('audiobuf', $('audiobuf').value);
+  $('audiobuf-status').textContent = engine ? 'Reload the page to use it.' : '';
+};
+setInterval(() => {
+  const st = engine?.ctx.playbackStats, el = $('dropouts');
+  if (!st || !el.offsetParent) return;
+  el.textContent = `Dropouts so far: ${st.underrunEvents} (buffer ${Math.round((engine.ctx.baseLatency || 0) * 1000)} ms)`;
+}, 1000);
 // Graphics (Setup): resolution and frame rate (render.js GFX)
 GFX.level = store.get('gfx', 'balanced');
 $('gfx').value = GFX.level;

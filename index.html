@@ -81,6 +81,14 @@
         </select></label></div>
         <div class="row"><label>Your name <input id="playername" maxlength="12" size="14"></label>
           <span class="dim">On your score boards (they stay in this browser)</span></div>
+        <h2>Sound</h2>
+        <div class="row"><label>Audio buffer <select id="audiobuf">
+          <option value="small">Small: the least delay, crackles if the computer is busy</option>
+          <option value="medium">Medium: steady on most computers</option>
+          <option value="large">Large: the steadiest</option>
+        </select></label>
+          <span class="dim" id="audiobuf-status">Raise it if the sound crackles. Judging allows for it, so timing is the same.</span></div>
+        <div class="row"><span class="dim" id="dropouts"></span></div>
         <h2>Graphics</h2>
         <div class="row"><label>Quality <select id="gfx">
           <option value="high">High: sharpest, as many frames as the screen shows</option>

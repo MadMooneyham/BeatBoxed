@@ -18,6 +18,11 @@ import { FxHost, DELAY_DIV } from './fx.js';
 const FX_OFF = typeof location !== 'undefined' && new URLSearchParams(location.search).get('fx') === 'off';
 
 export const SAMPLE_RATE = 44100;
+// The audio buffer (Setup, "Sound"): how far ahead the browser works. The smallest (10 ms) crackles whenever anything
+// else on the computer stalls the audio for a moment (David, 2026-12-10: random crackles); a bigger one rides it out.
+// Judging takes the output latency off (heardAt), so the timing is the same on every size.
+export const BUFFERS = { small: 'interactive', medium: 0.03, large: 0.06 };
+export const AUDIO = { buffer: 'medium' };
 const OUT_GAIN = 0.42;
 // Rendered notes (the guitar's strings, the piano's), shared by every engine at a sample rate: the game, the menu's
 // previews and the offline checks render each pitch once.
@@ -32,7 +37,7 @@ export class Engine {
   constructor(ctx) {
     // 44.1 kHz whatever the device runs at (some run 192 kHz): a quarter of the work for the room, and the rate the
     // FM-1's engines are written for (the X0X instruments run exactly as on the unit).
-    ctx = this.ctx = ctx ?? new AudioContext({ latencyHint: 'interactive', sampleRate: SAMPLE_RATE });
+    ctx = this.ctx = ctx ?? new AudioContext({ latencyHint: BUFFERS[AUDIO.buffer] ?? BUFFERS.medium, sampleRate: SAMPLE_RATE });
     // the X0X instruments load in the background; until they have (or where they can't), the synth voices play
     this.x0x = null;
     // the Juno-106 (FM-106's sound engine, js/juno.js) plays the pads, the same way
