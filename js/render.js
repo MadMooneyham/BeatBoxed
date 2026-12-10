@@ -15,6 +15,22 @@ import { FM1_COLORS } from './fm1-colors.js';
 import { shade, isLight, hexA, hslToHex } from './color.js';
 import { SCENES } from './scenes.js';
 
+// Graphics (Setup): how sharp and how often the canvases are drawn. Everything is canvas 2D, which the browser
+// draws on its GPU; at a high refresh rate and 2x resolution that kept a GPU busy even on the menu (David,
+// 2026-12-10: audio artifacts, one GPU under heavy load at idle). Judging uses the key's own timestamp, so a
+// lower frame rate changes only how smooth it looks, never the timing.
+//   dpr:  the most pixels per CSS pixel;  game / menu: frames a second while playing / on the menu
+export const GFX = {
+  levels: { high: { dpr: 2, game: 0, menu: 60 }, balanced: { dpr: 1.25, game: 60, menu: 30 }, low: { dpr: 1, game: 60, menu: 15 } },
+  level: 'balanced',
+  now() { return this.levels[this.level] ?? this.levels.balanced; },
+  /** A frame limiter: call each animation frame; true when it's time to draw (fps 0: every frame). */
+  limiter() {
+    let last = -1e9;
+    return (now, fps) => { if (!fps || now - last >= 1000 / fps - 2) { last = now; return true; } return false; };
+  },
+};
+
 // The levels where each turn names its knob (K1-K4 in its colour): Hard (either way) and Expert (the right way).
 const PER_KNOB = new Set(['knob', 'named']);
 
@@ -52,7 +68,7 @@ export class Renderer {
 
   resize() {
     const force = +new URLSearchParams(location.search).get('dpr');   // (?dpr=1: for screenshots)
-    const dpr = force || Math.min(2, window.devicePixelRatio || 1), r = this.c.getBoundingClientRect();
+    const dpr = force || Math.min(GFX.now().dpr, window.devicePixelRatio || 1), r = this.c.getBoundingClientRect();
     this.c.width = Math.round(r.width * dpr); this.c.height = Math.round(r.height * dpr);
     this.g.setTransform(dpr, 0, 0, dpr, 0, 0);
     const W = (this.w = r.width), H = (this.h = r.height);

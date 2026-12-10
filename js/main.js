@@ -6,7 +6,7 @@ import { Updater } from './vendor/fm1ota.js';
 import { productOf, logicalImage } from './vendor/fm1pkg.js';
 import { compile, BLACK_GROUP } from './song.js';
 import { Game } from './game.js';
-import { Renderer } from './render.js';
+import { Renderer, GFX } from './render.js';
 import { FM1_COLORS } from './fm1-colors.js';
 import { importLevel, removeLevel } from './library.js';
 import { Menu } from './menu.js';
@@ -76,6 +76,10 @@ for (const [, [id, def]] of Object.entries(NOTE_SETTINGS)) {
   if (el.type === 'checkbox') { el.checked = v; el.onchange = () => store.set(id, el.checked); }
   else { el.value = v; el.oninput = el.onchange = () => store.set(id, +el.value); }
 }
+// Graphics (Setup): resolution and frame rate (render.js GFX)
+GFX.level = store.get('gfx', 'balanced');
+$('gfx').value = GFX.level;
+$('gfx').onchange = () => { GFX.level = $('gfx').value; store.set('gfx', GFX.level); renderer.resize(); menu.sceneRenderer.resize(); };
 // Failure (Setup, "Challenge"): off unless the player turns it on; their name goes on the score boards.
 $('failmode').value = store.get('failmode', 'off');
 $('failmode').onchange = () => store.set('failmode', $('failmode').value);
@@ -254,13 +258,13 @@ function begin(def, song, level, e) {
   playStart = performance.now();
   window.bbGame = game;
   game.start(+params.get('from') || 0);         // ?from=<bar>: start partway in
+  const due = GFX.limiter();
   const frame = () => {
     if (!game) return;
     const now = performance.now();
     if (AUTOPLAY) autoplay(game, now);
     game.update(now);
-    renderer.draw(game, now);
-    toFM1(game, now);
+    if (due(now, GFX.now().game)) { renderer.draw(game, now); toFM1(game, now); }
     raf = requestAnimationFrame(frame);
   };
   link.screen({ state: 1, full: game.fullness, combo: 0, failMode: game.failMode, life: game.life, score: 0 });

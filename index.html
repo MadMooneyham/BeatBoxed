@@ -81,6 +81,13 @@
         </select></label></div>
         <div class="row"><label>Your name <input id="playername" maxlength="12" size="14"></label>
           <span class="dim">On your score boards (they stay in this browser)</span></div>
+        <h2>Graphics</h2>
+        <div class="row"><label>Quality <select id="gfx">
+          <option value="high">High: sharpest, as many frames as the screen shows</option>
+          <option value="balanced">Balanced: a little softer, 60 frames a second in play</option>
+          <option value="low">Low: lightest on the graphics card</option>
+        </select></label>
+          <span class="dim">Lower this if the sound crackles or the GPU runs hot. Timing is the same on every setting.</span></div>
         <h2>Timing</h2>
         <div class="row">
           <button id="btn-calib">Latency tap test</button>

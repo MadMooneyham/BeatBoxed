@@ -3,6 +3,7 @@
 // (up / down, enter) or the FM-1 (SELECT or K1-K4 scroll, ALGORITHM picks the level, PRESETS the genre, PLAY plays).
 
 import { compile, LEVELS } from './song.js';
+import { GFX } from './render.js';
 import { allSongs } from './library.js';
 import { Preview } from './preview.js';
 import { LAMP_SHORT, GRADES } from './records.js';
@@ -227,9 +228,12 @@ export class Menu {
   loop() {
     const r = this.sceneRenderer;
     let last = performance.now();
+    const due = GFX.limiter();
     const frame = () => {
       requestAnimationFrame(frame);
       if (!this.visible) return;
+      // (the menu's sky at the graphics setting's rate; barely moving while the window isn't in front)
+      if (!due(performance.now(), document.hasFocus() ? GFX.now().menu : 4)) return;
       const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now;
       const c = r.c, rect = c.getBoundingClientRect();
       if (Math.abs(rect.width - (r.w ?? 0)) > 1 || Math.abs(rect.height - (r.h ?? 0)) > 1) r.resize();
