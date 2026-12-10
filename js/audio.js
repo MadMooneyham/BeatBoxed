@@ -40,9 +40,9 @@ export class Engine {
     ctx = this.ctx = ctx ?? new AudioContext({ latencyHint: BUFFERS[AUDIO.buffer] ?? BUFFERS.medium, sampleRate: SAMPLE_RATE });
     // the X0X instruments load in the background; until they have (or where they can't), the synth voices play
     this.x0x = null;
-    // the Juno-106 (FM-106's sound engine, js/juno.js) plays the pads, the same way
+    // the Juno-106 pad (js/juno.js, FM-106's knobs and patch) plays the pads, the same way
     this.juno = null;
-    // and Monohull (js/mono.js) the lead, bass, reese, pluck and hoover
+    // and the analogue synth (js/mono.js, Monohull's knobs) the lead, bass, reese, pluck and hoover
     this.mono = null;
     // and the effects from the firmwares (js/fx.js): until they have (or where they can't), the engine's own
     this.fx = null;
@@ -533,14 +533,15 @@ const DRIVE = new Map();
 // test signal, old against new, at the settings the engine uses)
 const FX_TRIM = { hall: 1.58, plate: 1.42, room: 1.70, chorus: 1.00, delay: 1.01, pingpong: 0.59 };
 
-// Monohull's oscillator shape for a Web Audio wave name (saw 0, pulse 1/3, triangle 2/3, sine 1), on both oscillators
+// The analogue synth's oscillator shape (Monohull's knob) for a Web Audio wave name (saw 0, pulse 1/3, triangle 2/3, sine 1), on both oscillators
 const SHAPE = { sawtooth: 0, square: 0.333, triangle: 0.667, sine: 1 };
 function monoWave(w) {
   const s = w === 'sawtooth' ? null : SHAPE[w];
   return s == null ? {} : { osc1_shape: s, osc2_shape: s };
 }
-// Monohull's voices against the synth voices they replace (dB, measured: js/mono.js)
-const MONO_TRIM = { bass: -2.8, lead: -7.5, reese: -3, pluck: -5.7, hoover: -6.4 };   // (bass: +1.5 more for a sine or triangle)
+// The analogue synth's voices against the synth voices they replace (dB, measured: Monohull, which played them
+// before, was matched to them, and these to Monohull)
+const MONO_TRIM = { bass: -2.8, lead: -5.3, reese: -2.1, pluck: -6.3, hoover: -2.7 };   // (bass: +4.3 more for a sine or triangle)
 
 function driver(ctx, amount) {                      // a waveshaper for a voice's own grit (curves shared)
   const key = Math.round(amount * 10);
@@ -713,7 +714,7 @@ export const INST = {
 
   // A sustained pad: five voices spread in pitch and across the stereo field, through a low-pass that drifts
   // slowly on its own (so a held chord breathes).
-  // The pad is a Juno-106: FM-106's sound engine on its A14 Flutes, chorus II, the song's cutoff moving the
+  // The pad is a Juno-106 (js/juno.js) on FM-106's A14 Flutes, chorus I, the song's cutoff moving the
   // patch's own (from the 1400 Hz the synth voice starts at) and its attack and release set to the song's in seconds.
   // (A Juno has no velocity, as on the real one.) The synth voice stands in where it can't, or for a triangle or swept pad.
   pad(e, dest, t, n, dur, vel, o) {
@@ -742,7 +743,7 @@ export const INST = {
     f.connect(g).connect(dest);
   },
   // Bass: a saw (or square) with a filter blip and a little drive, a sine sub under it.
-  // ---- Monohull's voices (js/mono.js): its factory patches, the song's settings on top; the synth voices (the same
+  // ---- The analogue synth's voices (js/mono.js, Monohull's knobs): its factory patches, the song's settings on top; the synth voices (the same
   // names + 'Synth') stand in where it can't, or for opts: { synth: true }. Times: the synth voices' d and r are
   // RC time constants (60 dB in 2.3 d and 1.73 r); Monohull's are to -60 dB. Trims measured against the synth voices.
   bass(e, dest, t, n, dur, vel, o) {
@@ -755,7 +756,7 @@ export const INST = {
       drive: Math.min(0.6, P.drive * (o.drive ?? 0.6) / 0.6), aenv_sustain: Math.min(1, P.aenv_sustain * (o.sustain ?? 0.6) / 0.6),
       sub_level: P.sub_level * (o.sub ?? 0.35) / 0.35, ...(smooth ? { osc2_level: 0.3 } : {}),
       ...(o.glide ? { glide: o.glide, glide_legato: 1 } : {}) };
-    e.mono.get(dest, 'bass' + JSON.stringify(params), params, { trimDb: MONO_TRIM.bass + (smooth ? 1.5 : 0) }).note(t, n, vel, dur);
+    e.mono.get(dest, 'bass' + JSON.stringify(params), params, { trimDb: MONO_TRIM.bass + (smooth ? 4.3 : 0) }).note(t, n, vel, dur);
   },
 
   bassSynth(e, dest, t, n, dur, vel, o) {

@@ -1,20 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The Juno-106 in the engine: FM-106's sound engine by PatttF (a Juno-106 for the FM-1, after Ultramaster KR-106 by
-// Kayrock Screenprinting; GPL-3.0), only the engine (dsp/wasm/juno.c -> js/wasm/juno.wasm: its six voices, filter,
-// envelopes, LFO and chorus, none of the firmware around it), run in an AudioWorklet (js/worklets/juno.js) and played
-// with MIDI-style events. One six-voice Juno per channel and patch.
+// The Juno-106 pad in the engine: dsp/faust/juno.dsp (an antialiased saw DCO, the Juno's high-pass, a transistor
+// ladder, the ADSR with the Juno's own envelope times and its chorus I), built to js/wasm/synth.wasm and run in an
+// AudioWorklet (js/worklets/synth.js), 16 notes at once, a stolen note fading over 5 ms. Its knobs, their 0..127
+// ranges and the patch are those of FM-106's sound engine by PatttF (a Juno-106 for the FM-1, after Ultramaster KR-106
+// by Kayrock Screenprinting; GPL-3.0), which played the pad before; its source stays in dsp/fm106/.
 //
 //   const host = await JunoHost.load(ctx)        // null where the browser can't (the synth voices stand in)
 //   const j = host.get(dest, PATCH.pad)           // A14 Flutes, made the first time
 //   j.cc(t, 74, 60); j.note(t, 60, 100, 1.5)      // a knob (FM-106's MIDI CC numbers), a note (start, length in seconds)
 
-// Its factory patches by index (fm106_presets.h). The pad is A14 Flutes: the patch the first BeatBoxed Juno, the
+import { loadSynth, synthNode, syncAll } from './synth.js';
+
+// FM-106's factory patches by index (fm106_presets.h). The pad is A14 Flutes: the patch the first BeatBoxed Juno, the
 // whole firmware, really played (its program change 4 counts slot 0 as Init, so it loaded A14, not the A15 Moving
-// Strings its notes named); David heard that one and liked it, so it stays.
+// Strings its notes named); David heard that one and liked it, so it stays. dsp/faust/juno.dsp's defaults are A14.
 export const PATCH = { pad: 3 };
-// its knobs (fm-106's default MIDI CC map)
+// its knobs (FM-106's default MIDI CC map)
 export const CC = { cutoff: 74, reso: 71, envmod: 76, attack: 73, decay: 75, sustain: 70, release: 72, level: 11, chorus: 93 };
-const TRIM_DB = 9;                                 // (measured: a held chord, sustain full, meets the synth pad's level)
+const NAME = { 74: 'cutoff', 71: 'reso', 76: 'envmod', 73: 'attack', 75: 'decay', 70: 'sustain', 72: 'release', 11: 'level' };
+const TRIM_DB = -3.9;                              // (measured: a held chord, sustain full, meets FM-106's level)
 
 // The knobs in seconds, from the firmware's own tables (fm106_tables.h, the Juno-106's D7811G envelope at 236.2 Hz):
 // the attack's ramp to full, and the release's fall by 60 dB (knob 0..65; past that, longer than any song wants).
@@ -29,19 +33,13 @@ export const knob = {
   // the cutoff: the measured voice card's curve (kV4Hz, via FM106_VCF_G1) is close to 6 Hz x 2^(knob / 9.1)
   cutoffShift: (fromHz, toHz) => 9.1 * Math.log2(toHz / fromHz),
 };
-let compiled = null;
-
 export class JunoHost {
   static async load(ctx) {
-    if (!ctx.audioWorklet || typeof WebAssembly === 'undefined') return null;
     try {
-      compiled ??= WebAssembly.compileStreaming(fetch(new URL('./wasm/juno.wasm', import.meta.url)));
-      const module = await compiled;
-      await ctx.audioWorklet.addModule(new URL('./worklets/juno.js', import.meta.url));
-      return new JunoHost(ctx, module);
+      const module = await loadSynth(ctx);
+      return module ? new JunoHost(ctx, module) : null;
     } catch (err) {
-      console.warn('The Juno (FM-106) is unavailable; the synth voices stand in.', err);
-      compiled = null;
+      console.warn('The Juno pad is unavailable; the synth voices stand in.', err);
       return null;
     }
   }
@@ -52,20 +50,11 @@ export class JunoHost {
     let m = this.insts.get(dest);
     if (!m) this.insts.set(dest, (m = new Map()));
     let j = m.get(patch);
-    if (!j) m.set(patch, (j = new Juno(this, dest, patch)));
+    if (!j) m.set(patch, (j = new Juno(this, dest)));
     return j;
   }
 
-  sync() {
-    const all = [...this.insts.values()].flatMap((m) => [...m.values()]);
-    return Promise.all(all.map((j) => new Promise((res) => {
-      const id = ++this.syncs, port = j.node.port;
-      const on = (msg) => { if (msg.data.sync === id) { port.removeEventListener('message', on); res(); } };
-      port.addEventListener('message', on); port.start();
-      port.postMessage({ sync: id });
-      setTimeout(res, 2000);
-    })));
-  }
+  sync() { return syncAll(this, [...this.insts.values()].flatMap((m) => [...m.values()])); }
 
   drop(dests) {
     for (const d of dests) {
@@ -76,20 +65,20 @@ export class JunoHost {
 }
 
 class Juno {
-  constructor(host, dest, patch) {
-    const ctx = host.ctx;
-    this.node = new AudioWorkletNode(ctx, 'juno', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: { module: host.module, patch } });
-    this.out = ctx.createGain(); this.out.gain.value = 10 ** (TRIM_DB / 20);
-    this.node.connect(this.out).connect(dest);
+  constructor(host, dest) {
+    Object.assign(this, synthNode(host.ctx, host.module, dest, 2, {}, true, TRIM_DB));
     this.knobs = {};
   }
   cc(t, num, v) {
     v = Math.max(0, Math.min(127, Math.round(v)));
     if (this.knobs[num] === v) return;
     this.knobs[num] = v;
-    this.node.port.postMessage([{ t, midi: [0xB0, num, v] }]);
+    // the chorus button: off, I, II (as FM-106 reads CC 93)
+    const set = num === CC.chorus ? ['chorus', v < 1 ? 0 : v < 64 ? 1 : 2] : NAME[num] ? [NAME[num], v] : null;
+    if (set) this.node.port.postMessage([{ t, set }]);
   }
+  // (a Juno has no velocity: the note plays at the level knob, as on the real one)
   note(t, note, vel, dur) {
-    this.node.port.postMessage([{ t, midi: [0x90, note, Math.max(1, Math.min(127, Math.round(vel)))] }, { t: t + dur, midi: [0x80, note, 0] }]);
+    this.node.port.postMessage([{ t, on: [note, 1] }, { t: t + dur, off: note }]);
   }
 }
