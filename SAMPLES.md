@@ -14,6 +14,9 @@ sustained ones loop. It also tunes each note to the pitch it measures and evens 
 
 LIBRARIES_DIR holds the libraries as they come: `vsco2/` is <https://github.com/sgossner/VSCO-2-CE>, `vcsl/` is
 <https://github.com/sgossner/VCSL>, `virtuosity_drums/` is <https://github.com/sfzinstruments/virtuosity_drums>,
+`karoryfer.black-and-green-guitars/` is <https://github.com/sfzinstruments/karoryfer.black-and-green-guitars>
+(its `.gitattributes` makes git write every file with CRLF line ends, which breaks the WAVs: clone it with
+`git -c core.autocrlf=false clone --config core.eol=lf`, or take the files out with `git cat-file blob HEAD:<path>`),
 and `vocalset/data_by_vowel/` is from VocalSet's `VocalSet1-2.zip` (<https://zenodo.org/records/1442513>). That
 archive's offsets wrap past 4 GB, so ordinary unzip tools fail on most of it; any extractor that tolerates that works.
 
@@ -42,6 +45,7 @@ They are credited here with thanks, though CC0 doesn't require it.
 | `tubular` | `tubular` | VCSL: Tubular Bells |
 | `marimba` | `marimba` | VCSL: Marimba |
 | `upright` | `upright` | VSCO 2 CE: Solo Contrabass, pizzicato |
+| `guitar`, `guitar-stac` | `guitar` (`mute: true` the muted notes; `drive` through the same amp as the synth) | Black And Green Guitars (Karoryfer Lecolds, recorded by Brian Wood, CC0 1.0): the green Gretsch Anniversary, plucked (two dynamics) and muted |
 
 | `rhodes` | `keys` | jRhodes3d (Jeff Learman, samples CC BY 4.0): a 1977 Rhodes Mark I Stage 73, two velocity layers |
 | `congas`, `bongos`, `shaker`, `cowbell`, `tambourine`, `claves`, `woodblock` | `conga`, `bongo`, `shaker`, `cowbell`, `tambourine`, `claves`, `woodblock` | VCSL: one-shots, velocity layers and round robins |

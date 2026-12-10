@@ -336,10 +336,11 @@ to that sixteenth pattern every bar)):
   engine alone (`dsp/wasm/juno.c`) plays the same stream with its worst block under half a millisecond, matching the
   old pad within 0.2 dB in every octave. X0X (`dsp/x0x/`), Monohull (`dsp/monohull/`) and FM-106's effects already
   came this way; the effects and the synths are now our own in Faust (dsp/README.md), and only X0X still plays. Test a new engine by replaying a real song's stream into it in Node before it goes in.
-- Recorded instruments: piano, strings, brass, flute, clarinet, upright, choir and percussion play recordings
+- Recorded instruments: piano, strings, brass, flute, clarinet, upright, guitar (a Gretsch, plucked and muted; its
+  `drive` through the synth's amp), choir and percussion play recordings
   (SAMPLES.md) with their synth voices as fallback; `opts: { synth: true }` asks for the synth. New voices with them:
   `horn`, `trombone`, `oboe`, `sax`, `harp`, `pipeorgan`, `vibes`, `glock`, `tubular`, `marimba`, `pizz`, `bongo`,
-  `tambourine`, `claves`, `woodblock`.
+  `tambourine`, `claves`, `woodblock`. The drawbar organ stays synthesized: there is no free tonewheel recording.
 - `pad` is a Juno-106 in Faust (js/juno.js, dsp/faust/juno.dsp: FM-106's knobs, envelope tables and A14 Flutes, its
   chorus I), 16 notes, held at full sustain, the song's `cutoff`, `a` and `r` turned into its knobs (measured on FM-106); a triangle or swept pad, or `synth: true`,
   stays the synth voice. The effects are BeatBoxed's own in Faust, in float (js/fx.js, dsp/README.md): Zita-Rev1 halls

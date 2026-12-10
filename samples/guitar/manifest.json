@@ -1,0 +1,213 @@
+{
+ "name": "guitar",
+ "sampleRate": 44100,
+ "layers": 2,
+ "loop": false,
+ "credit": "Black And Green Guitars (Karoryfer Lecolds, recorded by Brian Wood, CC0 1.0): the green Gretsch Anniversary, plucked",
+ "zones": [
+  {
+   "note": 40,
+   "vel": 0,
+   "tune": -8.9,
+   "file": "40a.flac"
+  },
+  {
+   "note": 40,
+   "vel": 1,
+   "tune": -14.8,
+   "file": "40b.flac"
+  },
+  {
+   "note": 43,
+   "vel": 0,
+   "tune": -15.8,
+   "file": "43a.flac"
+  },
+  {
+   "note": 43,
+   "vel": 1,
+   "tune": -19.1,
+   "file": "43b.flac"
+  },
+  {
+   "note": 46,
+   "vel": 0,
+   "tune": -10.7,
+   "file": "46a.flac"
+  },
+  {
+   "note": 46,
+   "vel": 1,
+   "tune": -18.1,
+   "file": "46b.flac"
+  },
+  {
+   "note": 49,
+   "vel": 0,
+   "tune": -9.2,
+   "file": "49a.flac"
+  },
+  {
+   "note": 49,
+   "vel": 1,
+   "tune": -10.3,
+   "file": "49b.flac"
+  },
+  {
+   "note": 52,
+   "vel": 0,
+   "tune": -10.7,
+   "file": "52a.flac"
+  },
+  {
+   "note": 52,
+   "vel": 1,
+   "tune": -12.4,
+   "file": "52b.flac"
+  },
+  {
+   "note": 55,
+   "vel": 0,
+   "tune": -11.8,
+   "file": "55a.flac"
+  },
+  {
+   "note": 55,
+   "vel": 1,
+   "tune": -14.7,
+   "file": "55b.flac"
+  },
+  {
+   "note": 58,
+   "vel": 0,
+   "tune": -12.2,
+   "file": "58a.flac"
+  },
+  {
+   "note": 58,
+   "vel": 1,
+   "tune": -16.1,
+   "file": "58b.flac"
+  },
+  {
+   "note": 61,
+   "vel": 0,
+   "tune": -8.9,
+   "file": "61a.flac"
+  },
+  {
+   "note": 61,
+   "vel": 1,
+   "tune": -9.7,
+   "file": "61b.flac"
+  },
+  {
+   "note": 64,
+   "vel": 0,
+   "tune": -4.8,
+   "file": "64a.flac"
+  },
+  {
+   "note": 64,
+   "vel": 1,
+   "tune": -6.0,
+   "file": "64b.flac"
+  },
+  {
+   "note": 67,
+   "vel": 0,
+   "tune": -6.4,
+   "file": "67a.flac"
+  },
+  {
+   "note": 67,
+   "vel": 1,
+   "tune": -6.5,
+   "file": "67b.flac"
+  },
+  {
+   "note": 70,
+   "vel": 0,
+   "tune": -3.5,
+   "file": "70a.flac"
+  },
+  {
+   "note": 70,
+   "vel": 1,
+   "tune": -3.3,
+   "file": "70b.flac"
+  },
+  {
+   "note": 73,
+   "vel": 0,
+   "tune": 1.5,
+   "file": "73a.flac"
+  },
+  {
+   "note": 73,
+   "vel": 1,
+   "tune": 2.3,
+   "file": "73b.flac"
+  },
+  {
+   "note": 76,
+   "vel": 0,
+   "tune": 5.8,
+   "file": "76a.flac"
+  },
+  {
+   "note": 76,
+   "vel": 1,
+   "tune": 4.8,
+   "file": "76b.flac"
+  },
+  {
+   "note": 79,
+   "vel": 0,
+   "tune": 8.2,
+   "file": "79a.flac"
+  },
+  {
+   "note": 79,
+   "vel": 1,
+   "tune": 9.0,
+   "file": "79b.flac"
+  },
+  {
+   "note": 82,
+   "vel": 0,
+   "tune": 8.5,
+   "file": "82a.flac"
+  },
+  {
+   "note": 82,
+   "vel": 1,
+   "tune": 10.2,
+   "file": "82b.flac"
+  },
+  {
+   "note": 85,
+   "vel": 0,
+   "tune": 8.4,
+   "file": "85a.flac"
+  },
+  {
+   "note": 85,
+   "vel": 1,
+   "tune": 8.1,
+   "file": "85b.flac"
+  },
+  {
+   "note": 86,
+   "vel": 0,
+   "tune": 12.3,
+   "file": "86a.flac"
+  },
+  {
+   "note": 86,
+   "vel": 1,
+   "tune": 14.3,
+   "file": "86b.flac"
+  }
+ ]
+}

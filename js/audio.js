@@ -543,6 +543,17 @@ function monoWave(w) {
 // before, was matched to them, and these to Monohull)
 const MONO_TRIM = { bass: -2.8, lead: -5.3, reese: -2.1, pluck: -6.3, hoover: -2.7 };   // (bass: +4.3 more for a sine or triangle)
 
+// the guitar's distortion (metal): pushed hard into the shaper, then a speaker cabinet's top cut and a mid bump;
+// [input, output]
+function guitarAmp(ctx, drive) {
+  const pre = ctx.createGain(), cab = lp(ctx, 4200, 0.9), mid = ctx.createBiquadFilter(), post = ctx.createGain();
+  pre.gain.value = 1 + drive * 2.5;
+  mid.type = 'peaking'; mid.frequency.value = 900; mid.gain.value = 4; mid.Q.value = 0.8;
+  post.gain.value = 0.55 / Math.sqrt(1 + drive);
+  pre.connect(driver(ctx, drive)).connect(mid).connect(cab).connect(post);
+  return [pre, post];
+}
+
 function driver(ctx, amount) {                      // a waveshaper for a voice's own grit (curves shared)
   const key = Math.round(amount * 10);
   if (!DRIVE.has(key)) DRIVE.set(key, softClip(1 + amount * 3));
@@ -1001,13 +1012,8 @@ export const INST = {
     g.gain.setValueAtTime(vel * (o.gain ?? 0.55), at);
     g.gain.setTargetAtTime(0.0001, at + len, o.mute ? 0.03 : 0.12);
     const body = lp(ctx, 3000 + (o.bright ?? 0.6) * 4000, 0.5);
-    if (o.drive) {   // distortion (metal): pushed hard into the shaper, then a speaker cabinet's top cut and a mid bump
-      const pre = ctx.createGain(), cab = lp(ctx, 4200, 0.9), mid = ctx.createBiquadFilter(), post = ctx.createGain();
-      pre.gain.value = 1 + o.drive * 2.5;
-      mid.type = 'peaking'; mid.frequency.value = 900; mid.gain.value = 4; mid.Q.value = 0.8;
-      post.gain.value = 0.55 / Math.sqrt(1 + o.drive);
-      s.connect(pre).connect(driver(ctx, o.drive)).connect(mid).connect(cab).connect(post).connect(g).connect(dest);
-    } else s.connect(body).connect(g).connect(dest);
+    if (o.drive) { const [pre, post] = guitarAmp(ctx, o.drive); s.connect(pre); post.connect(g).connect(dest); }
+    else s.connect(body).connect(g).connect(dest);
     s.start(at); s.stop(at + len + 1);
   },
   // A piano: rendered once per pitch and loudness (Engine.pianoNote): stretched partials, two strings a hair
@@ -1645,6 +1651,23 @@ INST.brass = (e, dest, t, n, dur, vel, o) => {
   if (n >= 55) INST.trumpet(e, dest, t, n, dur, vel * 0.85, { ...p, detune: 4, pan: 0.25 });
 };
 SAMPLED.brass = { sets: ['horn', 'trombone', 'trumpet', 'trumpet-stac'] };
+// The guitar, recorded: a Gretsch hollow-body (Karoryfer's Black And Green Guitars), plucked, or its muted notes for
+// opts.mute; bright the tone (a gentle low-pass), decay how long a note may ring, drive the same amp as the synth's,
+// chords strummed a few ms apart. The plucked string (Karplus-Strong) where they haven't loaded.
+// (measured against the plucked string: +4.2 dB clean, +1.2 muted, and 5.3 dB more through the amp, which a
+// recording's fuller sustain drives harder)
+const GUITAR_LEVEL = 0.62, GUITAR_MUTE = 1.4, GUITAR_DRIVE = 0.54;
+INST.guitarSynth = INST.guitar;
+INST.guitar = (e, dest, t, n, dur, vel, o) => {
+  const set = !o.synth && loaded(o.mute ? 'guitar-stac' : 'guitar');
+  if (!set) return INST.guitarSynth(e, dest, t, n, dur, vel, o);
+  const at = t + Math.random() * (o.strum ?? 0.018), len = o.mute ? Math.min(dur, 0.25) : Math.min(dur + 0.4, (o.decay ?? 2.2) * 1.5);
+  let to = dest;
+  if (o.drive) { const [pre, post] = guitarAmp(e.ctx, o.drive); post.gain.value *= GUITAR_DRIVE; post.connect(dest); to = pre; }
+  playSet(e, set, to, at, n, len, vel, { r: o.mute ? 0.12 : 0.48, level: GUITAR_LEVEL * (o.mute ? GUITAR_MUTE : 1) * (o.gain ?? 0.55) / 0.55,
+    cutoff: 2500 + (o.bright ?? 0.6) * 8000 });
+};
+SAMPLED.guitar = { sets: ['guitar', 'guitar-stac'] };
 
 // The percussion, recorded: one-shots, the layer by velocity, round robins in turn (js/samples.js playHit). piece:
 // which of the set's pieces a hit plays (from the synth voice's opts: the conga's pitch picks quinto, conga or tumba).

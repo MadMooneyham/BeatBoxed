@@ -21,6 +21,7 @@ SR = 44100
 OUT = Path(__file__).resolve().parents[1] / 'samples'
 NOTE = {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11}
 NOTE_RE = r'(?P<n>[A-G])(?P<acc>#|b)?(?P<oct>-?\d)'
+LNOTE_RE = r'(?P<n>[a-g])(?P<acc>b)?(?P<oct>\d)'          # (lower case, flats only: Karoryfer's 'ab3')
 
 # ---- the instruments ---------------------------------------------------------------------------------------
 # src: folder(s) in the library dir; pick: a regex on the file name with a NOTE_RE group and optional (?P<vel>..)
@@ -28,6 +29,7 @@ NOTE_RE = r'(?P<n>[A-G])(?P<acc>#|b)?(?P<oct>-?\d)'
 # the range kept (MIDI); secs: the longest a note is kept; loop: make it loop (sustained instruments); credit.
 VSCO = 'VSCO 2 Community Edition (Versilian Studios, CC0 1.0)'
 VCSL = 'Versilian Community Sample Library (Versilian Studios, CC0 1.0)'
+KARO = 'Black And Green Guitars (Karoryfer Lecolds, recorded by Brian Wood, CC0 1.0): the green Gretsch Anniversary'
 INSTRUMENTS = {
     'piano': dict(src=['vcsl/Chordophones/Zithers/Grand Piano, Kawai/Sustains'], pick=rf'GPiano_sus_{NOTE_RE}_v(?P<vel>\d)_rr1',
                   vels=['2', '4'], step=3, lo=33, hi=99, secs=4.5, credit=VCSL + ': Grand Piano, Kawai'),
@@ -68,13 +70,17 @@ INSTRUMENTS = {
                   lo=60, hi=77, secs=6, shift=12, credit=VCSL + ': Tubular Bells'),
     'marimba': dict(src=['vcsl/Idiophones/Struck Idiophones/Marimba'], pick=rf'Marimba_hit_Outrigger_{NOTE_RE}_(?P<vel>med)_01', vels=['med'], step=3,
                   lo=45, hi=96, secs=2.5, credit=VCSL + ': Marimba'),
+    'guitar': dict(src=['karoryfer.black-and-green-guitars/Samples/green/ord'], pick=rf'twang_{LNOTE_RE}_(?P<vel>mf|f)_rr1',
+                  vels=['mf', 'f'], step=3, lo=40, hi=88, secs=3, credit=KARO + ', plucked'),
+    'guitar-stac': dict(src=['karoryfer.black-and-green-guitars/Samples/green/stac'], pick=rf'staccato_{LNOTE_RE}_rr1',
+                  step=3, lo=40, hi=88, secs=0.6, credit=KARO + ', muted'),
     'upright': dict(src=['vsco2/Strings/Solo Contrabass/Pizz'], pick=rf'BKCtbss_Pizz_{NOTE_RE}_v(?P<vel>\d)_rr1', vels=['1', '3'], step=3, lo=28, hi=60,
                   secs=2.5, credit=VSCO + ': Solo Contrabass, pizzicato'),
 }
 
 # ---- reading, pitch, trimming, looping -----------------------------------------------------------------------
 def midi_of(m):
-    return 12 * (int(m['oct']) + 1) + NOTE[m['n']] + {'#': 1, 'b': -1}.get(m['acc'] or '', 0)
+    return 12 * (int(m['oct']) + 1) + NOTE[m['n'].upper()] + {'#': 1, 'b': -1}.get(m['acc'] or '', 0)
 
 def load(path):
     x, sr = sf.read(path, always_2d=True, dtype='float32')

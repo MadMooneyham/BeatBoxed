@@ -5,8 +5,8 @@ makes all of the sound. The FM-1 is the controller. Play well and the music fill
 brighter sound and more space. Miss and it thins out again. It never goes silent, and the notes you hit are the
 melody itself.
 
-Lunar Eclipse Forge. Version 1.2. Plain JavaScript, Web MIDI and Web Audio, no build step and no samples:
-every sound is synthesized in the browser.
+Lunar Eclipse Forge. Version 1.2. Plain JavaScript, Web MIDI and Web Audio, no build step: the synths, effects
+and drum machines run in the browser (WebAssembly), and the acoustic instruments are free recordings (credits below).
 
 Tracks across many genres, from a gentle beginner's piano to drum & bass: BeatBoxed's own, and classics whose
 melodies come straight from their public-domain scores (Bach, Beethoven, Grieg, Pachelbel, Tchaikovsky, Mozart, Joplin,
@@ -74,6 +74,12 @@ you play from the keyboard.
 - `js/game.js`: the clock, judging, fullness, score
 - `js/sequencer.js`: plays the layers on the audio clock and opens or closes them from fullness
 - `js/audio.js`: the synth engine (instruments, reverb, delay, the fullness tone)
+- `js/mono.js`, `js/juno.js`, `js/fx.js`, `js/x0x.js`, `dsp/`: the synths and effects (BeatBoxed's own, in Faust)
+  and the X0X drum machines, built to WebAssembly (`dsp/README.md`)
+- `samples/`, `js/samples.js`, `SAMPLES.md`: the recorded instruments. With thanks to their makers: VSCO 2 CE and
+  VCSL (Versilian Studios, CC0), Virtuosity Drums (Versilian Studios and Karoryfer Samples, CC0), Black And Green
+  Guitars (Karoryfer Lecolds, recorded by Brian Wood, CC0), jRhodes3d (Jeff Learman, CC BY 4.0) and VocalSet
+  (Wilkins, Seetharaman, Wahl and Pardo, CC BY 4.0); `SAMPLES.md` has which recording plays what
 - `js/song.js`, `js/theory.js`: turn a song file into a timeline and a chart
 - `js/input.js`: Web MIDI from the controller firmware (and its lights and screen back), plus the keyboard fallback
 - `js/vendor/`: the FM-1 web installer (Felucca's, as Penumbra uses it)
