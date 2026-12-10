@@ -9,30 +9,30 @@
 // the band, and so are the chorus's low pickups (they would stretch the chart past the sixteen keys).
 // Format: see DESIGN.md "Song files".
 
-const HITS = { inst: 'supersaw', opts: { cutoff: 3200, voices: 11, detune: 24, env: 4, snap: 0.1, sub: 0.3, r: 0.4 },
+export const HITS = { inst: 'supersaw', opts: { cutoff: 3200, voices: 11, detune: 24, env: 4, snap: 0.1, sub: 0.3, r: 0.4 },
   with: [{ inst: 'choir', gain: 0.4, opts: { vowel: 'ah', a: 0.02, r: 0.4 } }] };
 // the euphoric lead: eleven wide saws, a plucked saw an octave up sparkling on top
-const EUPHORIC = { inst: 'supersaw', opts: { cutoff: 5200, voices: 11, detune: 26, env: 1.6, r: 0.25 },
+export const EUPHORIC = { inst: 'supersaw', opts: { cutoff: 5200, voices: 11, detune: 26, env: 1.6, r: 0.25 },
   with: [{ inst: 'supersaw', octave: 1, gain: 0.3, opts: { cutoff: 3000, env: 7, snap: 0.05, r: 0.1 } }] };
 // the drop: the screech, fattened an octave down, a saw keeping the pitch clear
-const SCREECH = { inst: 'screech', opts: { bend: 300, sweep: 2800, drive: 2.5 }, sparkle: false,
+export const SCREECH = { inst: 'screech', opts: { bend: 300, sweep: 2800, drive: 2.5 }, sparkle: false,
   with: [{ inst: 'screech', octave: -1, gain: 0.45, opts: { bend: 200, sweep: 1800, drive: 2.2 } }, { inst: 'supersaw', gain: 0.3, opts: { cutoff: 5000, detune: 20 } }] };
-const ANTHEM = { inst: 'supersaw', opts: { cutoff: 6500, voices: 11, detune: 28, env: 1.5, drive: 1.3, sub: 0.25, r: 0.3 },
+export const ANTHEM = { inst: 'supersaw', opts: { cutoff: 6500, voices: 11, detune: 28, env: 1.5, drive: 1.3, sub: 0.25, r: 0.3 },
   with: [{ inst: 'screech', octave: -1, gain: 0.25, opts: { bend: 150, sweep: 2000 } }, { inst: 'choir', gain: 0.3, opts: { vowel: 'ah', a: 0.02, r: 0.3 } }] };
 // the dancers' chorus, sung: voices with a saw under
 const CHANT = { inst: 'choir', opts: { vowel: 'ah', a: 0.02, r: 0.3 },
   with: [{ inst: 'supersaw', gain: 0.5, opts: { cutoff: 4000, voices: 9, env: 3, snap: 0.08 } }, { inst: 'choir', octave: -1, gain: 0.5, opts: { vowel: 'oo', a: 0.03, r: 0.3 } }] };
 
 // The galop (his eight bars, two to a bar here), the second time with its second ending
-const GALOP = 'A4 E5 E5 F#5 E5 D5 D5 F#5 | G5 B5 D6 B5 B5 A5 A5 - | B5 D5 D5 B5 A5 D5 D5 F#5 | F#5 E5 F#5 E5 F#5 E5 F#5 E5 | ';
-const GALOP2 = 'A4 E5 E5 F#5 E5 D5 D5 F#5 | G5 B5 D6 B5 B5 A5 A5 - | B5 D5 D5 B5 A5 D5 D5 F#5 | F#5 E5 F#5 E5 E5 D5 D5 - | ';
+export const GALOP = 'A4 E5 E5 F#5 E5 D5 D5 F#5 | G5 B5 D6 B5 B5 A5 A5 - | B5 D5 D5 B5 A5 D5 D5 F#5 | F#5 E5 F#5 E5 F#5 E5 F#5 E5 | ';
+export const GALOP2 = 'A4 E5 E5 F#5 E5 D5 D5 F#5 | G5 B5 D6 B5 B5 A5 A5 - | B5 D5 D5 B5 A5 D5 D5 F#5 | F#5 E5 F#5 E5 E5 D5 D5 - | ';
 const GALOP_CHORDS = 'A7,D G,D A7,D E7,A', GALOP2_CHORDS = 'A7,D G,D A7,D E7,D';
 // his fortissimo strain, first ending and second
-const FF = 'F#6 - D6 - B5 - A5 - | A5 E5 F#5 G5 F#5 E5 D5 - | F#6 - D6 - B5 - A5 - | *G#5 A5 B5 C#6 E6 D6 D6 - | ';
-const FF2 = 'F#6 - D6 - B5 - A5 - | A5 E5 F#5 G5 F#5 E5 D5 - | F#6 - D6 - B5 - A5 - | *G#5 A5 B5 C#6 D6 A5 C#6 A5 | ';
+export const FF = 'F#6 - D6 - B5 - A5 - | A5 E5 F#5 G5 F#5 E5 D5 - | F#6 - D6 - B5 - A5 - | *G#5 A5 B5 C#6 E6 D6 D6 - | ';
+export const FF2 = 'F#6 - D6 - B5 - A5 - | A5 E5 F#5 G5 F#5 E5 D5 - | F#6 - D6 - B5 - A5 - | *G#5 A5 B5 C#6 D6 A5 C#6 A5 | ';
 // in octaves (the drops: both hands)
-const FF_OCT = 'F#5+F#6 - D5+D6 - B4+B5 - A4+A5 - | A5 E5 F#5 G5 F#5 E5 D5 - | F#5+F#6 - D5+D6 - B4+B5 - A4+A5 - | *G#5 A5 B5 C#6 E6 D6 D5+D6 = | ';
-const FF_OCT2 = 'F#5+F#6 - D5+D6 - B4+B5 - A4+A5 - | A5 E5 F#5 G5 F#5 E5 D5 - | F#5+F#6 - D5+D6 - B4+B5 - A4+A5 - | *G#5 A5 B5 C#6 D5+D6 = = = | ';
+export const FF_OCT = 'F#5+F#6 - D5+D6 - B4+B5 - A4+A5 - | A5 E5 F#5 G5 F#5 E5 D5 - | F#5+F#6 - D5+D6 - B4+B5 - A4+A5 - | *G#5 A5 B5 C#6 E6 D6 D5+D6 = | ';
+export const FF_OCT2 = 'F#5+F#6 - D5+D6 - B4+B5 - A4+A5 - | A5 E5 F#5 G5 F#5 E5 D5 - | F#5+F#6 - D5+D6 - B4+B5 - A4+A5 - | *G#5 A5 B5 C#6 D5+D6 = = = | ';
 const FF_CHORDS = 'D,D,Bm,A A7,D D,D,Bm,A E7,A7', FF2_CHORDS = 'D,D,Bm,A A7,D D,D,Bm,A E7,D';
 // the dancers' chorus, "Ce bal est original" (G major inside D: the C naturals are black)
 const BAL = 'G4 = = = A4 *C5 B4 A4 | D5 - D5 - D5 E5 B4 *C5 | A4 - A4 - A4 *C5 B4 A4 | G4 G5 F#5 E5 D5 *C5 B4 A4 | '
@@ -42,7 +42,7 @@ const BAL_CHORDS = 'G,D7 G D7 G,D7 G,D7 G D7 G,D7,G,G';
 // the galop in long notes (the breakdown)
 const GALOP_LONG = 'A4 = = = E5 = = = | F#5 = = = E5 = = = | D5 = = = F#5 = . . | ~> ~ ~ ~ . . . . | '
                  + 'G5 = = = B5 = = = | D6 = = = B5 = = = | A5 = = = = = . . | ~< ~ ~ ~ . . . . | ';
-const RACE = 'D6 A5 C#6 A5 D6 A5 C#6 A5 | D6 A5 C#6 A5 D6 A5 C#6 A5 | D5 . D5 D5 . D5 D5 . | D5 D5 D5 D5 D5 D5 D5 D5 | ';
+export const RACE = 'D6 A5 C#6 A5 D6 A5 C#6 A5 | D6 A5 C#6 A5 D6 A5 C#6 A5 | D5 . D5 D5 . D5 D5 . | D5 D5 D5 D5 D5 D5 D5 D5 | ';
 
 export default {
   format: 1,

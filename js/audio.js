@@ -1111,10 +1111,12 @@ export const INST = {
     ng.gain.setValueAtTime(vel * 0.4, t); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.015);
     nz.connect(nf).connect(ng).connect(dest);
   },
-  // An 808 cowbell: two square waves a fifth-ish apart, through a band-pass.
-  cowbell(e, dest, t, _n, _d, vel) {
-    const { ctx } = e, f = lp(ctx, 900, 3, 'bandpass'), g = ctx.createGain();
-    for (const fq of [540, 800]) osc(ctx, 'square', fq, t, t + 0.4).connect(f);
+  // An 808 cowbell: two square waves a fifth-ish apart, through a band-pass. opts.pitched plays the note (phonk's
+  // cowbell melodies): the pair moved so the lower square is the note, the band-pass following.
+  cowbell(e, dest, t, n, _d, vel, o = {}) {
+    const k = o.pitched && n ? (440 * Math.pow(2, (n - 69) / 12)) / 540 : 1;
+    const { ctx } = e, f = lp(ctx, 900 * k, 3, 'bandpass'), g = ctx.createGain();
+    for (const fq of [540, 800]) osc(ctx, 'square', fq * k, t, t + 0.4).connect(f);
     g.gain.setValueAtTime(vel * 0.3, t); g.gain.exponentialRampToValueAtTime(0.06 * vel, t + 0.04); g.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
     f.connect(g).connect(dest);
   },
