@@ -13,8 +13,9 @@ const WRAITH = { inst: 'supersaw', opts: { cutoff: 1900, voices: 5, detune: 10, 
 const ANALOG = { inst: 'supersaw', opts: { cutoff: 2800, voices: 7, detune: 14, env: 2, drive: 1, bend: -40, r: 0.3 }, sparkle: false,
   with: [{ inst: 'brass', octave: -1, gain: 0.35, opts: { cutoff: 2200, a: 0.04, r: 0.3 } }] };
 // the drop: a huge driven saw sliding into its notes, brass an octave down
-const BIG = { inst: 'supersaw', opts: { cutoff: 5200, voices: 11, detune: 26, env: 1.6, drive: 1.6, sub: 0.3, bend: -50, r: 0.35 }, sparkle: false,
-  with: [{ inst: 'brass', octave: -1, gain: 0.35, opts: { cutoff: 2600, a: 0.03, r: 0.3 } }, { inst: 'choir', gain: 0.2, opts: { vowel: 'ah', a: 0.05, r: 0.5 } }] };
+const BIG = { inst: 'supersaw', opts: { cutoff: 2500, voices: 11, detune: 26, env: 1.6, drive: 1.6, sub: 0.3, bend: -50, r: 0.35 }, sparkle: false,
+  with: [{ inst: 'brass', octave: -1, gain: 0.4, opts: { cutoff: 1800, a: 0.03, r: 0.3 } }, { inst: 'reese', octave: -1, gain: 0.3, opts: { cutoff: 1200, detune: 16 } },
+         { inst: 'choir', gain: 0.2, opts: { vowel: 'ah', a: 0.05, r: 0.5 } }] };
 // an octave down: metal guitar power chords, a distorted bass under them
 const GUITAR = { inst: 'guitar', opts: { drive: 1.4, bright: 0.7, decay: 2, gain: 0.6 }, sparkle: false,
   with: [{ inst: 'electro', octave: -1, gain: 0.4, opts: { cutoff: 900, env: 3, drive: 1.6, sub: 0 } }, { inst: 'guitar', octave: 1, gain: 0.3, opts: { drive: 0.8, bright: 0.6, gain: 0.5 } }] };
@@ -85,7 +86,7 @@ export default {
     { name: 'choir', enter: 0.6, only: ['final', 'breakdown'], part: 'chords', inst: 'choir', center: 66, legato: 1.05,
       opts: { vowel: 'ah', a: 0.4, r: 1 }, bus: { gain: 0.5, reverb: 0.8 } },
     { name: 'octave', enter: 0.45, only: ['final'], part: 'riff', inst: 'supersaw', step: 0.5, legato: 1, pattern: SWAN_UP,
-      opts: { cutoff: 4500, voices: 7, detune: 16, a: 0.03, r: 0.5 }, bus: { gain: 0.32, reverb: 0.6, delay: 0.3, pan: 0.15 } },
+      opts: { cutoff: 2600, voices: 7, detune: 16, a: 0.03, r: 0.5 }, bus: { gain: 0.32, reverb: 0.6, delay: 0.3, pan: 0.15 } },
   ],
 
   sections: {

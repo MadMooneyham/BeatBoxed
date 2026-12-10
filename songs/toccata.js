@@ -62,10 +62,10 @@ const DARK = { inst: 'supersaw', opts: { cutoff: 2800, voices: 5, detune: 14, en
 const SCREAM = { inst: 'screech', opts: { bend: 80, sweep: 3200, drive: 1.6 }, sparkle: false, bus: { gain: 0.8, reverb: 0.35, delay: 0.25 },
   with: [{ inst: 'supersaw', gain: 0.3, opts: { cutoff: 3200, voices: 5, detune: 16, env: 3, r: 0.1 } },
          { inst: 'pipeorgan', octave: -1, gain: 0.35}] };
-// the chase: a harpsichord-ish pluck, an acid an octave down, a glint of bell
+// the chase: a harpsichord-ish pluck, an acid and an organ an octave down
 const HARPSI = { inst: 'pluck', opts: { cutoff: 1500, q: 1.5, decay: 0.2 }, sparkle: false, bus: { gain: 0.9, reverb: 0.3, delay: 0.3 },
   with: [{ inst: 'acid', octave: -1, gain: 0.25, opts: { cutoff: 500, q: 8, env: 3, decay: 0.15, drive: 1.1 } },
-         { inst: 'bell', octave: 1, gain: 0.12, opts: { decay: 0.4, index: 3, ratio: 3.5 } }] };
+         { inst: 'pipeorgan', octave: -1, gain: 0.3 }] };
 // in the dark: the choir, the organ, low strings
 const CHOIR = { inst: 'choir', opts: { vowel: 'ah', a: 0.05, r: 0.8 }, sparkle: false, bus: { gain: 0.95, reverb: 0.8, delay: 0.15 },
   with: [{ inst: 'pipeorgan', gain: 0.4 }, { inst: 'strings', octave: -1, gain: 0.3, opts: { a: 0.05, r: 0.8 } }] };

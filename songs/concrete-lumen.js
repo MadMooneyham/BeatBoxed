@@ -15,7 +15,7 @@ export default {
   theme: { scene: 'tunnel', hues: [200, 270], corona: 185 },
   duck: 0.45,                                    // the sidechain pump: layers dip under each kick
   delay: { beats: 0.75, feedback: 0.45 },
-  lead: { with: [{ inst: 'pluck', octave: -1, gain: 0.4, opts: { cutoff: 1400, decay: 0.15 } }, { inst: 'bell', octave: 1, gain: 0.22, opts: { decay: 1.2, index: 1, ratio: 2 } }],   // (voices doubling the tune)
+  lead: { with: [{ inst: 'pluck', octave: -1, gain: 0.4, opts: { cutoff: 1400, decay: 0.15 } }, { inst: 'acid', gain: 0.25, opts: { cutoff: 900, q: 12, env: 4, decay: 0.14, drive: 1.4 } }],   // (voices doubling the tune)
           inst: 'lead', opts: { cutoff: 2200, vibrato: 8, voices: [['square', -5], ['sawtooth', 5]] }, bus: { reverb: 0.3, delay: 0.3 } },
 
   layers: [
