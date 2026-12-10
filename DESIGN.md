@@ -207,7 +207,8 @@ scores, and Play. From the FM-1: SELECT or K1-K4 scroll, ALGORITHM picks the lev
   and a slice counts when any knob ticks in it: 90% of the slices is marvelous, 70% perfect, 45% great, 20% good. Turning the
   wrong way still counts at 70% on Normal (Hard and Expert need the right way: see "Difficulty and lanes"). While you
   turn, the turn's sound follows your hand.
-- **Easy** keeps the notes on the beat that are at least a beat and 0.7 s apart, and plays the turns itself. The notes it leaves
+- **Easy** keeps the notes on the beat that are at least a beat and 0.7 s apart (at the tempo where the note is, so a
+  song that speeds up thins out as it goes), and plays the turns itself. The notes it leaves
   out play by themselves, so the melody stays whole.
 - **Chords** (David, 2026-12-08: "We can have chords and holds"): notes on the same beat are pressed together,
   each judged on its own key. On the zone levels, a chord's notes in the same zone (or two black notes) are one
@@ -354,6 +355,11 @@ end, and not where a section says `fill: false`.
 - `bpm: 140` changes the tempo from that section on; `bpm: [126, 134]` speeds up (or slows) across the section.
   Everything runs through the compiled song's tempo map (`secAt(beat)`, `beatAt(sec)`, `spbAt(beat)`), so the
   judging, the picture and the sound stay together however the tempo moves.
+- `beats: 5`: the section's bars have five beats (Mars's 5/4 in The Planets; `beats: 3` for 3/4), 4 when left out.
+  Everything counted in bars follows: the chords (one a bar), the fill (the whole last bar), `riser`, `sweep` and
+  `dive` (in bars), the trance gate (its steps across the bar), the bar lines on the highway and `?from=<bar>`.
+  Patterns loop by their own length, so a layer playing there needs one that fits the bar: 20 sixteenths for 5/4,
+  12 for 3/4 (keep such layers to those sections with `only`).
 - `lead: { inst, opts }`: the tune changes instrument in this section (a piano before the drop, a synth after).
   It can bring a `bus` of its own (its sends and inserts: a lo-fi sampled piano, say).
 - **The lead stack** (David, 2026-12-08: a single instrument on the tune sounded off): a song's or a section's
@@ -502,6 +508,7 @@ original score, credited, and the arrangement is BeatBoxed's own.
 | The Entertainer | Acid house (Joplin, 1902) | C major, 124, 2:21 | tunnel, amber | a 909 kit (four on the floor, claps, open hats, rimshots), an acid line whose filter opens section by section, a second 303 answering, a sub, house organ stabs, cowbell, shaker. Joplin's introduction and first strain on a 303, the whole strain as the 909 jacks, his second strain on a square-wave 303 over the organ, a build, the drop on two 303s an octave apart, an organ breakdown of the strain in long notes, the last drop a step up. Each of his 2/4 bars is a bar, his sixteenths the chart's eighths |
 | Steamboat Bill | Melbourne bounce (the Leighton Brothers, 1910) | G major, 128, 2:00 | skyline | a saw pad; a punchy kick, claps, shuffled hats, the bouncing octave bass, a sub, squeaks, saw stabs, choir, shaker. The chorus's first notes on a steam whistle (saws sliding up) with turns; the 1910 chorus on the squeaky bounce lead; the deck, the chorus chopped into stabs; a build; the drop with a fat octave under the lead; again an octave up; a breakdown of the chorus in long notes on the whistle; the last drop a step up |
 | Can-Can | Hardstyle (Offenbach, 1858) | D major, 150, 2:10 | eclipse, pink and gold | a saw pad (filter moving); the hardstyle kick and its reverse bass, claps and hats, a euphoric arp, saw stabs, choir, ride. The galop's first notes as wide saw hits, with turns; the galop on a euphoric eleven-voice saw; the fortissimo strain; the race into the drop on his repeated notes (the kick rolling faster); the galop on the screech, the fortissimo strain in octaves on an anthem saw; the dancers' chorus sung over a half-time kick; a breakdown of the galop in long notes; both again a step up. Two of his 2/4 bars make a bar |
+| The Planets | Medley (Holst, 1921) | E-flat major, 126 / 150 / 84 / 96-128, 3:46 | eclipse, red and gold | four planets, each its own scene and genre. Mars as industrial techno in 5/4 (`beats: 5`): his ostinato on G on a driven 303 and the timpani's toms, the bassoons' theme on driven brass over a pounding kick on all five beats, the oboes' rising line into a drop on a saw stack. Mercury as a skittering break at 150: the violins' two-bar figure in his two keys at once (the A-major bar on the black keys) on a glockenspiel over a recorded breakbeat, then run together in eighths. Venus, the breather at 84: the horn's call on horn, flute and choir over a harp, a breakdown of it in long notes. Jupiter as a festival anthem in 3/4 (`beats: 3`): his Andante maestoso tune on a piano and strings as the tempo ramps to 128, then on brass, a build on his first note chopped faster, the drop a step up on an eleven-voice saw with brass, choir, stabs and air horns. Risers, dives and swells between the planets. Each planet's lead stacks and layers are exported constants, ready to become songs of their own |
 
 **Easy** keeps the notes on the beat that are at least a beat and 0.7 s apart, so the fast tracks thin out too.
 

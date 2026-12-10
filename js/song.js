@@ -100,15 +100,15 @@ const FX = {
   crash: () => [{ inst: 'crash', at: 0, dur: 0.1, vel: 0.9 }],
   impact: () => [{ inst: 'impact', at: 0, dur: 0.1, vel: 0.9 }],
   down: () => [{ inst: 'downlifter', at: 0, dur: 8, vel: 0.8 }],
-  riser: (v, beats) => { const b = (v === true ? 2 : v) * 4; return [{ inst: 'uplifter', at: beats - b, dur: b, vel: 0.85 }]; },
+  riser: (v, beats, bpb) => { const b = (v === true ? 2 : v) * bpb; return [{ inst: 'uplifter', at: beats - b, dur: b, vel: 0.85 }]; },
   // the backing thinned from the bottom up over the last v bars (a high-pass opening), back full on the next bar
-  sweep: (v, beats) => { const b = (v === true ? 2 : v) * 4; return [{ inst: 'sweep', at: beats - b, dur: b, vel: 1 }]; },
+  sweep: (v, beats, bpb) => { const b = (v === true ? 2 : v) * bpb; return [{ inst: 'sweep', at: beats - b, dur: b, vel: 1 }]; },
   // the backing's moves into the next section (beats before the end, true = the default): a dead gap (1), a
   // stutter (2), a tape stop (1), a dive under water (bars, like sweep: 2)
   gap: (v, beats) => { const b = v === true ? 1 : v; return [{ inst: 'gap', at: beats - b, dur: b, vel: 1 }]; },
   stutter: (v, beats) => { const b = v === true ? 2 : v; return [{ inst: 'stutter', at: beats - b, dur: b, vel: 1 }]; },
   tapestop: (v, beats) => { const b = v === true ? 1 : v; return [{ inst: 'tapestop', at: beats - b, dur: b, vel: 1 }]; },
-  dive: (v, beats) => { const b = (v === true ? 2 : v) * 4; return [{ inst: 'dive', at: beats - b, dur: b, vel: 1 }]; },
+  dive: (v, beats, bpb) => { const b = (v === true ? 2 : v) * bpb; return [{ inst: 'dive', at: beats - b, dur: b, vel: 1 }]; },
   // a reverse cymbal swelling into the next downbeat (beats long, true = 2)
   swell: (v, beats) => { const b = v === true ? 2 : v; return [{ inst: 'revswell', at: beats - b, dur: b, vel: 0.9 }]; },
   // a crowd's HEY! (true: on the last beat; or a list of beats in the section)
@@ -172,16 +172,18 @@ export function compile(def, { level = 'normal' } = {}) {
       ? tokens(sec.chords).map((c) => (prev = c === '%' ? prev
         : c.includes(',') ? (() => { const parts = c.split(',').map(one); return { ...parts[0], parts }; })() : one(c)))
       : new Array(sec.bars ?? 0).fill(null);
+    // beats a bar: 4, or the section's own (beats: 5 for Mars's 5/4)
+    const bpb = sec.beats ?? 4;
     const chordAt = (b) => {             // the chord sounding b beats into the section
-      const c = chords[Math.min(chords.length - 1, Math.floor(b / 4))];
-      return c?.parts ? c.parts[Math.min(c.parts.length - 1, Math.floor(((b % 4) * c.parts.length) / 4))] : c;
+      const c = chords[Math.min(chords.length - 1, Math.floor(b / bpb))];
+      return c?.parts ? c.parts[Math.min(c.parts.length - 1, Math.floor(((b % bpb) * c.parts.length) / bpb))] : c;
     };
-    const secStart = beat, nBars = chords.length, secBeats = nBars * 4;
+    const secStart = beat, nBars = chords.length, secBeats = nBars * bpb;
     // the section's tempo: bpm: 140 (steady), bpm: [120, 150] (a ramp across it), or the last tempo going on
     const [b0, b1] = Array.isArray(sec.bpm) ? sec.bpm : [sec.bpm ?? bpmNow, sec.bpm ?? bpmNow];
     if (secBeats) tempo.push({ beat: secStart, len: secBeats, b0, b1 });
     bpmNow = b1;
-    chords.forEach((chord, i) => bars.push({ index: bars.length, startBeat: secStart + i * 4, chord, section: secName }));
+    chords.forEach((chord, i) => bars.push({ index: bars.length, startBeat: secStart + i * bpb, beats: bpb, chord, section: secName }));
 
     // --- the layers
     const last = fi === form.length - 1, nextName = form[fi + 1];
@@ -193,22 +195,22 @@ export function compile(def, { level = 'normal' } = {}) {
       const pat = patternIn(layer, secName, sec);
       if (layer.part === 'chords') {
         const rhythm = steps(pat ?? 'x');
-        const stepB = layer.step ?? (rhythm.length === 1 ? 4 : 0.25);
+        const stepB = layer.step ?? (rhythm.length === 1 ? bpb : 0.25);
         chords.forEach((chord, bi) => {
-          const per = Math.max(1, Math.round(4 / stepB));
+          const per = Math.max(1, Math.round(bpb / stepB));
           for (let s = 0; s < per; s++) {
             const tok = rhythm[(bi * per + s) % rhythm.length];
             if (!VEL[tok]) continue;
             let len = 1;
             while (s + len < per && rhythm[(bi * per + s + len) % rhythm.length] === '-') len++;
             // (a split bar: a hit held across a change of chord sounds the next chord from there)
-            const parts = chord.parts ?? [chord], pl = 4 / parts.length, from = s * stepB, to = (s + len) * stepB;
+            const parts = chord.parts ?? [chord], pl = bpb / parts.length, from = s * stepB, to = (s + len) * stepB;
             for (let pi = Math.floor(from / pl + 1e-9); pi < parts.length && pi * pl < to - 1e-9; pi++) {
               const a = Math.max(from, pi * pl), z = Math.min(to, (pi + 1) * pl), c = parts[pi];
               const notes = voice(c, layer.center ?? 62);
               if (layer.root) notes.push(c.root + 12 * (layer.root + 1));
               const tail = z >= to - 1e-9;
-              for (const n of notes) layer.events.push({ beat: secStart + bi * 4 + a, note: n, dur: (z - a) * (tail ? (layer.legato ?? 1) : 1), vel: VEL[tok] });
+              for (const n of notes) layer.events.push({ beat: secStart + bi * bpb + a, note: n, dur: (z - a) * (tail ? (layer.legato ?? 1) : 1), vel: VEL[tok] });
             }
           }
         });
@@ -243,7 +245,7 @@ export function compile(def, { level = 'normal' } = {}) {
         // whatever comes next; not when the same section follows (fills mark changes), nor on the song's end, nor
         // where the section says fill: false.
         const fill = !last && nextName !== secName && sec.fill !== false && layer.fill ? fillFor(layer.fill, secName, sec) : null;
-        const stepB = layer.step ?? 0.25, total = Math.round(secBeats / stepB), fillFrom = fill ? total - Math.round(4 / stepB) : total;
+        const stepB = layer.step ?? 0.25, total = Math.round(secBeats / stepB), fillFrom = fill ? total - Math.round(bpb / stepB) : total;
         for (const [voiceName, p] of Object.entries(pat ?? {})) {
           const toks = steps(p);
           for (let s = 0; s < fillFrom; s++) {
@@ -296,7 +298,7 @@ export function compile(def, { level = 'normal' } = {}) {
     for (const [word, v] of Object.entries(sec.fx ?? {})) {
       if (!v) continue;
       if (!FX[word]) { warn(`${secName}: unknown fx "${word}"`); continue; }
-      for (const f of FX[word](v, secBeats)) fx.push({ beat: secStart + Math.max(0, f.at), inst: f.inst, dur: f.dur, vel: f.vel });
+      for (const f of FX[word](v, secBeats, bpb)) fx.push({ beat: secStart + Math.max(0, f.at), inst: f.inst, dur: f.dur, vel: f.vel });
     }
     beat += secBeats;
   });
@@ -389,18 +391,17 @@ export function compile(def, { level = 'normal' } = {}) {
     final = chart.filter((n) => n.kind !== 'tap' || keep.has(n) || (auto.push(n), false));
   }
   const chart2 = final;
-  if (easy) {   // keep notes on the beat, a beat and at least 0.7 s apart; the rest play by themselves
+  if (!tempo.length) tempo.push({ beat: 0, len: Math.max(4, beat), b0: def.bpm, b1: def.bpm });
+  const tm = tempoMap(tempo);
+  if (easy) {   // keep notes on the beat, a beat and at least 0.7 s apart (at the tempo there); the rest play by themselves
     final = [];
     let last = -99;
-    const gap = Math.max(0.99, 0.7 / (60 / def.bpm) - 0.01);
     for (const n of chart2) {
+      const gap = Math.max(0.99, 0.7 / tm.spbAt(n.beat) - 0.01);
       if (n.kind === 'turn' || (Number.isInteger(n.beat) && n.beat - last >= gap)) { final.push(n); if (n.kind === 'tap') last = n.beat; }
       else auto.push(n);
     }
   }
-
-  if (!tempo.length) tempo.push({ beat: 0, len: Math.max(4, beat), b0: def.bpm, b1: def.bpm });
-  const tm = tempoMap(tempo);
   return {
     def, level, match: LEVELS[level]?.match ?? 'zones', knobs: LEVELS[level]?.knobs ?? 'any',
     bpm: def.bpm, spb: 60 / def.bpm, ...tm, secs: tm.secAt(beat), bars, layers, fx, totalBeats: beat,

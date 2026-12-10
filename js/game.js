@@ -66,7 +66,7 @@ export class Game {
 
   /** fromBar (debugging, track writing): start partway in; the notes before it are left out. */
   start(fromBar = 0) {
-    const ctx = this.e.ctx, from = fromBar * 4;
+    const ctx = this.e.ctx, from = this.song.bars[fromBar]?.startBeat ?? fromBar * 4;
     let parts = 0;
     for (const n of this.song.chart) {
       if (n.beat < from) n.judged = 'skip';

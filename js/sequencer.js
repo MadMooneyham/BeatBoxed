@@ -142,7 +142,7 @@ export class Sequencer {
     }
   }
 
-  /** A bar's automation on the layers' buses: the trance gate (bus.gate, sixteen steps a bar: 'x' open, '.'
+  /** A bar's automation on the layers' buses: the trance gate (bus.gate, sixteen steps a bar, however many beats it has: 'x' open, '.'
    *  shut, chopping the layer in time) and the moving low-pass (bus.lpMove: { section: [from Hz, to Hz] },
    *  swept across that section from its first bar). */
   automate(bar, t) {
@@ -150,7 +150,7 @@ export class Sequencer {
     for (const l of this.layers) {
       const b = l.def.bus;
       if (b?.gate && l.bus.gate) {
-        const g = l.bus.gate.gain, steps = b.gate.replace(/\s/g, ''), len = steps.length, step = (4 * spb) / len;
+        const g = l.bus.gate.gain, steps = b.gate.replace(/\s/g, ''), len = steps.length, step = ((bar.beats ?? 4) * spb) / len;
         g.cancelScheduledValues(t);
         for (let i = 0; i < len; i++) {
           const at = t + i * step, on = steps[i] === 'x';
@@ -160,9 +160,9 @@ export class Sequencer {
       }
       const mv = b?.lpMove?.[bar.section];
       if (first && mv && l.bus.lpf) {
-        let nb = 0;
-        while (song.bars[bar.index + nb]?.section === bar.section) nb++;
-        const fq = l.bus.lpf.frequency, endT = this.time(bar.startBeat + nb * 4);
+        let nb = 0, len = 0;
+        while (song.bars[bar.index + nb]?.section === bar.section) len += song.bars[bar.index + nb++].beats ?? 4;
+        const fq = l.bus.lpf.frequency, endT = this.time(bar.startBeat + len);
         fq.cancelScheduledValues(t);
         if (endT > t + 0.01) { fq.setValueAtTime(mv[0], t); fq.exponentialRampToValueAtTime(mv[1], endT); }
         else fq.setValueAtTime(mv[1], t);                // (a section already over: a start partway in)

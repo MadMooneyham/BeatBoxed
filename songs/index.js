@@ -18,6 +18,7 @@ import mountainKing from './mountain-king.js';
 import dustEngine from './dust-engine.js';
 import canonInD from './canon-in-d.js';
 import greensleeves from './greensleeves.js';
+import planets from './planets.js';
 import swanLake from './swan-lake.js';
 import nachtmusik from './nachtmusik.js';
 import entertainer from './entertainer.js';
@@ -29,4 +30,4 @@ import toccata from './toccata.js';
 
 export default [firstLightSteps, neonCauseway, tidepoolLanterns, rainyWindowStudy, paperKites, copperTides, glitterFerry,
   openLate, concreteLumen, summitSignal, pixelLanternQuest, velocityBloom, odeToJoy, odeToJoyBigRoom, mountainKing, dustEngine,
-  canonInD, greensleeves, swanLake, nachtmusik, entertainer, steamboatBill, canCan, habanera, bacchanale, toccata];
+  canonInD, greensleeves, swanLake, nachtmusik, entertainer, steamboatBill, canCan, habanera, bacchanale, toccata, planets];

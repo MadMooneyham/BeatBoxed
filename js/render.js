@@ -111,6 +111,7 @@ export class Renderer {
     const { g } = this, song = game.song, spb = song.spb;
     const dt = Math.max(0, Math.min(0.1, (perfNow - this.last) / 1000)); this.last = perfNow;   // (never backwards)
     const b = game.beatAt(perfNow), f = game.fullness;
+    if (this.song !== song) this.barStarts = new Set(song.bars.map((x) => x.startBeat));   // (bars can be 5 beats: Mars)
     this.song = song; this.sNow = song.secAt(b);      // (zOf: how far ahead a beat is, in seconds, through the tempo map)
     const pulse = b >= 0 ? Math.exp(-(b - Math.floor(b)) * 5) : 0;
     const th = song.def.theme ?? { hues: [260, 190], corona: 280 };
@@ -223,7 +224,7 @@ export class Renderer {
         const z = this.zOf(beat);
         if (z > look * 1.05) break;
         if (z < zNear) continue;
-        const p0 = this.P(L, k.wyc, z), p1 = this.P(R, k.wyc, z), bar = beat % 4 === 0;
+        const p0 = this.P(L, k.wyc, z), p1 = this.P(R, k.wyc, z), bar = this.barStarts.has(beat);
         g.strokeStyle = bar ? `hsla(${th.corona}, 100%, 75%, ${0.45 * p0.f + 0.05})` : `hsla(${th.hues[1]}, 100%, 70%, ${0.16 * p0.f})`;
         g.lineWidth = bar ? 2.5 * p0.f + 0.5 : 1;
         g.beginPath(); g.moveTo(p0.x, p0.y); g.lineTo(p1.x, p1.y); g.stroke();
