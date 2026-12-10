@@ -71,7 +71,7 @@ export class Game {
     let parts = 0;
     for (const n of this.song.chart) {
       if (n.beat < from) n.judged = 'skip';
-      else if (n.kind === 'turn' && this.knobMode === 'auto') n.judged = 'auto';   // (plays itself: update)
+      else if (n.kind === 'turn' && (this.knobMode === 'auto' || n.self)) n.judged = 'auto';   // (plays itself: update; '^' in the chart)
       else parts += n.end && n.kind === 'tap' ? 2 : 1;   // (a hold is its hit and its end)
     }
     this.unit = MAX_SCORE / Math.max(1, parts);

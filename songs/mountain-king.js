@@ -4,6 +4,10 @@
 // that won't stop accelerating. B minor; the chromatic notes (F and C natural) are the black keys.
 // Format: see DESIGN.md "Song files".
 
+// Grieg's tune, the four bars, then again with a landing on B
+const GRIEG = `B4 C#5 D5 E5 F#5 D5 F#5 - | *F5 C#5 *F5 - E5 *C5 E5 - | B4 C#5 D5 E5 F#5 D5 F#5 B5 | A5 F#5 D5 F#5 A5 - - -
+               B4 C#5 D5 E5 F#5 D5 F#5 - | *F5 C#5 *F5 - E5 *C5 E5 - | B4 C#5 D5 E5 F#5 D5 F#5 B5 | A5 F#5 D5 F#5 B5 - - -`;
+
 export default {
   format: 1,
   id: 'mountain-king',
@@ -69,25 +73,25 @@ export default {
     },
     t1: {   // Grieg's tune: the four bars, then again with a landing on B
       chords: 'Bm Bm Bm D Bm Bm Bm Bm', mute: ['drums'],
-      melody: `B4 C#5 D5 E5 F#5 D5 F#5 - | *F5 C#5 *F5 - E5 *C5 E5 - | B4 C#5 D5 E5 F#5 D5 F#5 B5 | A5 F#5 D5 F#5 A5 - - -
-               B4 C#5 D5 E5 F#5 D5 F#5 - | *F5 C#5 *F5 - E5 *C5 E5 - | B4 C#5 D5 E5 F#5 D5 F#5 B5 | A5 F#5 D5 F#5 B5 - - -`,
+      // (the first time through, the notes either side of the first black note play themselves: it comes alone)
+      melody: GRIEG.replace('F#5 - | *F5 C#5 *F5', '^F#5 - | *F5 ^C#5 *F5'),
     },
-    t2: { extends: 't1', mute: [], bpm: [116, 126] },                 // the drums come in, and it starts to hurry
-    t3: { extends: 't1', mute: [], transpose: 7, bpm: [126, 134] },   // up a fifth, as Grieg does
+    t2: { extends: 't1', melody: GRIEG, mute: [], bpm: [116, 126] },                 // the drums come in, and it starts to hurry
+    t3: { extends: 't1', melody: GRIEG, mute: [], transpose: 7, bpm: [126, 134] },   // up a fifth, as Grieg does
     build: {
       chords: 'Bm Bm Bm F#', bpm: [134, 140], fx: { riser: 4 },
       melody: 'B4 C#5 D5 E5 F#5 D5 F#5 - | B4 C#5 D5 E5 F#5 D5 F#5 - | B4 C#5 D5 E5 F#5 F#5 F#5 F#5 | F#5 F#5 F#5 F#5 F#5 F#5 - -',
     },
-    drop: { extends: 't1', mute: [], bpm: 140, fx: { crash: true, impact: true } },
+    drop: { extends: 't1', melody: GRIEG, mute: [], bpm: 140, fx: { crash: true, impact: true } },
     breakdown: {
       chords: 'Bm Bm Bm Bm Bm Bm Bm Bm', mute: ['drums', 'bass', 'timpani'], fx: { down: true },
       melody: `B4 = = = C#5 = = = | D5 = = = E5 = = = | F#5 = = = D5 = . . | ~> ~ ~ ~ ~ ~ . . |
-               *F5 = = = C#5 = = = | E5 = = = *C5 = = = | E5 = = = = = . . | ~< ~ ~ ~ ~ ~ . . |`,
+               *F5 = = = C#5 = = = | E5 = = = *C5 = = = | E5 = = = = = . . | ~1< ~ ~ ~ ~ ~ . . |`,
     },
-    final: { extends: 't1', mute: [], bpm: [140, 160], fx: { crash: true, impact: true } },
+    final: { extends: 't1', melody: GRIEG, mute: [], bpm: [140, 160], fx: { crash: true, impact: true } },
     end: {
       chords: 'Bm F# Bm Bm', mute: ['riff'], fx: { crash: true },
-      melody: 'B5 - - - - - - - | F#5 - - - - - - - | B4 - B4 - B4 - - - | . . ~> ~ ~ ~ . .',
+      melody: 'B5 - - - - - - - | F#5 - - - - - - - | B4 - B4 - B4 - - - | . . ~4> ~ ~ ~ . .',
     },
   },
   form: ['intro', 't1', 't2', 't3', 'build', 'drop', 'breakdown', 'build', 'final', 'end'],

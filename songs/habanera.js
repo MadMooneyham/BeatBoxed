@@ -72,6 +72,7 @@ export default {
   vibe: 'Seville after dark, a red rose and a dembow',
   bpm: 108,                                       // (the drops; the song runs 92 to 124, see the sections)
   key: 'D minor',
+  deliberate: { black: 'the chromatic descent is the tune itself (David, 2026-12-10)' },
   theme: { scene: 'eclipse', hues: [350, 28], corona: 12 },
   duck: 0.5,
   mix: { room: 'plate', size: 1.7, wet: 0.7, glue: -17, pingpong: true, level: 0.72 },

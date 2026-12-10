@@ -138,7 +138,7 @@ export default {
     // his first notes in long held notes, the pad opening; the pickup leads in
     intro: {
       chords: VA_CH, lead: FLUTE, step: T, fx: { swell: 2 },
-      melody: 'C5 = = = = = = = . . . . | ~> ~ ~ ~ ~ ~ . . . . . . | B4 = = = = = *G#4 = = = = = | E4 = = = = = = = . . A4 - | ',
+      melody: 'C5 = = = = = = = . . . . | ~> ~ ~ ~ ~ ~ . . . . . . | B4 - - - - - *G#4 = = = = = | E4 = = = = = = = . . A4 - | ',
     },
     verseA: { chords: VA_CH, lead: FLUTE, step: T, melody: VA },                         // the flute, the hands
     verseB: { chords: VB_CH, lead: FLUTE, step: T, melody: VB, fx: { swell: 1 } },       // the kick and the bass

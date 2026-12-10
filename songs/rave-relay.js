@@ -37,6 +37,8 @@ const FIDDLE_CHOP_RAW = 'A4+Eb5 A4+Eb5 A4+Eb5 - D4+A4 - | A4+Eb5 A4+Eb5 A4+Eb5 -
 const WALTZ_RAW = '. . G4 Bb4 G4 A4 | Bb4 - A4 Bb4 G4 Bb4 | A4 G4 G4 Bb4 G4 A4 | Bb4 - A4 Bb4 G4 Bb4 | '
   + 'Ab4 . Ab4 C5 Ab4 Bb4 | C5 - Bb4 C5 Ab4 C5 | Bb4 Ab4 Ab4 C5 Ab4 Bb4 | C5 - Ab4 C5 Bb4 Ab4 | G4 - . . . . | ';
 const FIDDLE = shift(FIDDLE_RAW, 2), FIDDLE_CHOP = shift(FIDDLE_CHOP_RAW, 2), WALTZ = shift(WALTZ_RAW, 2);
+// (dmB, the first time: the B-flat before the first black note plays itself, so the A-flat comes alone)
+const WALTZ_FIRST = shift(WALTZ_RAW.replace('G4 Bb4 | Ab4', 'G4 ^Bb4 | Ab4'), 2);
 const WALTZ_CH = 'Am Am E7 Am Gm Gm Gm Gm Am Am';          // (written: G minor's harmony a step up)
 
 export const DANSE_FIDDLE_LEAD = { inst: 'strings', opts: { a: 0.02, r: 0.4, vibrato: 7, cutoff: 4500 }, sparkle: false,
@@ -187,9 +189,9 @@ export default {
     dmA: { beats: 3, bpm: 120, transpose: -2, chords: 'E7 E7 E7 E7 E7 E7 E7 E7 E7 E7', lead: DANSE_FIDDLE_LEAD, fx: { swell: 2 },
       melody: '~> ~ ~ ~ . . | . . . . . . | ' + FIDDLE },
     dmB: { beats: 3, transpose: -2, chords: WALTZ_CH, lead: DANSE_COWBELL_LEAD, fx: { riser: 2, gap: 1 },
-      melody: WALTZ + '. . ~< ~ ~ ~ | ' },
+      melody: WALTZ_FIRST + '. . ^~< ~ ~ ~ | ' },
     dmC: { beats: 3, transpose: -2, chords: WALTZ_CH, lead: DANSE_DROP_LEAD, fx: { crash: true, impact: true },
-      melody: WALTZ + '. ~> ~ ~ . . | ' },
+      melody: WALTZ + '. ^~> ~ ~ . . | ' },
     dmD: { beats: 3, bpm: [120, 140], transpose: -2, chords: 'E7 E7 E7 E7', lead: DANSE_FIDDLE_LEAD, fx: { riser: 4, stutter: 2 },
       melody: FIDDLE_CHOP },
     // ---- RIDE OF THE VALKYRIES: his theme on brass, then the drops

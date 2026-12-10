@@ -84,7 +84,7 @@ export default {
   ],
 
   sections: {
-    intro: { chords: 'G G G D7', lead: WHISTLE, melody: '*A#4 B4 = = = = . . | ~> ~ ~ ~ . . . . | G4 = = = = = . . | ~< ~ ~ ~ . . . . | ' },
+    intro: { chords: 'G G G D7', lead: WHISTLE, melody: '*A#4 ^B4 = = = = . . | ~> ~ ~ ~ . . . . | G4 = = = = = . . | ~< ~ ~ ~ . . . . | ' },
     v1: { chords: CH_CHORDS, lead: BOUNCE, melody: CH },
     deck: { chords: CH_CHORDS, lead: STAB, melody: CH_CHOP },
     build: {

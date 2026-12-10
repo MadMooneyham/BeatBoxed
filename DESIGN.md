@@ -93,7 +93,13 @@ turns' "a beat clear" one) warns when:
 - on Expert, the **first turn of each knob** is off the beat, or the four beats before it or after it hold more
   than four key notes (more than one a beat).
 
-It only warns: whether to rewrite a flagged passage is David's call (no notes added without his go-ahead).
+It only warns: whether to rewrite a flagged passage is David's call (no notes added without his go-ahead). The
+fixes so far (David, 2026-12-10, song by song) never change the melody that sounds: a few notes beside the
+first black note play themselves (`^`), a hold just before it only rings, a busy turn plays itself, or two
+turns swap knob names. A song keeps one on purpose with `deliberate: { black: 'why', K3: 'why' }`: the
+checker then notes it (console.info) instead of warning. The Entertainer's and the Habanera's black notes are
+the tune itself (the off-beat pickup, the chromatic descent); the Toccata's opening and turns, and the
+Bacchanale's K3 turn, are kept as they are.
 
 **The knobs grow with the levels** (David's idea, 2026-12-08), as the keys go from zones to exact. The knob's name
 comes at Hard and the direction only at Expert (David, 2026-12-10, evening out the steps: Hard had asked for the
@@ -369,7 +375,8 @@ end, and not where a section says `fill: false`.
 | `-` | The note before goes on sounding (it doesn't need holding) |
 | `=` | The note before is held: keep the key down until here (see "Hitting") |
 | `.` | Rest |
-| `~>` / `~<` | A knob turn starts, ↻ or ↺; `~2>` names the knob (K2) for Expert |
+| `^` | Before a note or a turn (`^E5`, `^~>`): it plays itself. It sounds as written but is never in the chart, at any level (a hold marked so is just a note that rings), and the first-appearance check skips it |
+| `~>` / `~<` | A knob turn starts, ↻ or ↺; `~2>` names the knob (K2) for Expert, keeping its place in the K1-K4 rotation (naming one moves no other) |
 | `~` | The turn goes on |
 | `\|` | A bar mark, for reading only |
 

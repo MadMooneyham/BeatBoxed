@@ -30,7 +30,7 @@ const SWAN_UP = 'F#6 - - - B5 C#6 D6 E6 F#6 - - D6 F#6 - - D6 F#6 - - B5 D6 B5 G
 const CHORDS = 'Bm D Bm,G Bm';
 // the theme in long notes (the breakdown)
 const SWAN_LONG = `F#5 = = = = = = = | B4 = = = C#5 = = = | D5 = = = E5 = . . | ~> ~ ~ ~ ~ ~ . . |
-                   F#5 = = = D5 = = = | F#5 = = = D5 = = = | B4 = = = = = . . | ~< ~ ~ ~ ~ ~ . . | `;
+                   F#5 = = = D5 = = = | F#5 = = = D5 = = = | B4 = = = = = . . | ~1< ~ ~ ~ ~ ~ . . | `;
 
 export default {
   format: 1,
@@ -106,7 +106,7 @@ export default {
     final: { extends: 'drop' },                                           // a choir, the strings an octave up
     outro: {
       chords: CHORDS, lead: WRAITH,
-      melody: 'F#5 = = = = = = = | . . . . . . . . | ~> ~ ~ ~ . . . . | B4 = = = = = . . | ',
+      melody: 'F#5 = = = = = = = | . . . . . . . . | ~4> ~ ~ ~ . . . . | B4 = = = = = . . | ',
     },
   },
   form: ['intro', 'theme', 'theme2', 'build', 'drop', 'drop2', 'breakdown', 'build2', 'final', 'outro'],

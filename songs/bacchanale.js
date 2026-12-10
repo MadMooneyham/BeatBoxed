@@ -28,7 +28,7 @@ const CANON = (() => { const t = RIFF(OCT(THEME(), -1)); return ['.', '.', ...t.
 const BUILD = '*C#5 D5 E5 F5 . . . . *C#5 D5 E5 F5 . . . . | *C#5 D5 E5 F5 D5 E5 F5 G5 *C#5 D5 E5 F5 D5 E5 F5 G5 | '
   + 'A5 G5 F5 G5 A5 G5 F5 G5 A5 G5 F5 G5 A5 G5 F5 G5 | A5 - A5 - A5 A5 A5 A5 D6 - C6 Bb5 A5 . . . | ';
 // his theme in long notes (eighths: the breakdown)
-const LONG_A = '*C#5 = D5 = E5 = F5 = | D5 = E5 = F5 = G5 = | A5 = = = = = . . | . . ~> ~ ~ . . . | ';
+const LONG_A = '*C#5 = D5 = E5 = F5 = | D5 = E5 = F5 = G5 = | A5 = = = = = . . | . . ~1> ~ ~ . . . | ';
 const LONG_B = 'A5 = D6 = C6 = Bb5 = | A5 = G5 = F5 = G5 = | A5 = = = = = . . | . . ~< ~ ~ . . . | ';
 const CH = 'A Dm A Dm';
 
@@ -69,6 +69,7 @@ export default {
   vibe: 'A temple of Dagon, a snake charmer, the pillars about to fall',
   bpm: 140,
   key: 'D minor',
+  deliberate: { K3: 'kept as is (David, 2026-12-10)' },
   theme: { scene: 'tunnel', hues: [295, 45], corona: 70 },
   duck: 0.55,
   mix: { room: 'hall', size: 2.8, wet: 0.75, glue: -16, pingpong: true, level: 0.68 },
@@ -150,7 +151,7 @@ export default {
   sections: {
     intro: {   // the pipe alone over the drone, his first notes stretched out
       chords: 'Dm Dm Dm Dm', step: 0.5, lead: PUNGI, fx: { swell: 2 },
-      melody: '*C#4 = D4 = E4 = F4 = | A4 = = = = = . . | *C#5 = D5 = E5 = F5 = | A5 = = . . . ~> ~ | ',
+      melody: '*C#4 = D4 = E4 = F4 = | A4 = = = = = . . | *C#5 = D5 = E5 = F5 = | A5 = = . . . ^~> ~ | ',
     },
     charm: { chords: CH, step: 0.25, lead: PUNGI, melody: THEME(), fx: { riser: 2 } },
     acid: { chords: CH, step: 0.25, lead: ACIDLEAD, melody: THEME(-1), fx: { stutter: 1 } },

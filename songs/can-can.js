@@ -28,7 +28,7 @@ export const GALOP = 'A4 E5 E5 F#5 E5 D5 D5 F#5 | G5 B5 D6 B5 B5 A5 A5 - | B5 D5
 export const GALOP2 = 'A4 E5 E5 F#5 E5 D5 D5 F#5 | G5 B5 D6 B5 B5 A5 A5 - | B5 D5 D5 B5 A5 D5 D5 F#5 | F#5 E5 F#5 E5 E5 D5 D5 - | ';
 const GALOP_CHORDS = 'A7,D G,D A7,D E7,A', GALOP2_CHORDS = 'A7,D G,D A7,D E7,D';
 // his fortissimo strain, first ending and second
-export const FF = 'F#6 - D6 - B5 - A5 - | A5 E5 F#5 G5 F#5 E5 D5 - | F#6 - D6 - B5 - A5 - | *G#5 A5 B5 C#6 E6 D6 D6 - | ';
+export const FF = 'F#6 - D6 - B5 - A5 - | A5 E5 F#5 G5 F#5 E5 D5 - | F#6 - D6 - B5 - ^A5 - | *G#5 ^A5 B5 C#6 E6 D6 D6 - | ';
 export const FF2 = 'F#6 - D6 - B5 - A5 - | A5 E5 F#5 G5 F#5 E5 D5 - | F#6 - D6 - B5 - A5 - | *G#5 A5 B5 C#6 D6 A5 C#6 A5 | ';
 // in octaves (the drops: both hands)
 export const FF_OCT = 'F#5+F#6 - D5+D6 - B4+B5 - A4+A5 - | A5 E5 F#5 G5 F#5 E5 D5 - | F#5+F#6 - D5+D6 - B4+B5 - A4+A5 - | *G#5 A5 B5 C#6 E6 D6 D5+D6 = | ';

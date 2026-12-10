@@ -38,7 +38,7 @@ const B3 = 'G5 - A5 G5 - E5 F5 *F#5 | G5 - A5 G5 - E5 C5 G4 | A4 B4 C5 D5 E5 D5 
 const B4 = 'C5 - A4 C5 - A4 C5 A4 | G4 C5 E5 G5 - E5 C5 G4 | A4 - C5 - E5 D5 - C5 | = = = = = = . . | ';
 // the strain in long notes (the breakdown), his pickup into the drop
 const A_LONG = 'E4 = = = C5 = . . | ~> ~ ~ ~ . . . . | C6 = = = D6 = = = | E6 = = = C6 = = = | '
-             + 'D6 = = = E6 = = = | B5 = = = D6 = = = | C6 = = = = = . . | ~< ~ ~ ~ . . D4 *D#4 | ';
+             + 'D6 = = = E6 = = = | B5 = = = D6 = = = | C6 = = = = = . . | ^~< ~ ~ ~ . . D4 *D#4 | ';
 const A_CHORDS = 'C,C7 F,C C,G7 C C,C7 F,C D7 G C,C7 F,C C,G7 C C,C7 F,Fm C,G7 C';
 const A_HALF = 'C,C7 F,C C,G7 C C,C7 F,C D7 G';
 const B_CHORDS = 'C C F,Fm C C C G,D7 G C C F,Fm C,C7 F,F#dim C D7,G7 C';
@@ -53,6 +53,7 @@ export default {
   vibe: 'A ragtime parlour piano squelching through a warehouse rave',
   bpm: 124,
   key: 'C major',
+  deliberate: { black: 'every black note is the off-beat D-D#-E pickup, the tune itself (David, 2026-12-10)' },
   theme: { scene: 'tunnel', hues: [20, 160], corona: 30 },
   duck: 0.35,
   mix: { room: 'plate', size: 1.6, wet: 0.65, glue: -16, pingpong: true, level: 0.75 },
@@ -95,7 +96,7 @@ export default {
   sections: {
     intro: {   // his introduction, the run falling an octave, then BeatBoxed's turn into the strain
       chords: 'G7 G7 G7 G7', lead: JACK,
-      melody: 'D6 E6 C6 A5 - B5 G5 - | D5 E5 C5 A4 - B4 G4 - | ~> ~ ~ ~ . . . . | G4+D5 . . . . . D4 *D#4 | ',
+      melody: 'D6 E6 C6 A5 - B5 G5 - | D5 E5 C5 A4 - B4 G4 - | ^~> ~ ~ ~ . . . . | G4+D5 . . . . . D4 *D#4 | ',
     },
     a1: { chords: A_HALF, lead: JACK, melody: A1 + A2 },
     a2: { chords: A_CHORDS, lead: JACK, melody: A3 + A2 + A3 + A4 + END2 },
@@ -109,7 +110,7 @@ export default {
     final: { extends: 'drop', transpose: 2 },
     outro: {
       chords: 'C,C7 C,G7 C C', lead: JACK, transpose: 2,
-      melody: 'E6 C6 D6 E6 - C6 D6 C6 | E6 C6 D6 E6 - B5 D6 - | ~> ~ ~ ~ . . . . | E5+C6 = = = = = . . | ',
+      melody: 'E6 C6 D6 E6 - C6 D6 C6 | E6 C6 D6 E6 - B5 D6 - | ^~> ~ ~ ~ . . . . | E5+C6 = = = = = . . | ',
     },
   },
   form: ['intro', 'a1', 'a2', 'b', 'build', 'drop', 'breakdown', 'final', 'outro'],

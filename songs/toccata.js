@@ -87,6 +87,7 @@ export default {
   vibe: 'Midnight in the cathedral, the organ wakes, something follows you home',
   bpm: 112,
   key: 'D minor',
+  deliberate: { black: 'the opening run lands on it, kept as is (David, 2026-12-10)', K1: 'kept as is', K2: 'kept as is', K3: 'kept as is' },
   theme: { scene: 'skyline', hues: [350, 275], corona: 20 },
   duck: 0.45,
   mix: { room: 'hall', size: 3.4, wet: 0.8, glue: -16, pingpong: true, level: 0.64 },

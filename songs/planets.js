@@ -218,13 +218,15 @@ export default {
     // ---- MARS
     marsA: { beats: 5, bpm: 126, chords: 'G G G G', lead: MARS_OST_LEAD, step: S6, fx: { swell: 2 },
       melody: seq(S6, ['~>', 2], ['.', 3], ['.', 5]) + OST + OST },
-    marsB: { beats: 5, chords: 'G G Db,C C', lead: MARS_BRASS_LEAD, step: S6, melody: MARS_THEME, fx: { swell: 1 } },
+    marsB: { beats: 5, chords: 'G G Db,C C', lead: MARS_BRASS_LEAD, step: S6, fx: { swell: 1 },
+      // (the first time, the D before the first black note only rings: the D-flat comes alone)
+      melody: seq(S6, ['G4', 8, '='], ['D5', 2, '-'], ['*Db5', 3, '='], ['C5', 5, '='], ['.', 2]) },
     marsC: { beats: 5, chords: 'G Bbm G Ab', lead: MARS_OBOE_LEAD, step: S6, melody: MARS_RISE, fx: { riser: 2, gap: 1 } },
     marsD: { beats: 5, chords: 'Ab Ab G G', lead: MARS_SAW_LEAD, step: S6, fx: { crash: true, impact: true },
       melody: seq(S6, ['Eb5', 10, '=']) + OST + OST },
-    marsE: { extends: 'marsB', lead: MARS_SAW_LEAD, fx: { crash: true, stutter: 2 } },
+    marsE: { extends: 'marsB', melody: MARS_THEME, lead: MARS_SAW_LEAD, fx: { crash: true, stutter: 2 } },
     marsF: { beats: 5, chords: 'G G G G', lead: MARS_OST_LEAD, step: S6, fx: { riser: 2, sweep: 2 },
-      melody: OST + OST + seq(S6, ['~<', 2], ['.', 3], ['.', 5]) },
+      melody: OST + OST + seq(S6, ['~1<', 2], ['.', 3], ['.', 5]) },
     // ---- MERCURY
     mercA: { bpm: 150, chords: 'Bb A Bb Bb', lead: MERC_LEAD, step: S3, fx: { impact: true },
       melody: M1 + M2 + '~> ~ ~ . . . | ' + M1 },

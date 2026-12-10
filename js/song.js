@@ -280,10 +280,12 @@ export function compile(def, { level = 'normal' } = {}) {
       if (toks.length > total) warn(`section ${secName}: melody has ${toks.length} steps, room for ${total}`);
       let turn = null;
       for (let s = 0; s < Math.min(toks.length, total); s++) {
-        const tok = toks[s], at = secStart + s * stepB;
+        // '^' before a note or a turn: it plays itself (it sounds as written, but is never in the chart, at any level)
+        const self = toks[s].startsWith('^'), tok = self ? toks[s].slice(1) : toks[s], at = secStart + s * stepB;
         const tm = /^~([1-4])?([<>])$/.exec(tok);   // ~> / ~< a turn; ~2> names the knob (K2), else it's chosen below
         if (tm) {
           turn = { beat: at, end: at + stepB, kind: 'turn', dir: tm[2] === '>' ? 1 : -1, knob: tm[1] ? +tm[1] - 1 : null };
+          if (self) turn.self = true;
           chart.push(turn);
           continue;
         }
@@ -299,7 +301,7 @@ export function compile(def, { level = 'normal' } = {}) {
           if (pitch == null) { warn(`${secName}: bad melody token "${tok}"`); continue; }
           const n = { beat: at, pitch: pitch + tr, written: pitch, dur: len * stepB, kind: 'tap', accent, voice: sec.lead };   // (sec.lead: the tune's instrument here)
           if (held) n.end = at + held * stepB;         // a hold: the key stays down to here
-          chart.push(n);
+          if (self) { delete n.end; auto.push(n); } else chart.push(n);
         }
       }
     }
@@ -351,11 +353,12 @@ export function compile(def, { level = 'normal' } = {}) {
   }
   // A turn's knob (Expert names it): the chart's own (~2>), else K1, K2, K3, K4 in turn through the song, so
   // every knob comes up. (Taking the group of the notes nearby was tried: melodies sit mid-keyboard, so it only
-  // ever gave K2 and K3.)
+  // ever gave K2 and K3.) A named turn still takes its place in the rotation, so naming one moves no other.
   let nextKnob = 0;
   for (const n of chart) {
     if (n.kind !== 'turn') continue;
-    if (n.knob == null) n.knob = nextKnob++ % 4;
+    const k = nextKnob++ % 4;
+    if (n.knob == null) n.knob = k;
     Object.assign(n, { row: 'knob', key: -1, zone: -1 });
   }
 
@@ -376,7 +379,12 @@ export function compile(def, { level = 'normal' } = {}) {
   // on the beat with room around them: a black note with no other key note within a beat either side (a chord
   // counts as busy); a knob's first turn in a calm stretch, no more than four key notes (one a beat) in the four
   // beats before it or after it (every turn already keeps a beat clear: the warning below).
+  // A song can keep one on purpose: `deliberate: { black: 'why', K3: 'why' }` (David's call, song by song: the
+  // Entertainer's black notes are all its off-beat pickup, say). The checker then notes it instead of warning.
+  // Turns that play themselves ('^') don't count: the first one asked for is.
   if (level !== 'easy') {
+    const ok = def.deliberate ?? {};
+    const flag = (what, m) => (ok[what] ? console.info(`[${def.id}] deliberate: ${m} (${ok[what]})`) : warn(m));
     const where = (b) => { const bar = bars.find((x) => b >= x.startBeat && b < x.startBeat + x.beats) ?? bars[bars.length - 1];
       return `bar ${bar.index + 1} beat ${+(b - bar.startBeat + 1).toFixed(2)} (${bar.section})`; };
     const near = (from, to, not) => taps.some((n) => n !== not && (n.end ?? n.beat) > from + 1e-6 && n.beat < to - 1e-6);
@@ -386,16 +394,16 @@ export function compile(def, { level = 'normal' } = {}) {
       const b = firstBlack.beat, why = [];
       if (!onBeat(b)) why.push('off the beat');
       if (near(b - 1, b + 1, firstBlack)) why.push('other notes within a beat');
-      if (why.length) warn(`first black note at ${where(b)} isn't alone in a calm spot: ${why.join(', ')}`);
+      if (why.length) flag('black', `first black note at ${where(b)} isn't alone in a calm spot: ${why.join(', ')}`);
     }
     for (let k = 0; k < 4; k++) {
-      const t = chart.find((n) => n.kind === 'turn' && n.knob === k);
+      const t = chart.find((n) => n.kind === 'turn' && n.knob === k && !n.self);
       if (!t) continue;
       const why = [];
       if (!onBeat(t.beat)) why.push('off the beat');
       const busy = Math.max(taps.filter((n) => n.beat >= t.beat - 4 && n.beat < t.beat).length, taps.filter((n) => n.beat >= t.end && n.beat < t.end + 4).length);
       if (busy > 4) why.push(`${busy} key notes in the four beats beside it`);
-      if (why.length) warn(`first K${k + 1} turn at ${where(t.beat)} isn't alone in a calm spot: ${why.join(', ')}`);
+      if (why.length) flag(`K${k + 1}`, `first K${k + 1} turn at ${where(t.beat)} isn't alone in a calm spot: ${why.join(', ')}`);
     }
   }
 
@@ -423,7 +431,7 @@ export function compile(def, { level = 'normal' } = {}) {
   }
 
   // Turn notes need a free hand: leave a beat around them for the hand to get to a knob and back.
-  for (const t of chart.filter((n) => n.kind === 'turn')) {
+  for (const t of chart.filter((n) => n.kind === 'turn' && !n.self)) {
     if (chart.some((n) => n.kind === 'tap' && (n.end ?? n.beat) > t.beat - 0.99 && n.beat < t.end + 0.99))
       warn(`turn at beat ${t.beat} has a key note within a beat of it`);
   }
