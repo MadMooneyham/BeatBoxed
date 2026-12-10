@@ -1,9 +1,11 @@
-// Classical Rave Relay: three (soon four) classics handed on like a baton, the tempo climbing from 120 to 172.
+// Classical Rave Relay: four classics handed on like a baton, the tempo climbing from 120 to 172.
 // The composers' notes exactly as their scores have them; the arrangement BeatBoxed's:
 //   DANSE MACABRE (Saint-Saëns, 1874; Durand's full score) as phonk in his 3/4: the solo violin's tritone on its
 //   tuned-down string (A and E-flat against D and A) on a fiddle over pizzicato and a distorted 808; the flute's
 //   waltz on a pitched 808 cowbell with marimba bones; the waltz again in the drop; the fiddle chopped, speeding up.
-//   [RIDE OF THE VALKYRIES goes here, as melodic dubstep at 140, once its printed full score is in.]
+//   RIDE OF THE VALKYRIES (Wagner, Die Walküre, 1856; read from G. Schirmer's 1904 vocal score) as melodic dubstep at
+//   140: his theme as it enters at the start of Act III, each of his 9/8 bars six beats in half time, first on brass,
+//   then two drops on a bending saw stack (the second an octave up, with a growl).
 //   FLIGHT OF THE BUMBLEBEE (Rimsky-Korsakov, The Tale of Tsar Saltan, 1900; his own vocal score) as jungle at 160:
 //   his chromatic runs, his sixteenths as eighths, over a recorded break, a reese and a sub; a breather of his
 //   first run at half speed; his first bars again, racing up to 172.
@@ -60,6 +62,38 @@ export const DANSE_LAYERS = [
     bus: { gain: 0.42, reverb: 0.35, pan: -0.2 } },
   { name: 'bones', enter: 0.45, only: ['dmC', 'dmD'], part: 'drums', pattern: { w: 'x.x.x.x..xx.' },
     kit: { w: { inst: 'woodblock', gain: 0.35 } }, bus: { gain: 0.45, reverb: 0.3, autopan: 0.6 } },
+];
+
+// ================================================================== RIDE OF THE VALKYRIES (beats: 6 at 140; written -2)
+// his theme as it enters at the start of Act III, marcato (9/8, B minor): each of his bars is a bar of six beats
+// (his dotted quarter two beats, so it rides in half time); a step a sixteenth (1/3 beat). The long F-sharp held
+// over, as he holds it, before the next statement.
+const RIDE_RAW = 'B3 - - F#3 B3 - D4 - - - - - B3 - - - - - | D4 - - B3 D4 - F#4 - - - - - D4 - - - - - | '
+  + 'F#4 - - D4 F#4 - A4 - - - - - A3 - - - - - | D4 - - A3 D4 - F#4 = = = = = = = = = = = | = = = = = = = = = = = = . . . . . . | ';
+const RIDE = shift(RIDE_RAW, -2), RIDE_CH = 'Am Am C C C';   // (written: B minor's harmony a step down)
+
+export const RIDE_BRASS_LEAD = { inst: 'brass', opts: { a: 0.02, r: 0.5 }, sparkle: false,
+  with: [{ inst: 'horn', gain: 0.5 }, { inst: 'strings', octave: 1, gain: 0.3, opts: { a: 0.03, r: 0.5 } }] };
+export const RIDE_SAW_LEAD = { inst: 'supersaw', opts: { cutoff: 5200, voices: 11, detune: 26, bend: 120, bendTime: 0.08, env: 1.5, r: 0.4 }, sparkle: false,
+  with: [{ inst: 'brass', octave: -1, gain: 0.35, opts: { a: 0.02, r: 0.4 } }, { inst: 'choir', gain: 0.3, opts: { vowel: 'ah', a: 0.03, r: 0.5 } }] };
+export const RIDE_WUB_LEAD = { ...RIDE_SAW_LEAD,
+  with: [...RIDE_SAW_LEAD.with, { inst: 'wub', octave: -1, gain: 0.35, opts: { wubs: 2, drive: 1.5 } }] };
+
+const RIDE_SECS = ['vkA', 'vkB', 'vkC'];
+// melodic dubstep in six-beat bars (24 sixteenths): the kick on one, the snare on four, half time
+export const RIDE_LAYERS = [
+  { name: 'vdrums', enter: 0.1, only: ['vkB', 'vkC'], part: 'drums',
+    pattern: { kick: 'x.........x.............', snare: '............x...........', hat: 'x.x.x.x.x.x.x.x.x.x.x.x.', tick: '..x...x...x...x...x...x.' },
+    fill: { kick: 'x.........x.............', snare: '............x.x.xxxxXXXX' },
+    kit: { kick: { inst: 'kick', gain: 0.32 }, snare: { inst: 'snare', gain: 0.6 }, hat: { inst: 'hat', gain: 0.25 }, tick: { inst: 'hat', gain: 0.15, opts: { freq: 11000 } } },
+    bus: { gain: 1.25, reverb: 0.2 } },
+  { name: 'vsub', enter: 0.15, only: RIDE_SECS, part: 'line', inst: 'sub', octave: 1, step: 6, pattern: '1', legato: 0.98, bus: { gain: 0.6, reverb: 0 } },
+  { name: 'vwub', enter: 0.3, only: ['vkB', 'vkC'], part: 'line', inst: 'wub', octave: 2, step: 0.5,
+    pattern: '1 - - . 1 - . . 5 - - .', opts: { wubs: 2, drive: 1.6 }, legato: 0.9, bus: { gain: 0.6, reverb: 0.1 } },
+  { name: 'vsaws', enter: 0.2, only: RIDE_SECS, part: 'chords', inst: 'supersaw', center: 64, legato: 1.02,
+    opts: { cutoff: 2600, voices: 9, detune: 22, a: 0.2, r: 0.6 }, bus: { gain: 0.42, reverb: 0.5, lpMove: { vkA: [400, 5000] } } },
+  { name: 'vchoir', enter: 0.6, only: ['vkC'], part: 'chords', inst: 'choir', center: 69, legato: 1.02,
+    opts: { vowel: 'ah', a: 0.3, r: 0.8 }, bus: { gain: 0.5, reverb: 0.65 } },
 ];
 
 // ================================================================== BUMBLEBEE (4/4 at 160, step 0.5: his sixteenths)
@@ -130,7 +164,7 @@ export default {
   format: 1,
   id: 'rave-relay',
   title: 'Classical Rave Relay',
-  after: 'Camille Saint-Saëns, Danse macabre (1874); Nikolai Rimsky-Korsakov, The Tale of Tsar Saltan (1900); Jacques Offenbach, Orpheus in the Underworld (1858)',
+  after: 'Camille Saint-Saëns, Danse macabre (1874); Richard Wagner, Die Walküre (1856; G. Schirmer vocal score, 1904); Nikolai Rimsky-Korsakov, The Tale of Tsar Saltan (1900); Jacques Offenbach, Orpheus in the Underworld (1858)',
   drums: 'tr909',
   genre: 'Medley',
   vibe: 'The classics hand the baton on, faster every time',
@@ -145,7 +179,7 @@ export default {
   layers: [
     { name: 'pad', core: true, part: 'chords', inst: 'pad', center: 57, legato: 1.02, opts: { a: 0.3, r: 0.8 },
       bus: { gain: 0.3, reverb: 0.5, lpMove: { dmA: [300, 1500], bbE: [600, 3000], ccE: [3000, 400] } } },
-    ...DANSE_LAYERS, ...BEE_LAYERS, ...CAN_LAYERS,
+    ...DANSE_LAYERS, ...RIDE_LAYERS, ...BEE_LAYERS, ...CAN_LAYERS,
   ],
 
   sections: {
@@ -156,8 +190,12 @@ export default {
       melody: WALTZ + '. . ~< ~ ~ ~ | ' },
     dmC: { beats: 3, transpose: -2, chords: WALTZ_CH, lead: DANSE_DROP_LEAD, fx: { crash: true, impact: true },
       melody: WALTZ + '. ~> ~ ~ . . | ' },
-    dmD: { beats: 3, bpm: [120, 150], transpose: -2, chords: 'E7 E7 E7 E7', lead: DANSE_FIDDLE_LEAD, fx: { riser: 4, stutter: 2 },
+    dmD: { beats: 3, bpm: [120, 140], transpose: -2, chords: 'E7 E7 E7 E7', lead: DANSE_FIDDLE_LEAD, fx: { riser: 4, stutter: 2 },
       melody: FIDDLE_CHOP },
+    // ---- RIDE OF THE VALKYRIES: his theme on brass, then the drops
+    vkA: { beats: 6, bpm: 140, step: 1 / 3, transpose: 2, chords: RIDE_CH, lead: RIDE_BRASS_LEAD, melody: RIDE, fx: { riser: 2, gap: 1 } },
+    vkB: { beats: 6, step: 1 / 3, transpose: 2, chords: RIDE_CH, lead: RIDE_SAW_LEAD, melody: RIDE, fx: { crash: true, impact: true, swell: 2 } },
+    vkC: { beats: 6, step: 1 / 3, transpose: 2, chords: RIDE_CH, lead: up(RIDE_WUB_LEAD), melody: RIDE, fx: { crash: true, dive: 1 } },
     // ---- FLIGHT OF THE BUMBLEBEE
     bbA: { bpm: 160, chords: 'E7 E7 E7 E7', lead: up(BEE_LEAD), melody: BB_HIGH, fx: { crash: true, impact: true } },
     bbB: { chords: 'Am Am Am,Dm Am,E7', lead: BEE_LEAD, melody: bb(5, 6, 7, 8) },
@@ -174,5 +212,5 @@ export default {
     ccE: { transpose: 2, chords: 'C,G7,C,G7 C C C', lead: up(HITS), fx: { down: true },
       melody: CC('D6 A5 C#6 A5 D6 A5 C#6 A5 | D5+D6 = = = . . . . | ~> ~ ~ ~ . . . . | D5+F#5 = = = = = . . | ') },
   },
-  form: [...DANSE, ...BEE, ...CAN],
+  form: [...DANSE, ...RIDE_SECS, ...BEE, ...CAN],
 };
