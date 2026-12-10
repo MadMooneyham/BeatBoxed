@@ -83,7 +83,7 @@ export default {
     { name: 'drone5', core: true, part: 'riff', inst: 'strings', step: 1, legato: 1.02, pattern: 'A3 - - - - - - - - - - - - - - -',
       opts: { a: 1, r: 1.5, cutoff: 1500, vibrato: 2 }, bus: { gain: 0.3, reverb: 0.6, lpMove: { intro: [400, 1500], breakA: [600, 3000] } } },
     { name: 'sitar', core: true, only: ['intro', ...BREAK, 'outro'], part: 'riff', inst: 'guitar', step: 0.5,
-      pattern: 'D3 . D4 . A3 . D4 D4 D3 . D4 . A3 . C4 D4', opts: { bright: 0.9, decay: 1.4, drive: 0.4 },
+      pattern: 'D3 . D4 . A3 . D4 D4 D3 . D4 . A3 . C4 D4', opts: { bright: 0.9, decay: 1.4, drive: 0.4, synth: true },   // (the plucked string: its bright, buzzing ring is nearer a sitar than the recorded Gretsch)
       bus: { gain: 0.32, reverb: 0.5, delay: 0.3, pan: -0.3, phaser: 0.15 } },
     { name: 'tabla', core: true, skip: ['build', 'build2'], part: 'drums',
       pattern: { default: { dha: 'x..x..x.x..x.x..', na: '..x...x...xx..x.', ge: 'x.......x..x....' },

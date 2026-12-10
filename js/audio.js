@@ -71,7 +71,11 @@ export class Engine {
     split.connect(ll, 0); split.connect(rl, 1); split.connect(lr, 0); split.connect(rr, 1);
     ll.connect(join, 0, 0); rl.connect(join, 0, 0); lr.connect(join, 0, 1); rr.connect(join, 0, 1);
     this.setWidth(1);
-    join.connect(pre).connect(low).connect(mudCut).connect(air).connect(glue).connect(warmIn).connect(trim).connect(limit).connect(ctx.destination);
+    join.connect(pre).connect(low).connect(mudCut).connect(air).connect(glue).connect(warmIn).connect(trim).connect(limit);
+    // (and 0.2 dB under it: the limiter's 2 ms attack lets a fast transient overshoot to about -0.4 dBFS, and the
+    // ceiling is -0.5)
+    const ceiling = ctx.createGain(); ceiling.gain.value = 10 ** (-0.2 / 20);
+    limit.connect(ceiling).connect(ctx.destination);
     this.master = limit;
     // what the music is doing, for the picture (the eclipse's rays follow the spectrum)
     this.analyser = ctx.createAnalyser();
