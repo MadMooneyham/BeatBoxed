@@ -21,7 +21,6 @@ import myceliumDrift from './mycelium-drift.js';
 import canonInD from './canon-in-d.js';
 import greensleeves from './greensleeves.js';
 import planets from './planets.js';
-import raveRelay from './rave-relay.js';
 import fifthSymphony from './fifth-symphony.js';
 import nimrod from './nimrod.js';
 import scheherazade from './scheherazade.js';
@@ -38,4 +37,4 @@ import toccata from './toccata.js';
 export default [firstLightSteps, neonCauseway, tidepoolLanterns, rainyWindowStudy, paperKites, copperTides, glitterFerry,
   openLate, concreteLumen, summitSignal, pixelLanternQuest, velocityBloom, odeToJoy, odeToJoyBigRoom, mountainKing, dustEngine,
   phosphorLines, myceliumDrift,
-  canonInD, greensleeves, swanLake, nachtmusik, entertainer, steamboatBill, canCan, habanera, baldMountain, scheherazade, nimrod, fifthSymphony, bacchanale, toccata, planets, raveRelay];
+  canonInD, greensleeves, swanLake, nachtmusik, entertainer, steamboatBill, canCan, habanera, baldMountain, scheherazade, nimrod, fifthSymphony, bacchanale, toccata, planets];
