@@ -10,7 +10,7 @@
 // Colour and flash are the point (DESIGN.md): fullness drives the corona, the beams, the clouds, the stars and
 // the lights; the eclipse's rays follow the music's own spectrum.
 
-import { BLACK_AFTER } from './song.js';
+import { BLACK_AFTER, BLACK_GROUP } from './song.js';
 import { FM1_COLORS } from './fm1-colors.js';
 import { shade, isLight, hexA, hslToHex } from './color.js';
 import { SCENES } from './scenes.js';
@@ -123,6 +123,7 @@ export class Renderer {
     const heat = (game.heat ?? 0) * this.fx, fever = f >= 0.86 || heat >= 0.8;
     this.heat = heat;
     this.zones = song.match === 'zones';
+    this.groups = song.black === 'group';   // (Hard: a black note is a bar over its group of black keys)
     this.knobMode = game.knobMode;
     const an = game.e.analyser;
     if (an) { an.getByteFrequencyData(game.e.spectrum); this.spec = game.e.spectrum; }
@@ -212,7 +213,8 @@ export class Renderer {
           const sg = g.createLinearGradient(0, this.vy, 0, this.joinY);
           sg.addColorStop(0, 'rgba(6,4,12,0.15)'); sg.addColorStop(1, 'rgba(6,4,12,0.72)');
           g.fillStyle = sg; g.fill();
-          g.strokeStyle = 'rgba(255,255,255,0.22)'; g.lineWidth = 1; g.stroke();
+          // (Hard: each slot edged in its group's colour, so the four black groups read down the highway)
+          g.strokeStyle = this.groups ? hexA(ZONE[BLACK_GROUP[i]], 0.45) : 'rgba(255,255,255,0.22)'; g.lineWidth = this.groups ? 1.5 : 1; g.stroke();
         }
         g.globalCompositeOperation = 'lighter';
         for (let i = 0; i < 11; i++) {
@@ -310,6 +312,7 @@ export class Renderer {
       }
       if (n.row === 'black') {
         if (this.zones) for (let i = 0; i < 11; i++) lit.black[i] = Math.max(lit.black[i], a * 0.6);
+        else if (this.groups) for (let i = 0; i < 11; i++) { if (BLACK_GROUP[i] === n.group) lit.black[i] = Math.max(lit.black[i], a * 0.8); }
         else lit.black[n.key] = Math.max(lit.black[n.key], a);
       } else if (this.zones) for (let i = n.zone * 4; i < n.zone * 4 + 4; i++) lit.white[i] = Math.max(lit.white[i], a);
       else lit.white[n.key] = Math.max(lit.white[n.key], a);
@@ -488,8 +491,12 @@ export class Renderer {
   /** A note's colour: the colour of the keys it lands on (zones: its zone; exact: its key's group of four). */
   noteColor(n) { return n.row === 'black' ? BLACK : ZONE[this.zones ? n.zone : n.key >> 2]; }
 
+  /** A black group's first and last key (BLACK_GROUP: 0-2, 3-5, 6-8, 9-10). */
+  groupSpan(gr) { return [BLACK_GROUP.indexOf(gr), BLACK_GROUP.lastIndexOf(gr)]; }
+
   noteGeom(n, k) {
     const L = k.kbX + k.m, R = k.kbX + k.kbW - k.m, hy = n.row === 'black' ? k.byc : k.wyc;
+    if (n.row === 'black' && this.groups) { const [a, z] = this.groupSpan(n.group); return { xb: (this.bx(a) + this.bx(z)) / 2, wb: this.bx(z) - this.bx(a) + k.kw * 1.2, hy }; }
     if (n.row === 'black') return this.zones ? { xb: (L + R) / 2, wb: R - L, hy } : { xb: this.bx(n.key), wb: k.kw * 0.95, hy };
     return this.zones ? { xb: this.zx(n.zone), wb: 4 * k.pitch * 0.9, hy } : { xb: this.wx(n.key), wb: k.kw * 0.95, hy };
   }
@@ -515,11 +522,13 @@ export class Renderer {
       if (n.judged && !missed) continue;                // (a hold already hit: only its tail is left)
       const col = missed ? '#5a5a66' : this.noteColor(n);
       const { xb, wb, hy } = this.noteGeom(n, k);
-      const p = this.P(xb, hy, z), black = n.row === 'black', bar = black && this.zones;
+      const p = this.P(xb, hy, z), black = n.row === 'black', bar = black && (this.zones || this.groups), gem = black && !bar;
       // (a minimum size, so far notes still read; black gems a little larger than their key, and taller)
       const ns = this.noteScale;
-      const ww = Math.max(black && !this.zones ? 12 : 8, (black && !this.zones ? k.pitch * 0.62 * ns : wb) * p.f);
-      const hh = Math.max(black ? 9 : 6, (black ? (this.zones ? k.bh * 0.36 : k.pitch * 0.5) : k.kw * 0.42) * ns * p.f);
+      const ww = Math.max(gem ? 12 : 8, (gem ? k.pitch * 0.62 * ns : wb) * p.f);
+      const hh = Math.max(black ? 9 : 6, (black ? (bar ? k.bh * 0.36 : k.pitch * 0.5) : k.kw * 0.42) * ns * p.f);
+      const dots = this.groups && black ? this.groupSpan(n.group) : [0, 10];   // (a bar's dots: one per black key under it)
+      const nd = dots[1] - dots[0] + 1;
       const a = missed ? Math.max(0, 0.6 + z * 2) : 1;
       if (pass === 'light') {
         if (!missed) this.add(() => {
@@ -531,7 +540,7 @@ export class Renderer {
           g.fillStyle = tg; g.beginPath();
           g.moveTo(pt.x - tw / 2, pt.y); g.lineTo(pt.x + tw / 2, pt.y); g.lineTo(p.x + ww * (bar ? 0.45 : 0.3), p.y); g.lineTo(p.x - ww * (bar ? 0.45 : 0.3), p.y); g.fill();
           }
-          if (bar) for (let d = 0; d < 11; d += 2) this.glow(p.x - ww / 2 + ((d + 0.5) / 11) * ww, p.y, hh * 1.4, col, 0.3);
+          if (bar) for (let d = 0; d < nd; d += 2) this.glow(p.x - ww / 2 + ((d + 0.5) / nd) * ww, p.y, hh * 1.4, col, 0.3);
           else this.glow(p.x, p.y, Math.min(Math.max(ww, hh) * (black ? 1.15 : 0.8), hh * 4), col, black ? 0.55 : 0.6);
         });
         continue;
@@ -540,12 +549,12 @@ export class Renderer {
       // a dark edge round every note, so it reads on the brightest glow behind it
       if (!missed) {
         const pad = Math.max(2, 4 * p.f);
-        roundRect(g, p.x - ww / 2 - pad, p.y - hh * (black && !this.zones ? 1.05 : 0.5) - pad, ww + 2 * pad,
-          hh * (black && !this.zones ? 2.1 : 1) + 2 * pad, (hh + 2 * pad) / 2);
+        roundRect(g, p.x - ww / 2 - pad, p.y - hh * (gem ? 1.05 : 0.5) - pad, ww + 2 * pad,
+          hh * (gem ? 2.1 : 1) + 2 * pad, (hh + 2 * pad) / 2);
         g.fillStyle = 'rgba(6, 4, 16, 0.6)'; g.fill();
       }
       const rim = black ? Math.max(2.2, 3.5 * p.f) : Math.max(1.5, 3 * p.f);
-      if (n.row === 'black' && !this.zones) {         // a dark gem, rimmed in white
+      if (gem) {                                        // a dark gem, rimmed in white
         g.beginPath();
         g.moveTo(p.x, p.y - hh * 1.05); g.lineTo(p.x + ww / 2, p.y); g.lineTo(p.x, p.y + hh * 1.05); g.lineTo(p.x - ww / 2, p.y);
         g.closePath(); g.fillStyle = missed ? '#3a3a44' : INK; g.fill();
@@ -553,12 +562,13 @@ export class Renderer {
         g.fillStyle = 'rgba(255,255,255,0.85)'; g.beginPath();
         g.arc(p.x, p.y, Math.max(1.5, hh * 0.22), 0, Math.PI * 2); g.fill();
       } else if (n.row === 'black') {                   // zones: a dark bar across, rimmed in white, dotted like a key row
+        // (Hard: a shorter bar over its group's black keys, rimmed in the group's colour, a dot a key)
         roundRect(g, p.x - ww / 2, p.y - hh / 2, ww, hh, hh / 2);
         g.fillStyle = missed ? '#3a3a44' : INK; g.fill();
-        g.strokeStyle = missed ? '#777' : '#ffffff'; g.lineWidth = rim; g.stroke();
+        g.strokeStyle = missed ? '#777' : this.groups ? ZONE[n.group] : '#ffffff'; g.lineWidth = rim * (this.groups ? 1.2 : 1); g.stroke();
         g.fillStyle = 'rgba(255,255,255,0.9)';
-        for (let d = 0; d < 11; d++) {
-          const dx = p.x - ww / 2 + ((d + 0.5) / 11) * ww;
+        for (let d = 0; d < nd; d++) {
+          const dx = p.x - ww / 2 + ((d + 0.5) / nd) * ww;
           g.beginPath(); g.arc(dx, p.y, Math.max(1.2, hh * 0.18), 0, Math.PI * 2); g.fill();
         }
       } else {                                          // a bright pill in its group's colour
@@ -580,7 +590,7 @@ export class Renderer {
     const z0 = Math.max(this.zNear ?? 0, held ? 0 : this.zOf(n.beat)), z1 = Math.min(this.zOf(n.end), this.lookSec);
     if (z1 <= z0) return;
     const col = dead ? '#5a5a66' : this.noteColor(n);
-    const w = (black && !this.zones ? this.k.pitch * 0.34 : black ? wb * 0.6 : wb * 0.42) * this.noteScale;
+    const w = (black && !this.zones && !this.groups ? this.k.pitch * 0.34 : black ? wb * 0.6 : wb * 0.42) * this.noteScale;
     this.strip(xb - w / 2, xb + w / 2, hy, z0, z1);
     g.fillStyle = dead ? 'rgba(90,90,102,0.35)' : black ? hexA(INK, 0.85) : hexA(shade(col, 0.4), held ? 0.95 : 0.75); g.fill();
     g.strokeStyle = dead ? '#666' : black ? '#ffffff' : col; g.lineWidth = held ? 3 : 2; g.stroke();
@@ -645,6 +655,7 @@ export class Renderer {
       const L = k.kbX + k.m, q = (k.kbW - 2 * k.m) / 4;
       return { x: L + ((fl.knob ?? 0) + 0.5) * q, y: k.wyc - 30 };   // (Expert: the knob's quarter)
     }
+    if (fl.row === 'black' && this.groups && fl.group != null) { const [a, z] = this.groupSpan(fl.group); return { x: (this.bx(a) + this.bx(z)) / 2, y: k.byc }; }
     if (fl.row === 'black') return { x: this.zones ? this.w / 2 : this.bx(fl.key), y: k.byc };
     return { x: this.zones ? this.zx(fl.zone) : this.wx(fl.key), y: k.wyc };
   }

@@ -1,6 +1,7 @@
 // One play of one song: the clock, judging hits and turns, the fullness meter, the score.
 
 import { Sequencer } from './sequencer.js';
+import { BLACK_GROUP } from './song.js';
 
 const MILESTONES = [10, 25, 50, 75, 100, 150, 200];
 
@@ -119,7 +120,7 @@ export class Game {
       this.combo++; this.maxCombo = Math.max(this.maxCombo, this.combo);
       if (MILESTONES.includes(this.combo) || (this.combo > 200 && this.combo % 100 === 0)) this.milestone = { n: this.combo, at: now };
     }
-    this.flashes.push({ j, row: note.row, key: note.key, zone: note.zone, knob: note.knob, at: now, dt: dtSec });
+    this.flashes.push({ j, row: note.row, key: note.key, zone: note.zone, group: note.group, knob: note.knob, at: now, dt: dtSec });
     if (this.flashes.length > 16) this.flashes.shift();
   }
 
@@ -133,8 +134,12 @@ export class Game {
   /** Does a press of (row, index) play note n at this difficulty? 0: no, 1: yes, 2: yes but capped at good. */
   matches(n, row, index) {
     if (n.row !== row) return 0;
+    if (row === 'black') {             // (black keys by level: any (Normal), the note's group (Hard), exact (Expert))
+      const bm = this.song.black;
+      return bm === 'bar' || (bm === 'group' && BLACK_GROUP[index] === n.group) || n.key === index ? 1 : 0;
+    }
     const m = this.song.match;
-    if (m === 'zones') return row === 'black' || n.zone === index >> 2 ? 1 : 0;
+    if (m === 'zones') return n.zone === index >> 2 ? 1 : 0;
     if (n.key === index) return 1;
     return m === 'near' && Math.abs(n.key - index) === 1 ? 2 : 0;
   }
@@ -176,7 +181,7 @@ export class Game {
     n.holding = false; n.holdEnd = full ? n.end : Math.max(n.beat, b); n.held = full ? 'full' : 'dropped';
     this.account(full ? 'ok' : 'ng');
     if (full) this.target = Math.min(1, this.target + HOLD_GAIN);
-    this.flashes.push({ j: full ? 'ok' : 'ng', row: n.row, key: n.key, zone: n.zone, at: performance.now(), dt: 0 });
+    this.flashes.push({ j: full ? 'ok' : 'ng', row: n.row, key: n.key, zone: n.zone, group: n.group, at: performance.now(), dt: 0 });
     if (this.flashes.length > 16) this.flashes.shift();
   }
 

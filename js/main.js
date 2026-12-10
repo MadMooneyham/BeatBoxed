@@ -4,7 +4,7 @@ import { Engine } from './audio.js';
 import { Input, FM1Link, KEY_OF } from './input.js';
 import { Updater } from './vendor/fm1ota.js';
 import { productOf, logicalImage } from './vendor/fm1pkg.js';
-import { compile } from './song.js';
+import { compile, BLACK_GROUP } from './song.js';
 import { Game } from './game.js';
 import { Renderer } from './render.js';
 import { FM1_COLORS } from './fm1-colors.js';
@@ -287,7 +287,7 @@ function toFM1(g, now) {
     if (n.judged || n.kind !== 'tap' || n.beat < b - 0.25) continue;
     const lvl = n.beat - b < Math.max(0.5, lead * 0.3) ? 2 : 1;   // bright as it lands
     let keys;
-    if (n.row === 'black') keys = zones ? KEY_OF.black : [KEY_OF.black[n.key]];
+    if (n.row === 'black') keys = zones ? KEY_OF.black : g.song.black === 'group' ? KEY_OF.black.filter((_, i) => BLACK_GROUP[i] === n.group) : [KEY_OF.black[n.key]];
     else keys = zones ? [0, 1, 2, 3].map((i) => KEY_OF.white[n.zone * 4 + i]) : [KEY_OF.white[n.key]];
     const l = n.row === 'black' && zones ? 1 : lvl;     // (a zone's black note: every black key, dim)
     for (const k of keys) want[k] = Math.max(want[k], l);

@@ -26,7 +26,7 @@ export function rate(def, level = 'normal') {
     const black = taps.filter((n) => n.row === 'black').length / Math.max(1, taps.length);
     let x = 0.6 * (taps.length / Math.max(1, secs)) + 0.4 * (busiest / 4);
     x *= 1 + Math.max(-0.1, Math.min(0.15, (def.bpm - 120) / 400));
-    if (level === 'hard') x *= 1.15 + 0.2 * black;
+    if (level === 'hard') x *= 1.15 + 0.1 * black;    // (Hard asks for a black key's group only, Expert for the key)
     if (level === 'expert') x *= 1.3 + 0.4 * black;
     const value = 1 + 9 * Math.log(Math.max(x, 0.01) / 0.6) / Math.log(15);
     r = { level: Math.max(1, Math.min(10, Math.round(value))), value, secs };

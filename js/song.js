@@ -6,21 +6,29 @@ import { noteNum, parseChord, degree, tokens, scaleSteps } from './theory.js';
 // The FM-1's keybed: 16 white keys along the front, 11 black keys in a row behind. Black key k sits between
 // white keys BLACK_AFTER[k] and BLACK_AFTER[k] + 1 (Penumbra's web/emu draws it so).
 export const BLACK_AFTER = [0, 1, 2, 4, 5, 7, 8, 9, 11, 12, 14];
+// The black keys in four groups, matching the white zones and their colours: a black key belongs to the zone of
+// the white key on its left. Keys 0-2, 3-5, 6-8 and 9-10.
+export const BLACK_GROUP = BLACK_AFTER.map((a) => a >> 2);
 
 // Difficulty: which notes are in the chart, what a press has to match, and what a knob turn asks.
-//   match  zones: any white key in the note's group of four; any black key for a black note
+//   match  zones: any white key in the note's group of four
 //          near:  the exact key, or its neighbour in the same row (capped at "good")
 //          exact: the exact key only
+//   black  (David, 2026-12-10: "No black, full bar, zones, individual keys", one step a level)
+//          white: no black keys; a black note becomes a white-key press in its zone (it still sounds its pitch)
+//          bar:   any black key
+//          group: any black key in the note's group (BLACK_GROUP)
+//          exact: the exact black key
 //   knobs  auto:      the turns play themselves (also on every level when no FM-1 is connected)
 //          any:       any knob, either way
 //          knob:      the named knob (K1-K4, in its group's colour), either way
 //          named:     the named knob, the right way
 //          (David, 2026-12-10: the knob's name comes at Hard, the direction only at Expert, to even the steps out)
 export const LEVELS = {
-  easy: { name: 'Easy', match: 'zones', thin: true, knobs: 'auto', about: 'Zones, the main notes; the rest, and the knobs, play themselves' },
-  normal: { name: 'Normal', match: 'zones', thin: false, knobs: 'any', about: 'Zones, every note; any knob, either way' },
-  hard: { name: 'Hard', match: 'near', thin: false, knobs: 'knob', about: 'The real keys (a neighbour still counts); K1-K4, either way' },
-  expert: { name: 'Expert', match: 'exact', thin: false, knobs: 'named', about: 'The real keys, exactly; K1-K4, the right way' },
+  easy: { name: 'Easy', match: 'zones', black: 'white', thin: true, knobs: 'auto', about: 'Zones, the main notes, no black keys; the rest, and the knobs, play themselves' },
+  normal: { name: 'Normal', match: 'zones', black: 'bar', thin: false, knobs: 'any', about: 'Zones, every note, any black key; any knob, either way' },
+  hard: { name: 'Hard', match: 'near', black: 'group', thin: false, knobs: 'knob', about: 'The real keys (a neighbour still counts), black keys by group; K1-K4, either way' },
+  expert: { name: 'Expert', match: 'exact', black: 'exact', thin: false, knobs: 'named', about: 'The real keys, exactly, black ones too; K1-K4, the right way' },
 };
 
 const VEL = { x: 0.8, X: 1, g: 0.35, o: 0.75 };
@@ -335,7 +343,7 @@ export function compile(def, { level = 'normal' } = {}) {
       const w = whiteAt(n.written);
       let best = 0;
       BLACK_AFTER.forEach((a, k) => { if (Math.abs(a + 0.5 - w) < Math.abs(BLACK_AFTER[best] + 0.5 - w)) best = k; });
-      Object.assign(n, { row: 'black', key: best, zone: -1 });
+      Object.assign(n, { row: 'black', key: best, zone: -1, group: BLACK_GROUP[best] });
     } else {
       const key = Math.max(0, Math.min(15, whiteAt(n.written)));
       Object.assign(n, { row: 'white', key, zone: key >> 2 });
@@ -362,6 +370,48 @@ export function compile(def, { level = 'normal' } = {}) {
     before += count.get(p);
   }
   for (const n of whites) n.zone = zoneOf.get(n.written);
+
+  // First appearances (Guitar Hero's way of teaching): a mechanic comes alone, in a calm spot, before it is asked
+  // for fast. The song's first black note (from Normal up) and, for Expert, the first turn of each knob should land
+  // on the beat with room around them: a black note with no other key note within a beat either side (a chord
+  // counts as busy); a knob's first turn in a calm stretch, no more than four key notes (one a beat) in the four
+  // beats before it or after it (every turn already keeps a beat clear: the warning below).
+  if (level !== 'easy') {
+    const where = (b) => { const bar = bars.find((x) => b >= x.startBeat && b < x.startBeat + x.beats) ?? bars[bars.length - 1];
+      return `bar ${bar.index + 1} beat ${+(b - bar.startBeat + 1).toFixed(2)} (${bar.section})`; };
+    const near = (from, to, not) => taps.some((n) => n !== not && (n.end ?? n.beat) > from + 1e-6 && n.beat < to - 1e-6);
+    const onBeat = (b) => Math.abs(b - Math.round(b)) < 1e-6;
+    const firstBlack = taps.find((n) => n.accent);
+    if (firstBlack) {
+      const b = firstBlack.beat, why = [];
+      if (!onBeat(b)) why.push('off the beat');
+      if (near(b - 1, b + 1, firstBlack)) why.push('other notes within a beat');
+      if (why.length) warn(`first black note at ${where(b)} isn't alone in a calm spot: ${why.join(', ')}`);
+    }
+    for (let k = 0; k < 4; k++) {
+      const t = chart.find((n) => n.kind === 'turn' && n.knob === k);
+      if (!t) continue;
+      const why = [];
+      if (!onBeat(t.beat)) why.push('off the beat');
+      const busy = Math.max(taps.filter((n) => n.beat >= t.beat - 4 && n.beat < t.beat).length, taps.filter((n) => n.beat >= t.end && n.beat < t.end + 4).length);
+      if (busy > 4) why.push(`${busy} key notes in the four beats beside it`);
+      if (why.length) warn(`first K${k + 1} turn at ${where(t.beat)} isn't alone in a calm spot: ${why.join(', ')}`);
+    }
+  }
+
+  // Easy has no black keys: a black note becomes a white-key press in the zone of the nearest white pitch (the
+  // lower one on a tie), drawn as a white note there. It still sounds its own pitch.
+  if (LEVELS[level]?.black === 'white') {
+    const pitches = [...zoneOf.keys()];
+    for (const n of taps) {
+      if (!n.accent) continue;
+      let p = pitches[0];
+      for (const q of pitches) if (Math.abs(q - n.written) < Math.abs(p - n.written) || (Math.abs(q - n.written) === Math.abs(p - n.written) && q < p)) p = q;
+      const key = Math.max(0, Math.min(15, Math.floor(whiteAt(n.written))));
+      Object.assign(n, { row: 'white', key, zone: p == null ? key >> 2 : zoneOf.get(p), fromBlack: true });
+      delete n.group;
+    }
+  }
   chart.sort((a, b) => a.beat - b.beat || a.key - b.key);
 
   // Swing (lo-fi, say): each off-beat sixteenth of the backing comes late, by `swing` of a sixteenth (0..0.6).
@@ -404,7 +454,7 @@ export function compile(def, { level = 'normal' } = {}) {
     }
   }
   return {
-    def, level, match: LEVELS[level]?.match ?? 'zones', knobs: LEVELS[level]?.knobs ?? 'any',
+    def, level, match: LEVELS[level]?.match ?? 'zones', black: LEVELS[level]?.black ?? 'bar', knobs: LEVELS[level]?.knobs ?? 'any',
     bpm: def.bpm, spb: 60 / def.bpm, ...tm, secs: tm.secAt(beat), bars, layers, fx, totalBeats: beat,
     chart: final.map((n, i) => ({ ...n, id: i, judged: null })),
     auto: auto.sort((a, b) => a.beat - b.beat),

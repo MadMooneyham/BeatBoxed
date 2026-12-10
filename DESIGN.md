@@ -59,17 +59,41 @@ game: the tracks, the visuals and the names are all its own.
   gems with a white rim and a white halo, a little larger, with a minimum size so they read far up the
   highway. In exact mode each black key also has its own dark slot down the highway, so the floor looks like
   the keyboard from above, and the black keys' stripes light white. In zone mode a black note is a dark bar
-  across, rimmed in white and dotted like a row of keys. Each track picks its sky and corona hues
+  across, rimmed in white and dotted like a row of keys; on Hard a shorter bar over its group of black keys,
+  rimmed in the group's colour. Easy has no black notes. Each track picks its sky and corona hues
   (`theme` in its song file).
 
 ## Difficulty and lanes
 
 | Level | Chart | A press counts when it is | A knob turn asks for |
 | --- | --- | --- | --- |
-| Easy | The notes on the beat, about a beat apart; the rest play by themselves | any white key in the note's zone (any black key for a black note) | nothing: the turns play themselves |
-| Normal | Every note | the same as Easy | any knob, either way |
-| Hard | Every note | the exact key, or its neighbour in the same row (capped at "good") | the named knob, K1-K4, either way |
-| Expert | Every note | the exact key | the named knob, K1-K4, the right way |
+| Easy | The notes on the beat, about a beat apart; the rest play by themselves | any white key in the note's zone; no black keys (a black note comes as a white one) | nothing: the turns play themselves |
+| Normal | Every note | any white key in the note's zone; any black key for a black note | any knob, either way |
+| Hard | Every note | the exact white key, or its neighbour (capped at "good"); any black key in the note's group | the named knob, K1-K4, either way |
+| Expert | Every note | the exact key, white or black | the named knob, K1-K4, the right way |
+
+**The black keys step up one level at a time** (David, 2026-12-10: "No black, full bar, zones, individual
+keys"; before, a black note on Easy already needed the back row):
+
+- **Easy: no black keys.** A black note becomes a white-key press in the zone of the nearest white pitch (the
+  lower one on a tie), drawn as a white note there. It still sounds its own pitch.
+- **Normal: the full bar.** Any black key counts; the note is a dark bar across the whole highway.
+- **Hard: black zones.** The black keys come in four groups matching the white zones and their colours, each
+  black key in the zone of the white key on its left: keys 1-3 (cyan), 4-6 (lime), 7-9 (gold), 10-11 (pink).
+  Any key in the note's group counts. The note is a dark bar over its group's keys, rimmed in the group's
+  colour, a dot a key, and the black lanes are edged in their group's colour.
+- **Expert: the exact black key**, a dark gem on its own lane.
+
+**First appearances** (Guitar Hero's way of teaching, David agreed 2026-12-10): a mechanic comes alone, in a
+calm spot, before it is asked for fast. The song checker (`compile` in js/song.js, a console warning like the
+turns' "a beat clear" one) warns when:
+
+- the song's **first black note** (it first counts at Normal) is off the beat, or has another key note within a
+  beat either side (a chord counts as busy);
+- on Expert, the **first turn of each knob** is off the beat, or the four beats before it or after it hold more
+  than four key notes (more than one a beat).
+
+It only warns: whether to rewrite a flagged passage is David's call (no notes added without his go-ahead).
 
 **The knobs grow with the levels** (David's idea, 2026-12-08), as the keys go from zones to exact. The knob's name
 comes at Hard and the direction only at Expert (David, 2026-12-10, evening out the steps: Hard had asked for the
@@ -175,7 +199,8 @@ Full or Calm (fewer sparks, a gentler heat and miss flash).
 
 Songs in a list, filtered by genre (chips) and sorted by difficulty, tempo, title or genre. Difficulty is 1-10 at
 the chosen level, worked out from each chart: its notes a second on average and in its busiest four seconds, a
-little for a fast tempo, and at Hard and Expert more for playing the real keys (more for black ones). On a fixed
+little for a fast tempo, and at Hard and Expert more for playing the real keys (more for black ones: a little at
+Hard, which asks for a black key's group, more at Expert, which asks for the key; Easy has none). On a fixed
 log scale (one more is about a third more demanding), so a new song never moves the others' numbers; it replaced
 1-5 stars on 2026-12-09, when half the songs had five (David: "they all have the same ratings").
 The highlighted song previews: its chorus plays (16 bars, looping, at near-full fullness) and its scene animates
@@ -214,7 +239,7 @@ scores, and Play. From the FM-1: SELECT or K1-K4 scroll, ALGORITHM picks the lev
   song that speeds up thins out as it goes), and plays the turns itself. The notes it leaves
   out play by themselves, so the melody stays whole.
 - **Chords** (David, 2026-12-08: "We can have chords and holds"): notes on the same beat are pressed together,
-  each judged on its own key. On the zone levels, a chord's notes in the same zone (or two black notes) are one
+  each judged on its own key. On the zone levels, a chord's notes in the same zone (or two black notes, on Normal) are one
   press, the top one; on Easy a chord is its top note. The notes taken out still sound, played for the player.
 - **Holds**: a note written with `=` has a tail up the lane to where it can be let go. The head is judged like
   any note; the hold's end is a second part of the score: kept to the end (a quarter beat short still counts)
