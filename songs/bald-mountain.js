@@ -18,27 +18,29 @@ const THEME_Q = (o = 4) => OCT('E4 = = = = = = = | = = D4 - E4 - F4 - | *G#4 = =
 const SWIRL_RIFF = (o) => Array(4).fill(OCT('A4 G#4 A4 C5', o - 4)).join(' ');
 
 // his theme on the low strings and trombones, a forest's dark
-const NIGHT = { inst: 'strings', opts: { a: 0.08, r: 0.9, cutoff: 2600, vibrato: 3 }, sparkle: false,
-  bus: { gain: 0.9, reverb: 0.55, delay: 0.2 },
-  with: [{ inst: 'brass', gain: 0.45, opts: { a: 0.1, r: 0.6, cutoff: 1800 } }, { inst: 'choir', octave: -1, gain: 0.18, opts: { vowel: 'oo', a: 0.3, r: 1 } }] };
-// the screaming acid: a 303 wide open with a screech on top, a square 303 under
-const SCREAM = { inst: 'acid', opts: { cutoff: 2200, q: 17, env: 6, decay: 0.2, drive: 2.2 }, sparkle: false,
-  bus: { gain: 0.8, reverb: 0.25, delay: 0.35 },
-  with: [{ inst: 'screech', octave: 1, gain: 0.16, opts: { bend: 70, sweep: 2600, drive: 1.4 } },
-         { inst: 'acid', octave: -1, gain: 0.45, opts: { wave: 'square', cutoff: 700, q: 15, env: 7, drive: 1.6 } }] };
-// the drop lead: a dark driven saw, the 303 inside it, a hoover an octave down
-const BLADE = { inst: 'supersaw', opts: { cutoff: 2800, voices: 7, detune: 22, env: 3, snap: 0.04, r: 0.12, drive: 0.8 }, sparkle: false,
-  bus: { gain: 0.82, reverb: 0.3, delay: 0.4 },
-  with: [{ inst: 'acid', gain: 0.3, opts: { cutoff: 1500, q: 14, env: 5, decay: 0.15, drive: 1.6 } },
-         { inst: 'hoover', octave: -1, gain: 0.25, opts: { swoop: 0.35, cutoff: 2200 } }] };
-// the theme in the drops: the blade with brass under it and a bell above
-const SABBATH = { ...BLADE, with: [...BLADE.with, { inst: 'brass', octave: -1, gain: 0.3, opts: { a: 0.02, r: 0.4, cutoff: 2400 } },
-  { inst: 'bell', octave: 1, gain: 0.14, opts: { decay: 0.5, index: 3, ratio: 3.5 } }] };
-// a sparse metallic pluck for the forest sections
-const GLINT = { inst: 'pluck', opts: { cutoff: 2400, decay: 0.25 }, sparkle: false, bus: { gain: 0.85, reverb: 0.5, delay: 0.5 },
-  with: [{ inst: 'bell', octave: 1, gain: 0.2, opts: { decay: 0.8, index: 2.5, ratio: 3.5 } }] };
-// the last drops: everything
-const FINAL = { ...SABBATH, with: [...SABBATH.with, { inst: 'screech', octave: 1, gain: 0.12, opts: { bend: 60, sweep: 2200, drive: 1.2 } }] };
+// (David, 2026-12-10: "much less bright ... a different instrument an octave lower": the whole chart sounds an
+// octave below where it was written first, see the end of the file, and every voice is closed down.)
+const NIGHT = { inst: 'strings', opts: { a: 0.08, r: 0.9, cutoff: 1300, vibrato: 3 }, sparkle: false,
+  bus: { gain: 0.95, reverb: 0.55, delay: 0.15 },
+  with: [{ inst: 'trombone', gain: 0.5 }, { inst: 'brass', octave: -1, gain: 0.35, opts: { a: 0.1, r: 0.6, cutoff: 800 } },
+         { inst: 'choir', gain: 0.16, opts: { vowel: 'oo', a: 0.3, r: 1 } }] };
+// the acid: a 303 growling half closed, a square 303 an octave under
+const SCREAM = { inst: 'acid', opts: { cutoff: 1100, q: 16, env: 5, decay: 0.22, drive: 2.4 }, sparkle: false,
+  bus: { gain: 0.85, reverb: 0.2, delay: 0.3 },
+  with: [{ inst: 'acid', octave: -1, gain: 0.5, opts: { wave: 'square', cutoff: 500, q: 15, env: 6, drive: 1.8 } }] };
+// the drop lead: a dark reese and a closed, driven saw, the 303 inside them, a hoover an octave down
+const BLADE = { inst: 'reese', opts: { cutoff: 1400 }, sparkle: false,
+  bus: { gain: 0.85, reverb: 0.25, delay: 0.3 },
+  with: [{ inst: 'supersaw', gain: 0.45, opts: { cutoff: 1500, voices: 7, detune: 22, env: 2, snap: 0.04, r: 0.12, drive: 1 } },
+         { inst: 'acid', gain: 0.3, opts: { cutoff: 900, q: 14, env: 5, decay: 0.15, drive: 1.8 } },
+         { inst: 'hoover', octave: -1, gain: 0.25, opts: { swoop: 0.35, cutoff: 1400 } }] };
+// the theme in the drops: the blade with trombones under it
+const SABBATH = { ...BLADE, with: [...BLADE.with, { inst: 'trombone', octave: -1, gain: 0.35 }] };
+// a dull wooden pluck for the forest sections
+const GLINT = { inst: 'pluck', opts: { cutoff: 1000, decay: 0.3 }, sparkle: false, bus: { gain: 0.9, reverb: 0.5, delay: 0.45 },
+  with: [{ inst: 'marimba', gain: 0.3 }] };
+// the last drops: everything, a choir in the dark
+const FINAL = { ...SABBATH, with: [...SABBATH.with, { inst: 'choir', gain: 0.2, opts: { vowel: 'oo', a: 0.1, r: 0.8 } }] };
 
 const DROPS = ['dropA', 'dropB', 'warp', 'finalA', 'finalB', 'finalC'];
 const FINALS = ['finalA', 'finalB', 'finalC'];
@@ -46,7 +48,7 @@ const BREAK = ['breakA', 'breakB'];
 const QUIET = ['intro', 'rise', ...BREAK, 'outro'];
 const BUILDS = ['build', 'build2'];
 
-export default {
+const song = {
   format: 1,
   id: 'bald-mountain',
   title: 'Night on Bald Mountain',
@@ -58,7 +60,7 @@ export default {
   key: 'D minor',
   theme: { scene: 'tunnel', hues: [130, 280], corona: 0 },
   duck: 0.6,
-  mix: { room: 'hall', size: 3, wet: 0.7, glue: -16, pingpong: true, level: 0.68 },
+  mix: { room: 'hall', size: 3, wet: 0.6, glue: -16, pingpong: true, level: 0.68 },
   delay: { beats: 0.75, feedback: 0.5 },
   lead: BLADE,
 
@@ -66,13 +68,13 @@ export default {
     // ---- the forest: a low drone on D, his swirl far off, night wood and a bell tolling
     { name: 'drone', core: true, part: 'riff', inst: 'reese', step: 1, legato: 1.02, pattern: 'D2 - - - - - - - - - - - - - - -',
       opts: { cutoff: 380 }, bus: { gain: 0.35, reverb: 0.4, lpMove: { intro: [200, 600], breakA: [600, 250] } } },
-    { name: 'swirl', core: true, part: 'riff', inst: 'pluck', step: 0.25, legato: 0.8, pattern: SWIRL_RIFF(5),
-      opts: { cutoff: 2600, decay: 0.09 },
-      bus: { gain: 0.24, reverb: 0.35, delay: 0.3, pan: 0.3, autopan: 0.2, lpMove: { intro: [400, 1600], rise: [800, 4000], breakA: [3000, 500], build2: [600, 9000] } } },
+    { name: 'swirl', core: true, part: 'riff', inst: 'pluck', step: 0.25, legato: 0.8, pattern: SWIRL_RIFF(4),
+      opts: { cutoff: 1300, decay: 0.12 },
+      bus: { gain: 0.24, reverb: 0.35, delay: 0.3, pan: 0.3, autopan: 0.2, lpMove: { intro: [300, 900], rise: [500, 1800], breakA: [1500, 350], build2: [400, 3500] } } },
     { name: 'night', core: true, only: [...QUIET, 'forest'], part: 'drums',
       pattern: { default: { wood: '..x.......x..x..', tick: 'x..x.x..x..x.x..' }, forest: { wood: '..x...x...x..x.x', tick: 'x.xx.x.xx.xx.x.x' } },
       kit: { wood: { inst: 'woodblock', gain: 0.25 }, tick: { inst: 'shaker', gain: 0.18 } }, bus: { gain: 0.5, reverb: 0.6, delay: 0.4, autopan: 0.35 } },
-    { name: 'toll', core: true, only: ['intro', 'breakA', 'outro'], part: 'riff', inst: 'tubular', step: 4, pattern: 'D4 . . .',
+    { name: 'toll', core: true, only: ['intro', 'breakA', 'outro'], part: 'riff', inst: 'tubular', step: 4, pattern: 'D3 . . .',
       bus: { gain: 0.22, reverb: 0.8, delay: 0.3, pan: -0.3 } },
     // ---- the engine: the kick, a sub boom, the galloping roll, hats, claps
     { name: 'kick', enter: 0.1, skip: ['intro', ...BREAK, 'forest', 'outro'], part: 'drums',
@@ -93,38 +95,38 @@ export default {
                  build: { closed: 'xxxxxxxxxxxxxxxx', snare: 'x...x...x...x...' },
                  build2: { closed: 'xxxxxxxxxxxxxxxx', snare: 'x.x.x.x.x.x.x.x.' } },
       fill: { default: { closed: 'xxxxxxxxxxxxxxxx', snare: '....x.x.xxxxXXXX' }, build: { snare: 'xxxxxxxxXXXXXXXX' }, build2: { snare: 'xxxxxxxxXXXXXXXX' } },
-      kit: { open: { inst: 'hat', gain: 0.4, opts: { freq: 7500 } }, closed: { inst: 'hat', gain: 0.22, opts: { freq: 10500 } },
+      kit: { open: { inst: 'hat', gain: 0.32, opts: { freq: 5500 } }, closed: { inst: 'hat', gain: 0.18, opts: { freq: 7000 } },
              clap: { inst: 'clap', gain: 0.55 }, snare: { inst: 'snare', gain: 0.55, opts: { decay: 0.1, freq: 2000 } } },
-      bus: { gain: 0.75, reverb: 0.15, autopan: 0.12 } },
+      bus: { gain: 0.72, reverb: 0.15, autopan: 0.12, lp: 7000 } },
     { name: 'toms', enter: 0.5, only: ['dropB', 'finalB', 'finalC'], part: 'drums', pattern: { tom: '..x..x....x..x.x', lo: 'x.....x.........' },
       kit: { tom: { inst: 'tom', gain: 0.35, opts: { pitch: 140, decay: 0.25 } }, lo: { inst: 'tom', gain: 0.45, opts: { pitch: 80, decay: 0.45 } } },
       bus: { gain: 0.6, reverb: 0.3, autopan: 0.25 } },
     { name: 'ride', enter: 0.55, only: FINALS, part: 'drums', pattern: { ride: 'x.x.x.x.x.x.x.x.' },
-      kit: { ride: { inst: 'ride', gain: 0.3 } }, bus: { gain: 0.6, reverb: 0.3, pan: -0.25 } },
+      kit: { ride: { inst: 'ride', gain: 0.22 } }, bus: { gain: 0.5, reverb: 0.3, pan: -0.25, lp: 5000 } },
     // ---- the acid: his swirl low on a 303, its filter screaming open; a second one high in the drops
     { name: 'acid', enter: 0.25, only: ['acid', 'theme', 'build', ...DROPS, 'build2'], part: 'riff', inst: 'acid', step: 0.25, legato: 0.6,
       pattern: { default: SWIRL_RIFF(2), warp: OCT('A4 . G#4 A4 . C5 A4 . G#4 A4 . C5 A4 G#4 A4 C5', -2) },
       opts: { cutoff: 700, q: 16, env: 6, decay: 0.16, drive: 1.8 },
       bus: { gain: 0.4, reverb: 0.15, delay: 0.25, pan: 0.15,
-             lpMove: { acid: [400, 3000], theme: [3000, 900], build: [600, 7000], dropB: [1200, 6000], warp: [7000, 600], build2: [400, 9000], finalC: [2000, 9000] } } },
+             lpMove: { acid: [300, 1600], theme: [1600, 500], build: [400, 3500], dropB: [700, 2800], warp: [3000, 400], build2: [300, 4000], finalC: [1000, 4000] } } },
     { name: 'acid2', enter: 0.45, only: ['dropB', 'warp', 'finalB', 'finalC'], part: 'riff', inst: 'acid', step: 0.25, legato: 0.5,
-      pattern: OCT('A4 . . G#4 . . A4 . . C5 . . A4 . . .', 0), opts: { wave: 'square', cutoff: 1000, q: 15, env: 5, decay: 0.12, drive: 1.6 },
+      pattern: OCT('A4 . . G#4 . . A4 . . C5 . . A4 . . .', -1), opts: { wave: 'square', cutoff: 600, q: 15, env: 5, decay: 0.12, drive: 1.6 },
       bus: { gain: 0.22, reverb: 0.2, delay: 0.5, pan: -0.35 } },
     // ---- the dark air: a Juno pad, a gated saw in the drops, zaps
     { name: 'pad', core: true, skip: DROPS, part: 'chords', inst: 'pad', center: 57, legato: 1.03,
-      opts: { a: 0.8, r: 1.4, cutoff: 900 }, bus: { gain: 0.32, reverb: 0.6, chorus: 0.3, phaser: 0.08 } },
-    { name: 'gate', enter: 0.45, only: [...DROPS, 'build2'], part: 'chords', inst: 'supersaw', center: 60, legato: 1.02,
-      opts: { cutoff: 3000, voices: 5, detune: 24, a: 0.01, r: 0.2 }, bus: { gain: 0.22, reverb: 0.4, delay: 0.15, gate: 'x.x.xx.x.xx.x.xx' } },
+      opts: { a: 0.8, r: 1.4, cutoff: 600 }, bus: { gain: 0.32, reverb: 0.6, chorus: 0.3, phaser: 0.08 } },
+    { name: 'gate', enter: 0.45, only: [...DROPS, 'build2'], part: 'chords', inst: 'supersaw', center: 52, legato: 1.02,
+      opts: { cutoff: 1400, voices: 5, detune: 24, a: 0.01, r: 0.2, drive: 0.8 }, bus: { gain: 0.22, reverb: 0.4, delay: 0.15, gate: 'x.x.xx.x.xx.x.xx' } },
     { name: 'zaps', enter: 0.4, only: ['acid', 'theme', ...DROPS], part: 'drums',
       pattern: { default: { z: '..............x.', zz: '......x.........' }, warp: { z: 'x.....x.....x...', zz: '...x.....x....x.' },
                  finalC: { z: '..x...x...x...x.', zz: '.x.x.x.x.x.x.x.x' } },
-      kit: { z: { inst: 'laser', gain: 0.55, opts: { from: 3800, to: 120, len: 0.3 } }, zz: { inst: 'laser', gain: 0.35, opts: { from: 900, to: 4800, len: 0.08 } } },
+      kit: { z: { inst: 'laser', gain: 0.55, opts: { from: 1800, to: 60, len: 0.35 } }, zz: { inst: 'laser', gain: 0.25, opts: { from: 400, to: 1800, len: 0.08 } } },
       bus: { gain: 0.4, reverb: 0.4, delay: 0.5, autopan: 0.6 } },
     // ---- the coven: choir and strings in the breakdown and the last drop
-    { name: 'choir', enter: 0.5, only: [...BREAK, 'finalC'], part: 'chords', inst: 'choir', center: 57, legato: 1.05,
+    { name: 'choir', enter: 0.5, only: [...BREAK, 'finalC'], part: 'chords', inst: 'choir', center: 50, legato: 1.05,
       opts: { vowel: 'oo', a: 0.6, r: 1.3 }, bus: { gain: 0.4, reverb: 0.8 } },
-    { name: 'strings', enter: 0.3, only: [...BREAK, 'build2'], part: 'chords', inst: 'strings', center: 55, legato: 1.04,
-      opts: { a: 0.5, r: 1.2, cutoff: 3000, vibrato: 5 }, bus: { gain: 0.32, reverb: 0.6, lpMove: { build2: [600, 6000] } } },
+    { name: 'strings', enter: 0.3, only: [...BREAK, 'build2'], part: 'chords', inst: 'strings', center: 48, legato: 1.04,
+      opts: { a: 0.5, r: 1.2, cutoff: 1600, vibrato: 5 }, bus: { gain: 0.34, reverb: 0.6, lpMove: { build2: [400, 2500] } } },
   ],
 
   sections: {
@@ -178,3 +180,8 @@ export default {
   },
   form: ['intro', 'rise', 'groove', 'acid', 'theme', 'build', 'dropA', 'dropB', 'warp', 'forest', 'breakA', 'breakB', 'build2', 'finalA', 'finalB', 'finalC', 'outro'],
 };
+
+// the whole chart an octave lower than written above: the low strings' and trombones' own register for his theme
+for (const sec of Object.values(song.sections)) sec.melody = OCT(sec.melody, -1);
+
+export default song;
