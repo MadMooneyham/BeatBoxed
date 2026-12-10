@@ -293,12 +293,20 @@ to that sixteenth pattern every bar)):
   for moombahton, future bass, downtempo, synthwave. An `acid` voice is the TB-303 itself. `drums: 'studio'` or
   `'lofi'` plays it on a recorded acoustic kit instead (SAMPLES.md: kick, snare, rim, hats, toms, ride, crash; the
   rest as they were): studio for drum & bass, disco, beginner and ambient; lofi for lo-fi and boom bap.
+- **Engines, never whole firmwares** (David, 2026-12-09: "Pull the voice code for everything we need. Do not use
+  the firmwares that way. We cannot trust them."). From a hub firmware take only its sound code (voices, filters,
+  envelopes, effects), built into a small wasm of our own with nothing else running: no screen, menus, flash, timers,
+  USB or main loop. The first Juno ran FM-106's whole browser build; its render waited on the firmware's millisecond
+  loop, and after about 70 seconds of Greensleeves' pad one render took 35 seconds and froze all the sound. The
+  engine alone (`dsp/wasm/juno.c`) plays the same stream with its worst block under half a millisecond, matching the
+  old pad within 0.2 dB in every octave. X0X (`dsp/x0x/`), Monohull (`dsp/monohull/`) and FM-106's effects already
+  come this way. Test a new engine by replaying a real song's stream into it in Node before it goes in.
 - Recorded instruments: piano, strings, brass, flute, clarinet, upright, choir and percussion play recordings
   (SAMPLES.md) with their synth voices as fallback; `opts: { synth: true }` asks for the synth. New voices with them:
   `horn`, `trombone`, `oboe`, `sax`, `harp`, `pipeorgan`, `vibes`, `glock`, `tubular`, `marimba`, `pizz`, `bongo`,
   `tambourine`, `claves`, `woodblock`.
-- `pad` is a Juno-106: FM-106's own firmware (js/juno.js) on A15 Moving Strings, held at full sustain, the song's
-  `cutoff`, `a` and `r` turned into its knobs (measured on the firmware); a triangle or swept pad, or `synth: true`,
+- `pad` is a Juno-106: FM-106's sound engine (js/juno.js, dsp/wasm/juno.c) on A14 Flutes, held at full sustain, the
+  song's `cutoff`, `a` and `r` turned into its knobs (measured on FM-106); a triangle or swept pad, or `synth: true`,
   stays the synth voice. The effects are the firmwares' too (js/fx.js, dsp/README.md): the room, delay and ping-pong
   are X0X's, the hall, plate and chorus FM-106's; `gated` keeps its convolver. `?fx=off` hears the engine's own,
   `?samples=off` the synth voices instead of the recordings.

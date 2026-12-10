@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The Juno-106 in the engine: FM-106 by PatttF (a Juno-106 firmware for the FM-1, after Ultramaster KR-106 by
-// Kayrock Screenprinting; GPL-3.0), its own browser build (js/wasm/fm106.wasm: the whole firmware against a
-// simulated FM-1) run in an AudioWorklet (js/worklets/juno.js) and played over MIDI. One six-voice Juno per channel
-// and patch.
+// The Juno-106 in the engine: FM-106's sound engine by PatttF (a Juno-106 for the FM-1, after Ultramaster KR-106 by
+// Kayrock Screenprinting; GPL-3.0), only the engine (dsp/wasm/juno.c -> js/wasm/juno.wasm: its six voices, filter,
+// envelopes, LFO and chorus, none of the firmware around it), run in an AudioWorklet (js/worklets/juno.js) and played
+// with MIDI-style events. One six-voice Juno per channel and patch.
 //
 //   const host = await JunoHost.load(ctx)        // null where the browser can't (the synth voices stand in)
-//   const j = host.get(dest, PATCH.pad)           // A15 Moving Strings, made the first time
-//   j.cc(t, 74, 60); j.note(t, 60, 100, 1.5)      // a knob (MIDI CC), a note (start, length in seconds)
+//   const j = host.get(dest, PATCH.pad)           // A14 Flutes, made the first time
+//   j.cc(t, 74, 60); j.note(t, 60, 100, 1.5)      // a knob (FM-106's MIDI CC numbers), a note (start, length in seconds)
 
-// The factory patches it carries (bank A, 0..63, by program change), by name. (A68 Synth Pad, 47, cuts out after
-// half a second in this build, so the pad is A15 Moving Strings.)
-export const PATCH = { brass: 0, movingstrings: 4, strings: 21, choir: 6, piano: 7, organ: 8, epiano: 14, synthbass: 31,
-  lead: 32, sweep: 48, pluckbell: 52, darkpluck: 29, brightpluck: 49, pad: 4 };
+// Its factory patches by index (fm106_presets.h). The pad is A14 Flutes: the patch the first BeatBoxed Juno, the
+// whole firmware, really played (its program change 4 counts slot 0 as Init, so it loaded A14, not the A15 Moving
+// Strings its notes named); David heard that one and liked it, so it stays.
+export const PATCH = { pad: 3 };
 // its knobs (fm-106's default MIDI CC map)
 export const CC = { cutoff: 74, reso: 71, envmod: 76, attack: 73, decay: 75, sustain: 70, release: 72, level: 11, chorus: 93 };
 const TRIM_DB = 9;                                 // (measured: a held chord, sustain full, meets the synth pad's level)
@@ -35,7 +35,7 @@ export class JunoHost {
   static async load(ctx) {
     if (!ctx.audioWorklet || typeof WebAssembly === 'undefined') return null;
     try {
-      compiled ??= WebAssembly.compileStreaming(fetch(new URL('./wasm/fm106.wasm', import.meta.url)));
+      compiled ??= WebAssembly.compileStreaming(fetch(new URL('./wasm/juno.wasm', import.meta.url)));
       const module = await compiled;
       await ctx.audioWorklet.addModule(new URL('./worklets/juno.js', import.meta.url));
       return new JunoHost(ctx, module);

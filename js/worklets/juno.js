@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// FM-106 (PatttF's Juno-106 firmware for the FM-1, after Ultramaster KR-106; GPL-3.0) in the audio thread: its own
-// browser build, js/wasm/fm106.wasm, the whole firmware against a simulated FM-1, played over MIDI. One per node;
-// processorOptions { module, patch (bank A: 0..64), cc: { number: value } (set once it has booted) }.
-// Events, timed in seconds on the context's clock, played on their exact sample: { t, midi: [status, d1, d2] }.
-// { sync: id } is answered once every event before it has arrived; { end: true } stops the node for good.
+// The Juno-106 in the audio thread: FM-106's sound engine (PatttF's Juno-106 for the FM-1, after Ultramaster KR-106;
+// GPL-3.0), only the engine, js/wasm/juno.wasm (dsp/wasm/juno.c): no firmware, no boot, nothing running but the
+// voices. One per node; processorOptions { module, patch (a factory patch, fm106_presets.h), cc: { number: value } }.
+// Events, timed in seconds on the context's clock, played on their exact sample: { t, midi: [status, d1, d2] }
+// (note on 0x90, note off 0x80, a knob 0xB0 by FM-106's CC numbers). { sync: id } is answered once every event
+// before it has arrived; { end: true } stops the node for good.
 
-const BOOT_SECS = 2.4;                            // (the firmware's boot and splash, run silently before it plays,
-const BOOT_STEP = 60;                             //  60 of its blocks each audio block, so the audio thread never stalls)
+// FM-106's CC numbers (its default map, firmware/src/fm106.c CC_ENTRIES) -> the engine's parameters (fm106_param_set)
+const PARAM = { 74: 10, 71: 11, 76: 12, 77: 13, 78: 14, 73: 16, 75: 17, 70: 18, 72: 19, 11: 15, 1: 5, 79: 6, 9: 7, 13: 8, 80: 3, 81: 4 };
 
 class JunoProcessor extends AudioWorkletProcessor {
   constructor(options) {
@@ -17,17 +18,10 @@ class JunoProcessor extends AudioWorkletProcessor {
 
   init(module, patch, cc) {
     this.w = new WebAssembly.Instance(module, {}).exports;
-    this.w._initialize?.();
-    this.w.web_nor_erase();                        // its flash blank (0xFF), as FM-106's own page boots it: the
-    this.w.web_boot();                             // factory patches and settings (a zeroed flash reads as saved ones)
+    this.w.juno_init();
+    this.w.juno_preset(patch ?? 3);                // (its reverb off: the song's channel has the room)
+    for (const [k, v] of Object.entries(cc ?? {})) this.midi(0xB0, +k, v);
     this.views();
-    this.boot = Math.ceil(BOOT_SECS * sampleRate / 128);
-    this.setup = () => {
-      this.w.web_midi(0xB0, 20, 0);                // its reverb off: the song's channel has the room
-      this.w.web_midi(0xC0, patch ?? 4, 0);
-      for (let i = 0; i < 20; i++) this.w.web_render(128);   // (the patch settles)
-      for (const [k, v] of Object.entries(cc ?? {})) this.w.web_midi(0xB0, +k, v);
-    };
     this.q = [];
     this.alive = true;
     this.port.onmessage = (m) => {
@@ -43,26 +37,28 @@ class JunoProcessor extends AudioWorkletProcessor {
     };
   }
 
+  midi(s, a, b) {
+    const kind = s & 0xF0;
+    if (kind === 0x90 && b > 0) this.w.juno_on(a, b);
+    else if (kind === 0x80 || kind === 0x90) this.w.juno_off(a);
+    else if (kind === 0xB0 && a in PARAM) this.w.juno_param(PARAM[a], b);
+    else if (kind === 0xC0) this.w.juno_preset(a);
+  }
+
   views() {
     this.mem = this.w.memory.buffer;
-    this.L = new Float32Array(this.mem, this.w.web_out_l(), 128);
-    this.R = new Float32Array(this.mem, this.w.web_out_r(), 128);
+    this.L = new Float32Array(this.mem, this.w.juno_out_l(), 128);
+    this.R = new Float32Array(this.mem, this.w.juno_out_r(), 128);
   }
 
   process(_in, outputs) {
     if (!this.alive) return false;
-    if (this.boot > 0) {                           // (still booting: silence; what arrives meanwhile plays when it's up)
-      for (let i = Math.min(BOOT_STEP, this.boot); i > 0; i--) this.w.web_render(128);
-      this.boot -= BOOT_STEP;
-      if (this.boot <= 0) this.setup();
-      return true;
-    }
     const out = outputs[0], n = out[0].length, f0 = currentFrame;
     let done = 0;
     while (done < n) {
-      while (this.q.length && this.q[0].f <= f0 + done) { const [s, a, b] = this.q.shift().midi; this.w.web_midi(s, a, b); }
+      while (this.q.length && this.q[0].f <= f0 + done) this.midi(...this.q.shift().midi);
       const next = this.q.length ? Math.min(n, this.q[0].f - f0) : n, k = Math.max(1, next - done);
-      this.w.web_render(k);
+      this.w.juno_render(k);
       if (this.w.memory.buffer !== this.mem) this.views();
       out[0].set(this.L.subarray(0, k), done);
       if (out[1]) out[1].set(this.R.subarray(0, k), done);

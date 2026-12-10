@@ -35,7 +35,7 @@ export class Engine {
     ctx = this.ctx = ctx ?? new AudioContext({ latencyHint: 'interactive', sampleRate: SAMPLE_RATE });
     // the X0X instruments load in the background; until they have (or where they can't), the synth voices play
     this.x0x = null;
-    // the Juno-106 (FM-106's firmware, js/juno.js) plays the pads, the same way
+    // the Juno-106 (FM-106's sound engine, js/juno.js) plays the pads, the same way
     this.juno = null;
     // and Monohull (js/mono.js) the lead, bass, reese, pluck and hoover
     this.mono = null;
@@ -707,7 +707,7 @@ export const INST = {
 
   // A sustained pad: five voices spread in pitch and across the stereo field, through a low-pass that drifts
   // slowly on its own (so a held chord breathes).
-  // The pad is a Juno-106: FM-106's own firmware on its A15 Moving Strings, chorus II, the song's cutoff moving the
+  // The pad is a Juno-106: FM-106's sound engine on its A14 Flutes, chorus II, the song's cutoff moving the
   // patch's own (from the 1400 Hz the synth voice starts at) and its attack and release set to the song's in seconds.
   // (A Juno has no velocity, as on the real one.) The synth voice stands in where it can't, or for a triangle or swept pad.
   pad(e, dest, t, n, dur, vel, o) {
