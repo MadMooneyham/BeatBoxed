@@ -36,7 +36,10 @@ static fm106_chorus_t chorus;
 static fm106_dimension_t dim;
 static fm106_reverb_t hall;
 
-static int32_t q15(float x) { x *= 32767.0f; return (int32_t)(x > 1e9f ? 1e9f : x < -1e9f ? -1e9f : x); }
+/* (HEAD: each effect is fed 6 dB down and its output brought back up: they are the hardware's fixed-point code,
+ * 16-bit delay lines and a saturating loop, and the sends stack many sounds at once, which crackled) */
+#define HEAD 0.5f
+static int32_t q15(float x) { x *= 32767.0f * HEAD; return (int32_t)(x > 1e9f ? 1e9f : x < -1e9f ? -1e9f : x); }
 
 __attribute__((export_name("fx_init"))) void fx_init(int k)
 {
@@ -81,20 +84,23 @@ __attribute__((export_name("fx_process"))) void fx_process(int n)
             int32_t x = q15(0.5f * (in_l[i] + in_r[i])), l, r;
             fm106_chorus_process(&chorus, x, &l, &r);
             float dry = (float)fm106_soft_limit(x) * (21209.0f / 32768.0f);
-            out_l[i] = ((float)l - dry) * (1.0f / 32767.0f);
-            out_r[i] = ((float)r - dry) * (1.0f / 32767.0f);
+            out_l[i] = ((float)l - dry) * (1.0f / (32767.0f * HEAD));
+            out_r[i] = ((float)r - dry) * (1.0f / (32767.0f * HEAD));
         }
         break;
     case 1: case 5:
         for (int i = 0; i < n; i++) { st[2 * i] = q15(in_l[i]); st[2 * i + 1] = q15(in_r[i]); }
         if (kind == 1) fm106_reverb_run(&hall, st, (uint32_t)n); else fm106_dimension_run(&dim, st, (uint32_t)n);
-        for (int i = 0; i < n; i++) { out_l[i] = st[2 * i] * (1.0f / 32767.0f); out_r[i] = st[2 * i + 1] * (1.0f / 32767.0f); }
+        for (int i = 0; i < n; i++) { out_l[i] = st[2 * i] * (1.0f / (32767.0f * HEAD)); out_r[i] = st[2 * i + 1] * (1.0f / (32767.0f * HEAD)); }
         break;
     case 2: case 3:
-        for (int i = 0; i < n; i++) mono[i] = 0.5f * (in_l[i] + in_r[i]);
+        for (int i = 0; i < n; i++) mono[i] = 0.5f * HEAD * (in_l[i] + in_r[i]);
         fxbus_process_st(&bus, zero, zero, kind == 2 ? mono : zero, kind == 3 ? mono : zero, out_l, out_r, n);
+        for (int i = 0; i < n; i++) { out_l[i] *= 1.0f / HEAD; out_r[i] *= 1.0f / HEAD; }
         break;
     default:
+        for (int i = 0; i < n; i++) { in_l[i] *= HEAD; in_r[i] *= HEAD; }
         fxbus_process_st(&bus, in_l, in_r, zero, zero, out_l, out_r, n);
+        for (int i = 0; i < n; i++) { out_l[i] *= 1.0f / HEAD; out_r[i] *= 1.0f / HEAD; }
     }
 }

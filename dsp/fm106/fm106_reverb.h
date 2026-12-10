@@ -155,10 +155,8 @@ static inline __attribute__((always_inline)) float fm106_rev_shimmer_read(
  * Matches Padé within 0.4% without floating-point division in normal headroom */
 static inline __attribute__((always_inline)) float fm106_rev_sat_f(float x)
 {
-    float ax = x < 0.0f ? -x : x;
-    if (__builtin_expect(ax < 0.6f, 1)) {
-        return x * (1.0f - 0.296f * (x * x));
-    }
+    /* (BeatBoxed: the cubic fast path below 0.6 left a step where it met the curve, a click in the loop: the curve
+     * alone, everywhere) */
     if (x >= 3.0f) return 1.0f;
     if (x <= -3.0f) return -1.0f;
     float x2 = x * x;
