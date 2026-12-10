@@ -178,8 +178,8 @@ export class Engine {
    *  threshold, dB), ratio, warmth (the master's saturation), pingpong (the delay bounces side to side),
    *  level (the mix going into the master, 1 as is: dense mixes sit lower, so the glue and saturation stay gentle
    *  and nothing grits up). */
-  /** The firmwares' effects in place of the engine's own (FxHost: js/fx.js): FM-106's hall for 'hall' and 'plate',
-   *  X0X's ROOM for 'room' (the gated room stays an impulse: it's an effect, not a space), FM-106's Juno chorus, X0X's
+  /** The Faust effects in place of the engine's own (FxHost: js/fx.js): the Zita hall for 'hall' and 'plate', the
+   *  short Zita room for 'room' (the gated room stays an impulse: it's an effect, not a space), the Juno chorus, the
    *  tape delay (its ping-pong for pingpong). Each one's trim: as loud as the one it replaces (measured). */
   useFx(h) {
     const { ctx } = this;
@@ -529,8 +529,9 @@ function padded(ctx, shaper) {
   return pad;
 }
 const DRIVE = new Map();
-// The firmwares' effects beside the ones they replace: their returns' trims (measured, render-test.js)
-const FX_TRIM = { hall: 0.53, plate: 0.44, room: 0.67, chorus: 1.06, delay: 0.91, pingpong: 0.44 };
+// The Faust effects' return trims: each as loud as the FM-1 firmware effect it replaced was (measured on the same
+// test signal, old against new, at the settings the engine uses)
+const FX_TRIM = { hall: 1.58, plate: 1.42, room: 1.70, chorus: 1.00, delay: 1.01, pingpong: 0.59 };
 
 // Monohull's oscillator shape for a Web Audio wave name (saw 0, pulse 1/3, triangle 2/3, sine 1), on both oscillators
 const SHAPE = { sawtooth: 0, square: 0.333, triangle: 0.667, sine: 1 };

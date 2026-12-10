@@ -1,19 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// An effect from js/wasm/fx.wasm (built from dsp/: X0X's room, delay and master, FM-106's Juno chorus, hall and
-// Dimension) running in the audio thread. One per node, stereo in and out; processorOptions { module, kind } (see
-// dsp/wasm/fx.c for the kinds and their knobs). Messages: { set: [param, value] }, { bpm }, { end: true }.
+// An effect from js/wasm/fx.wasm (BeatBoxed's effects in Faust, built from dsp/faust/: the hall, room, tempo delay,
+// Juno chorus, Dimension and glue) running in the audio thread, in 32-bit float at the context's own rate. One per
+// node, stereo in and out; processorOptions { module, kind } (see dsp/wasm/fx.c for the kinds and their knobs).
+// Messages: { set: [param, value] }, { bpm }, { end: true }; { sync: id } is answered with { sync: id } once every
+// message before it has arrived (an offline render waits for that, so its knobs are set before it starts).
 
 class FxProcessor extends AudioWorkletProcessor {
   constructor(options) {
     super();
     const { module, kind } = options.processorOptions;
     this.w = new WebAssembly.Instance(module, {}).exports;
-    this.w.fx_init(kind);
+    this.w._initialize?.();
+    this.w.fx_init(kind, sampleRate);
     this.alive = true;
     this.views();
     this.port.onmessage = (m) => {
       const d = m.data;
       if (d.end) { this.alive = false; return; }
+      if (d.sync) { this.port.postMessage({ sync: d.sync }); return; }
       if (d.set) this.w.fx_set(d.set[0], d.set[1]);
       if (d.bpm) this.w.fx_bpm(d.bpm);
     };

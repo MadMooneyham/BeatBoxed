@@ -1,106 +1,83 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* BeatBoxed's effects, from FM-1 firmwares on TheFirmwareHub (see dsp/README.md): one effect per WebAssembly
- * instance, chosen by fx_init. The worklet (js/worklets/fx.js) fills in_l / in_r, calls fx_process(n) and reads
- * out_l / out_r; knobs between calls (fx_set). Sends return only what they add (the wet), inserts the whole sound.
+/* BeatBoxed's effects, written in Faust (dsp/faust/NAME.dsp, compiled to C in dsp/faust/gen/) and run here, one
+ * effect per WebAssembly instance, chosen by fx_init. All in 32-bit float. The worklet (js/worklets/fx.js) fills
+ * in_l / in_r, calls fx_process(n) and reads out_l / out_r; knobs between calls (fx_set). Sends return only what
+ * they add (the wet), inserts the whole sound.
  *
- *   kind 0  CHORUS     FM-106's Juno chorus (MN3009 BBD, after Ultramaster KR-106): param 0 mode (1 I, 2 II, 3 I+II)
- *   kind 1  HALL       FM-106's hall (Lexicon 224XL / 480L style, a figure-8 tank): 0 decay, 1 shimmer (0..127)
- *   kind 2  ROOM       X0X's ROOM (luchak's 8-line FDN): fxbus knobs FX_RV_* (fxbus.h)
- *   kind 3  DELAY      X0X's delay (9W9's, with X0X's TAPE and ping-pong): fxbus knobs FX_DL_*, fx_bpm
- *   kind 4  GLUE       X0X's master (9W9's distortion and one-knob glue compressor): FX_DIST, FX_DRIVE, FX_COMP
- *   kind 5  DIMENSION  FM-106's Dimension D style widener: 0 mode (1..4), 1 mix, 2 width, 3 colour
+ *   kind 0  CHORUS     the Juno's BBD chorus: param 0 mode (0 off, 1 I, 2 II, 3 I+II)
+ *   kind 1  HALL       Zita-Rev1: 0 decay (0.9 .. 14 s over 0..127), 1 shimmer (accepted, unused)
+ *   kind 2  ROOM       Zita-Rev1, short: X0X's ROOM knobs 4 decay, 5 tone, 6 hpf, 7 level
+ *   kind 3  DELAY      the tempo delay: X0X's knobs 8 time .. 17 width, fx_bpm
+ *   kind 4  GLUE       the master: 1 dist, 2 drive, 3 comp
+ *   kind 5  DIMENSION  the Dimension D style widener: 0 mode (1..4), 1 mix, 2 width, 3 colour
  *
- * Levels: floats, 1.0 full scale (FM-106 works in Q15 integers: scaled at the door). */
-#include <stdint.h>
-#include "fxbus.h"
-#include "fm106_chorus.h"
-#include "fm106_dimension.h"
-#include "fm106_reverb.h"
+ * A knob is found by its [idx:N] metadata in the .dsp (the numbers js/fx.js FX uses); 99 is the delay's tempo. */
+#include "faust/gui/CInterface.h"
 
-void *memset(void *d, int c, unsigned long n) { unsigned char *p = d; while (n--) *p++ = (unsigned char)c; return d; }
-void *memcpy(void *d, const void *s, unsigned long n) { unsigned char *p = d; const unsigned char *q = s; while (n--) *p++ = *q++; return d; }
-void *memmove(void *d, const void *s, unsigned long n) {
-    unsigned char *p = d; const unsigned char *q = s;
-    if (p < q) while (n--) *p++ = *q++; else { p += n; q += n; while (n--) *--p = *--q; }
-    return d;
-}
+#define DECL(n) \
+    void *newbb_##n(void); \
+    void initbb_##n(void *, int); \
+    void buildUserInterfacebb_##n(void *, UIGlue *); \
+    void computebb_##n(void *, int, float **, float **);
+DECL(chorus) DECL(hall) DECL(room) DECL(delay) DECL(glue) DECL(dimension)
+
+typedef struct {
+    void *(*make)(void);
+    void (*init)(void *, int);
+    void (*ui)(void *, UIGlue *);
+    void (*compute)(void *, int, float **, float **);
+} fx_class;
+#define CLS(n) { newbb_##n, initbb_##n, buildUserInterfacebb_##n, computebb_##n }
+static const fx_class classes[6] = { CLS(chorus), CLS(hall), CLS(room), CLS(delay), CLS(glue), CLS(dimension) };
 
 #define MAXN 128
-#define DLY_LEN 88200                      /* X0X's: two seconds */
-static int kind;
-static float in_l[MAXN], in_r[MAXN], out_l[MAXN], out_r[MAXN], mono[MAXN], zero[MAXN];
-static int32_t st[MAXN * 2];
-static int16_t dly_buf[DLY_LEN];
-static fxbus_t bus;
-static fm106_chorus_t chorus;
-static fm106_dimension_t dim;
-static fm106_reverb_t hall;
+#define NZ 128
+static float in_l[MAXN], in_r[MAXN], out_l[MAXN], out_r[MAXN];
+static float *ins[2] = { in_l, in_r }, *outs[2] = { out_l, out_r };
+static float *zones[NZ];
+static const fx_class *cls;
+static void *dsp;
 
-/* (HEAD: each effect is fed 6 dB down and its output brought back up: they are the hardware's fixed-point code,
- * 16-bit delay lines and a saturating loop, and the sends stack many sounds at once, which crackled) */
-#define HEAD 0.5f
-static int32_t q15(float x) { x *= 32767.0f * HEAD; return (int32_t)(x > 1e9f ? 1e9f : x < -1e9f ? -1e9f : x); }
-
-__attribute__((export_name("fx_init"))) void fx_init(int k)
+static void no_box(void *u, const char *l) { (void)u; (void)l; }
+static void no_close(void *u) { (void)u; }
+static void no_button(void *u, const char *l, float *z) { (void)u; (void)l; (void)z; }
+static void no_slider(void *u, const char *l, float *z, float i, float lo, float hi, float s) { (void)u; (void)l; (void)z; (void)i; (void)lo; (void)hi; (void)s; }
+static void no_bar(void *u, const char *l, float *z, float lo, float hi) { (void)u; (void)l; (void)z; (void)lo; (void)hi; }
+static void no_sound(void *u, const char *l, const char *url, struct Soundfile **sf) { (void)u; (void)l; (void)url; (void)sf; }
+static void on_declare(void *u, float *zone, const char *key, const char *value)
 {
-    kind = k;
-    if (k == 0) { fm106_chorus_init(&chorus); chorus.mode = FM106_CHORUS_I; }
-    else if (k == 1) { fm106_reverb_init(&hall); hall.on = 1; hall.mix = 127; hall.shimmer = 0; hall.decay = 70; }
-    else if (k == 5) { fm106_dimension_init(&dim); dim.mode = 1; }
-    else {
-        fxbus_init(&bus, dly_buf, DLY_LEN);
-        fxbus_set(&bus, FX_VOLUME, 127);                  /* (the fxbus as one effect: unity out, the rest off) */
-        fxbus_set(&bus, FX_DIST, 0);
-        fxbus_set(&bus, FX_COMP, 0);
-        fxbus_set(&bus, FX_RV_LEVEL, k == 2 ? 106 : 0);   /* (106 of 127: 1.0 on RvLvl's 0..1.2) */
-        fxbus_set(&bus, FX_DL_LEVEL, k == 3 ? 106 : 0);
-    }
+    (void)u;
+    if (!zone || key[0] != 'i' || key[1] != 'd' || key[2] != 'x' || key[3]) return;
+    int n = 0;
+    for (const char *p = value; *p >= '0' && *p <= '9'; p++) n = n * 10 + (*p - '0');
+    if (n < NZ) zones[n] = zone;
+}
+
+__attribute__((export_name("fx_init"))) void fx_init(int k, int sr)
+{
+    if (k < 0 || k > 5) k = 0;
+    cls = &classes[k];
+    dsp = cls->make();
+    cls->init(dsp, sr);
+    UIGlue ui = { 0 };
+    ui.openTabBox = no_box; ui.openHorizontalBox = no_box; ui.openVerticalBox = no_box; ui.closeBox = no_close;
+    ui.addButton = no_button; ui.addCheckButton = no_button;
+    ui.addVerticalSlider = no_slider; ui.addHorizontalSlider = no_slider; ui.addNumEntry = no_slider;
+    ui.addHorizontalBargraph = no_bar; ui.addVerticalBargraph = no_bar; ui.addSoundfile = no_sound;
+    ui.declare = on_declare;
+    cls->ui(dsp, &ui);
 }
 __attribute__((export_name("fx_in_l"))) float *fx_in_l(void) { return in_l; }
 __attribute__((export_name("fx_in_r"))) float *fx_in_r(void) { return in_r; }
 __attribute__((export_name("fx_out_l"))) float *fx_out_l(void) { return out_l; }
 __attribute__((export_name("fx_out_r"))) float *fx_out_r(void) { return out_r; }
-__attribute__((export_name("fx_bpm"))) void fx_bpm(float bpm) { if (kind >= 2 && kind <= 4) fxbus_set_bpm(&bus, bpm); }
-
-__attribute__((export_name("fx_set"))) void fx_set(int param, int value)
+__attribute__((export_name("fx_set"))) void fx_set(int param, float value)
 {
-    switch (kind) {
-    case 0: if (param == 0) chorus.mode = (uint8_t)value; break;
-    case 1: if (param == 0) hall.decay = (uint8_t)value; else if (param == 1) hall.shimmer = (uint8_t)value; break;
-    case 5:
-        if (param == 0) dim.mode = (uint8_t)value; else if (param == 1) dim.mix = (uint8_t)value;
-        else if (param == 2) dim.width = (uint8_t)value; else if (param == 3) dim.color = (uint8_t)value;
-        break;
-    default: fxbus_set(&bus, param, value);
-    }
+    if (param >= 0 && param < NZ && zones[param]) *zones[param] = value;
 }
-
+__attribute__((export_name("fx_bpm"))) void fx_bpm(float bpm) { fx_set(99, bpm); }
 __attribute__((export_name("fx_process"))) void fx_process(int n)
 {
     if (n > MAXN) n = MAXN;
-    switch (kind) {
-    case 0:                                               /* the Juno's chorus is mono in; only its wet comes back */
-        for (int i = 0; i < n; i++) {
-            int32_t x = q15(0.5f * (in_l[i] + in_r[i])), l, r;
-            fm106_chorus_process(&chorus, x, &l, &r);
-            float dry = (float)fm106_soft_limit(x) * (21209.0f / 32768.0f);
-            out_l[i] = ((float)l - dry) * (1.0f / (32767.0f * HEAD));
-            out_r[i] = ((float)r - dry) * (1.0f / (32767.0f * HEAD));
-        }
-        break;
-    case 1: case 5:
-        for (int i = 0; i < n; i++) { st[2 * i] = q15(in_l[i]); st[2 * i + 1] = q15(in_r[i]); }
-        if (kind == 1) fm106_reverb_run(&hall, st, (uint32_t)n); else fm106_dimension_run(&dim, st, (uint32_t)n);
-        for (int i = 0; i < n; i++) { out_l[i] = st[2 * i] * (1.0f / (32767.0f * HEAD)); out_r[i] = st[2 * i + 1] * (1.0f / (32767.0f * HEAD)); }
-        break;
-    case 2: case 3:
-        for (int i = 0; i < n; i++) mono[i] = 0.5f * HEAD * (in_l[i] + in_r[i]);
-        fxbus_process_st(&bus, zero, zero, kind == 2 ? mono : zero, kind == 3 ? mono : zero, out_l, out_r, n);
-        for (int i = 0; i < n; i++) { out_l[i] *= 1.0f / HEAD; out_r[i] *= 1.0f / HEAD; }
-        break;
-    default:
-        for (int i = 0; i < n; i++) { in_l[i] *= HEAD; in_r[i] *= HEAD; }
-        fxbus_process_st(&bus, in_l, in_r, zero, zero, out_l, out_r, n);
-        for (int i = 0; i < n; i++) { out_l[i] *= 1.0f / HEAD; out_r[i] *= 1.0f / HEAD; }
-    }
+    if (dsp) cls->compute(dsp, n, ins, outs);
 }

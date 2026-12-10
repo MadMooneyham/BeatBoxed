@@ -342,8 +342,9 @@ to that sixteenth pattern every bar)):
   `tambourine`, `claves`, `woodblock`.
 - `pad` is a Juno-106: FM-106's sound engine (js/juno.js, dsp/wasm/juno.c) on A14 Flutes, held at full sustain, the
   song's `cutoff`, `a` and `r` turned into its knobs (measured on FM-106); a triangle or swept pad, or `synth: true`,
-  stays the synth voice. The effects are the firmwares' too (js/fx.js, dsp/README.md): the room, delay and ping-pong
-  are X0X's, the hall, plate and chorus FM-106's; `gated` keeps its convolver. `?fx=off` hears the engine's own,
+  stays the synth voice. The effects are BeatBoxed's own in Faust, in float (js/fx.js, dsp/README.md): Zita-Rev1 halls
+  and room, a tape delay and ping-pong, a Juno-style chorus, with the knobs of the X0X and FM-106 effects they replaced
+  (those popped under load); `gated` keeps its convolver. `?fx=off` hears the engine's own,
   `?samples=off` the synth voices instead of the recordings.
 - `lead`, `bass`, `reese`, `pluck` and `hoover` are Monohull (js/mono.js), each from one of its factory patches (SAW LEAD,
   FAT BASS, SUPERSAW) or its default saw, with the song's opts mapped on: cutoff in Hz, q to resonance, a / r / decay to its

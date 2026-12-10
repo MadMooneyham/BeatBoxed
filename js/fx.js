@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The effects in the engine, from FM-1 firmwares on TheFirmwareHub, compiled to WebAssembly (js/wasm/fx.wasm,
-// built from dsp/) and run in an AudioWorklet (js/worklets/fx.js): X0X's ROOM, delay and master (Charles Vestal,
-// after 9W9 and luchak) and FM-106's Juno chorus, hall and Dimension (PatttF, after Ultramaster KR-106). GPL-3.0.
+// The effects in the engine, written in Faust (dsp/faust/), compiled to WebAssembly (js/wasm/fx.wasm) and run in an
+// AudioWorklet (js/worklets/fx.js), all in 32-bit float: a Zita-Rev1 hall and room, a tape/ping-pong tempo delay, a
+// Juno-style BBD chorus, a Dimension D style widener and a master glue. They keep the knobs (names, 0..127 ranges
+// and switch positions) of the FM-1 firmware effects they replaced (X0X's ROOM, delay and master; FM-106's chorus,
+// hall and Dimension), so the engine and the songs set them as before. GPL-3.0.
 //
 //   const fx = await FxHost.load(ctx)          // null where the browser can't (the engine's own effects stay)
 //   const hall = fx.make('hall')               // an AudioWorkletNode, stereo in and out
@@ -36,12 +38,13 @@ export class FxHost {
     }
   }
 
-  constructor(ctx, module) { this.ctx = ctx; this.module = module; }
+  constructor(ctx, module) { this.ctx = ctx; this.module = module; this.nodes = []; this.syncs = 0; }
 
   make(name) {
     const n = new AudioWorkletNode(this.ctx, 'bbfx', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2],
       channelCount: 2, channelCountMode: 'explicit', processorOptions: { module: this.module, kind: FX[name].kind } });
     n.fxName = name;
+    this.nodes.push(n);
     return n;
   }
 
@@ -52,4 +55,15 @@ export class FxHost {
   }
 
   bpm(node, bpm) { node.port.postMessage({ bpm }); }
+
+  /** Every knob set so far has arrived (an offline render waits for this before it starts). */
+  sync() {
+    return Promise.all(this.nodes.map((n) => new Promise((res) => {
+      const id = ++this.syncs, port = n.port;
+      const on = (m) => { if (m.data.sync === id) { port.removeEventListener('message', on); res(); } };
+      port.addEventListener('message', on); port.start();
+      port.postMessage({ sync: id });
+      setTimeout(res, 2000);                   // (a worklet that never started: give up on it, never hang)
+    })));
+  }
 }
