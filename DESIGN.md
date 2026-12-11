@@ -72,7 +72,7 @@ game: the tracks, the visuals and the names are all its own.
 | Easy | The notes on the beat, about a beat apart; the rest play by themselves | any white key in the note's zone; no black keys (a black note comes as a white one) | nothing: the turns play themselves |
 | Normal | Most notes (half beats, 0.22 s apart) | any white key in the note's zone; any black key for a black note | any knob, either way |
 | Hard | Nearly every note (quarter beats, 0.16 s apart) | the exact white key, or its neighbour (capped at "good"); any black key in the note's group | the named knob, K1-K4, either way |
-| Expert | Every clear note of the lead | the exact key, white or black | the named knob, K1-K4, the right way |
+| Expert | Every clear note of the stem the section follows | the exact key, white or black | the named knob, K1-K4, the right way |
 
 **The black keys step up one level at a time** (David, 2026-12-10: "No black, full bar, zones, individual
 keys"; before, a black note on Easy already needed the back row):
@@ -144,9 +144,9 @@ One number from 0 to 1 that moves slowly.
   level at its threshold to full 0.25 above it.
 - **The mix itself** follows the meter all the time: the backing goes through a low-pass filter that opens from
   900 Hz at 0 to fully open at 0.75, so low fullness sounds close and muffled and high fullness open.
-- **The lead** is the player's part, a stem of its own (Suno's audio can't be cut into a sound per note). It plays
-  through clear, skipping the fullness filter, and **drops out on a miss** (in 12 ms) until the next hit brings it
-  back (in 6 ms). A run of misses leaves the song without its melody; the backing never stops.
+- **A miss mutes nothing** (as in DDR; David, 2026-12-11). Every stem, the vocals too, plays in its tier; the
+  chart follows whichever instrument leads each section, so there is no one "lead" stem to take away. (Whether
+  the followed stem should dip on a miss is David's call, not built.)
 
 ## The sound
 
@@ -155,8 +155,7 @@ All of it is audio rendered beforehand, so the browser only plays and filters it
 - **Sync**: every stem of a song is decoded in full (Opus at 48 kHz, the context's own rate, so nothing is
   resampled) and started by one `start()` time on the audio clock, so they stay sample-locked for the whole song.
   The chart's clock is the same audio clock, through the song's StepMania-style timing (an offset and BPM changes).
-- **The chain**: the backing tiers, each through its gate and swell, then the fullness low-pass; the lead beside
-  them; then the knob filters (a high-pass, a low-pass and a peaking band, native BiquadFilters), the master
+- **The chain**: the tiers, each through its gate and swell, then the fullness low-pass; then the knob filters (a high-pass, a low-pass and a peaking band, native BiquadFilters), the master
   volume and a safety limiter at -1.5 dB. The stems arrive mastered (the importer trims all tiers together to peak
   at -1 dBFS), so the limiter only catches a resonant sweep.
 - **The knobs** sweep those filters during a turn: K1 a high-pass rising (or a low-pass falling, turned the other
@@ -170,7 +169,6 @@ All of it is audio rendered beforehand, so the browser only plays and filters it
 
 What you hear and see answers how you play, beyond fullness:
 
-- **The lead**: a miss takes the melody away until you hit again (see "Fullness").
 - **Heat**: the combo heats the picture in tiers (10, 25, 50, 100): the scene pulses harder and moves faster, the
   edges glow (a rainbow from 50), the sparks thicken, the combo number grows. A miss cools it at once.
 - **A miss** drains the colour from the picture for a moment and flashes the edges red.
@@ -273,22 +271,27 @@ Charts still keep knob turns a beat clear of key notes (`song.js` warns): the ha
 ## Song folders
 
 The format, the import from Suno and the chart editor are in [SONGS.md](SONGS.md). In short: `songs/<id>/` holds
-`song.json` (the title and credit, the timing, the stems in their tiers), `audio/` (each tier mixed into one Opus
-file, plus the lead) and `charts/<level>.json`. `tools/bbimport.py` finds the beat grid, the key and the lead,
-turns the lead into notes with Basic Pitch and writes the four charts; the editor tidies them.
+`song.json` (the title and credit, the timing, the stems in their tiers, the sections and the stem each level
+follows in each), `audio/` (each tier mixed into one Opus file) and `charts/<level>.json`. `tools/bbimport.py`
+finds the beat grid and the key, turns every instrument stem into notes with Basic Pitch (Suno's MIDI, when there
+is one, as a second opinion), suggests the sections and their stems, and writes the four charts; the editor
+tidies them and can change any section's stem at any level.
 
-**How charts are made** (js/levels.js). Expert takes the lead's notes with a clear attack, snapped to sixteenths
-or triplets, one at a time; lays them on the white keys by scale step, the melody's range centred on the sixteen
+**How charts are made** (js/levels.js). As in DDR, the chart follows the music: each section names the stem each
+level follows (Easy a sparse part such as the bass, Normal the hook, Hard and Expert the busiest; the import picks
+the mix that spreads the difficulties most evenly). The vocals are never charted. A level takes its stem's notes
+with a clear attack, snapped to sixteenths or triplets, one at a time; lays them on the white keys by scale step, the melody's range centred on the sixteen
 keys and folded where it's wider; puts notes outside the scale on the black keys; and turns long notes into holds.
-Knob turns go where the music sweeps or brightens, or where the lead rests, about one every 48 beats, never with a
-key note within a beat. Hard, Normal and Easy are thinned from Expert by weight (the beat's position in the bar,
+Knob turns go where the music sweeps or brightens, where Expert's stem rests or a turn costs at most two notes,
+about one every 48 beats, never with a key note within a beat. Hard, Normal and Easy are thinned by weight (the beat's position in the bar,
 loudness, attack, length): Hard to quarter beats 0.16 s apart, Normal to half beats 0.22 s apart, Easy to notes on
 the beat a beat and 0.7 s apart. Notes on Easy and Normal sit in zones that split the notes into four, low to high.
 
 ## Songs
 
-The pilots, once David's stems arrive: In the Hall of the Mountain King (trance), Eine kleine Nachtmusik (dubstep)
-and Bacchanale (Goa trance). Until then three stand-ins rendered offline from BeatBoxed 1.x (each instrument group
+AuDHD, David's own song (credited "by David"), is the first real one: 12 Suno stems and Suno's MIDI, in
+`~/fm1/voice-refs/Suno/AuDHD/`. The classic pilots, once David's stems arrive: In the Hall of the Mountain King
+(trance), Eine kleine Nachtmusik (dubstep) and Bacchanale (Goa trance). Until then three stand-ins rendered offline from BeatBoxed 1.x (each instrument group
 its own stem, Suno's names) test the whole path; they stay out of git (`songs/standin-*`).
 
 ## Later

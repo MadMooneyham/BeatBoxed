@@ -6,13 +6,16 @@
 What it does, in order (each step can be overridden in the source folder's import.json, see SONGS.md):
   1. reads every audio file there and tells the stems apart by their names (Suno's: Drums, Bass, Synth ...)
   2. finds the tempo and the beat grid (librosa's beat tracker): the offset of beat 0 and the BPM changes
-  3. finds the key (the scale the melody is laid on the keys by)
-  4. picks the lead stem (the player's part) and groups the others into fullness tiers
-  5. turns the lead into notes with Spotify's Basic Pitch
-  6. measures where the music sweeps (risers, filter moves), for the knob turns
-  7. mixes each tier's stems together and encodes them, and the lead, to Opus
-  8. writes song.json and analysis/source.json, then tools/make-charts.mjs makes the four charts
-     (a chart edited by hand in the editor is kept unless --force-charts)
+     (Suno's MIDI, where it came along, gives the tempo hint)
+  3. groups every stem into a fullness tier (vocals too: they always play and are never charted)
+  4. turns each instrumental stem a chart can follow into notes with Spotify's Basic Pitch, checked against
+     Suno's MIDI of the same stem where there is one (the drums: their hits)
+  5. finds the key (the scale the notes are laid on the keys by)
+  6. measures where the music sweeps (for the knob turns) and finds the sections
+  7. mixes each tier's stems together and encodes them to Opus
+  8. credits it: David's originals "by David", the classics their composer and "Suno version by David"
+  9. writes song.json and analysis/source.json, then tools/make-charts.mjs picks which stem each level follows
+     in each section and makes the four charts (charts edited by hand are kept unless --force-charts)
 """
 import argparse, json, os, re, subprocess, sys, tempfile, warnings
 import numpy as np
@@ -33,10 +36,9 @@ CATEGORIES = [
 ]
 # Which tier each kind of stem goes in when import.json doesn't say: the core keeps the harmony and the pulse
 # (the music never goes thin to nothing), tier 2 the beat, tier 3 the parts, full the ear candy.
-TIER_OF = {'bass': 'core', 'keyboard': 'core', 'strings': 'core', 'drums': 'tier2', 'percussion': 'tier2',
+TIER_OF = {'lead': 'tier3', 'bass': 'core', 'keyboard': 'core', 'strings': 'core', 'drums': 'tier2', 'percussion': 'tier2',
            'synth': 'tier3', 'guitar': 'tier3', 'brass': 'tier3', 'woodwinds': 'tier3', 'vocals': 'tier3',
            'backing vocals': 'full', 'fx': 'full', 'other': 'tier3'}
-LEAD_ORDER = ['lead', 'vocals', 'synth', 'keyboard', 'guitar', 'woodwinds', 'brass', 'strings']
 KEY_NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B']
 
 
@@ -381,6 +383,209 @@ def encode(wav, out, kbps):
                     '-application', 'audio', out], check=True)
 
 
+# -------------------------------------------------------------------------------- the stems a chart can follow ---
+MELODIC = ('lead', 'synth', 'keyboard', 'guitar', 'brass', 'woodwinds', 'strings', 'bass')   # (never vocals: they always play)
+GM_DRUM = {35: 'kick', 36: 'kick', 37: 'snare', 38: 'snare', 39: 'snare', 40: 'snare', 42: 'hat', 44: 'hat', 46: 'hat',
+           41: 'tom', 43: 'tom', 45: 'tom', 47: 'tom', 48: 'tom', 50: 'tom', 49: 'cymbal', 51: 'cymbal', 52: 'cymbal',
+           53: 'cymbal', 55: 'cymbal', 57: 'cymbal', 59: 'cymbal'}
+
+
+def onset_env(path):
+    """A stem's onset strength (librosa), and a function: how sharp the attack at a time is, against the stem's usual."""
+    import librosa
+    y = load(path)
+    oenv = librosa.onset.onset_strength(y=y, sr=SR, hop_length=HOP)
+    ref = np.median(oenv[oenv > np.percentile(oenv, 50)]) + 1e-9
+    fps = SR / HOP
+
+    def attack_at(t):
+        f0, f1 = max(0, int((t - 0.03) * fps)), int((t + 0.05) * fps) + 1
+        return round(float(oenv[f0:f1].max() / ref), 2) if f1 > f0 and f0 < len(oenv) else 0.0
+    return y, oenv, attack_at
+
+
+def read_midi(path):
+    """Suno's MIDI of a stem: its tempo map's mean BPM and its notes [start s, end s, pitch, velocity, channel]."""
+    import mido
+    m = mido.MidiFile(path)
+    tpb = m.ticks_per_beat
+    tempos, raw = [], []
+    for tr in m.tracks:
+        tick, on = 0, {}
+        for msg in tr:
+            tick += msg.time
+            if msg.type == 'set_tempo':
+                tempos.append((tick, msg.tempo))
+            elif msg.type == 'note_on' and msg.velocity > 0:
+                on.setdefault((msg.channel, msg.note), []).append((tick, msg.velocity))
+            elif msg.type in ('note_off', 'note_on'):
+                k = (msg.channel, msg.note)
+                if on.get(k):
+                    t0, v = on[k].pop(0)
+                    raw.append((t0, tick, msg.note, v, msg.channel))
+    tempos = sorted(set(tempos)) or [(0, 500000)]
+    if tempos[0][0] > 0:
+        tempos.insert(0, (0, 500000))
+    starts, sec = [], 0.0
+    for i, (tk, tp) in enumerate(tempos):
+        starts.append(sec)
+        if i + 1 < len(tempos):
+            sec += (tempos[i + 1][0] - tk) / tpb * tp / 1e6
+    ticks = [t for t, _ in tempos]
+
+    def to_sec(tick):
+        import bisect
+        i = max(0, bisect.bisect_right(ticks, tick) - 1)
+        return starts[i] + (tick - ticks[i]) / tpb * tempos[i][1] / 1e6
+    notes = sorted([to_sec(a), to_sec(b), p, v, ch] for a, b, p, v, ch in raw)
+    span = to_sec(ticks[-1] + tpb) - 0
+    beats = (ticks[-1] + tpb) / tpb
+    return {'bpm': round(60 * beats / span, 3) if span > 0 else None, 'notes': notes}
+
+
+def midi_for(src, stem_name, cat):
+    """The MIDI that goes with a stem: the same name with .mid, else <kind>.mid (lead.mid, bass.mid ...)."""
+    for f in os.listdir(src):
+        base, ext = os.path.splitext(f)
+        if ext.lower() in ('.mid', '.midi') and (base == stem_name or base.lower() == cat or base.lower() == stem_name.lower()):
+            return os.path.join(src, f)
+    return None
+
+
+def compare_midi(notes, mid, attack_at):
+    """Basic Pitch's notes against Suno's MIDI of the same stem, as two opinions. Each note gets src: 'both' (they
+    agree), 'audio' (Basic Pitch only) or 'pitch' (both hear a note, at different pitches: mp is the MIDI's). A
+    MIDI note Basic Pitch missed comes in as src 'midi' if the audio has an attack there."""
+    import bisect
+    ms = [m[0] for m in mid]
+    used = set()
+    for n in notes:
+        s, p = n[0], n[2]
+        i0, i1 = bisect.bisect_left(ms, s - 0.07), bisect.bisect_right(ms, s + 0.07)
+        near = list(range(i0, i1))
+        if not near:
+            n.append('audio'); n.append(None)
+            continue
+        same = [i for i in near if mid[i][2] % 12 == p % 12]
+        if same:
+            used.add(min(same, key=lambda i: abs(ms[i] - s)))
+            n.append('both'); n.append(None)
+        else:
+            i = min(near, key=lambda i: (abs(mid[i][2] - p), abs(ms[i] - s)))
+            used.add(i)
+            n.append('pitch'); n.append(int(mid[i][2]))
+    bp = [n[0] for n in notes]
+    vels = sorted(m[3] for m in mid)
+    vmin = vels[len(vels) // 3] if vels else 0
+    extra, last = [], -1.0
+    for i, (s, e, p, v, ch) in enumerate(mid):
+        if i in used or v < vmin or s - last < 0.045:
+            continue
+        j = bisect.bisect_left(bp, s - 0.07)
+        if j < len(bp) and abs(bp[j] - s) < 0.07:
+            continue
+        atk = attack_at(s)
+        if atk < 1.1:
+            continue
+        extra.append([s, e, int(p), round(v / 127, 3), atk, 'midi', None])
+        last = s
+    return sorted(notes + extra, key=lambda n: n[0])
+
+
+def drum_notes(path, mid):
+    """A drum stem as hits: kick, snare, hat, tom or cymbal. From its MIDI where there is one (each hit checked
+    against the audio's attacks), else from the audio's onsets, told apart by where their energy sits."""
+    import librosa
+    y, oenv, attack_at = onset_env(path)
+    out = []
+    if mid:
+        last = {}
+        for s, e, p, v, ch in mid:
+            kind = GM_DRUM.get(int(p)) or ('kick' if p < 37 else 'tom' if p < 49 else 'cymbal')
+            if s - last.get(kind, -1) < 0.06:
+                continue
+            last[kind] = s
+            atk = attack_at(s)
+            out.append([s, s + 0.1, None, round(v / 127, 3), atk, 'both' if atk >= 1.1 else 'midi', kind])
+        return out
+    on = librosa.onset.onset_detect(onset_envelope=oenv, sr=SR, hop_length=HOP, units='time', backtrack=False)
+    S = np.abs(librosa.stft(y, n_fft=1024, hop_length=HOP))
+    freqs = librosa.fft_frequencies(sr=SR, n_fft=1024)
+    lo, mid_b, hi = freqs < 150, (freqs >= 150) & (freqs < 2500), freqs >= 5000
+    for t in on:
+        f = min(S.shape[1] - 1, int(t * SR / HOP) + 1)
+        col = S[:, f]
+        e = [col[lo].sum(), col[mid_b].sum() * 0.6, col[hi].sum() * 1.5]
+        kind = ('kick', 'snare', 'hat')[int(np.argmax(e))]
+        atk = attack_at(t)
+        out.append([float(t), float(t) + 0.1, None, round(min(1.0, atk / 4), 3), atk, 'audio', kind])
+    return out
+
+
+def envelope(y, rate=50):
+    """A stem's waveform for the editor: its peak level 50 times a second, 0-255, as base64."""
+    import base64
+    step = SR // rate
+    n = len(y) // step
+    pk = np.abs(y[:n * step]).reshape(n, step).max(axis=1)
+    pk = pk / (pk.max() + 1e-9)
+    return base64.b64encode((np.sqrt(pk) * 255).astype(np.uint8).tobytes()).decode()
+
+
+def find_sections(y, bpms, offset, total_beats, bpb):
+    """The song's sections, by where its sound changes (bar by bar: timbre, harmony, loudness), cut on four-bar
+    lines and at least four bars long, named by loudness: the loudest parts chorus, the quietest break, a quiet
+    start intro and a quiet end outro."""
+    import librosa
+    nbar = int(total_beats // bpb)
+    if nbar < 8:
+        return [{'beat': 0, 'name': 'song'}]
+    S = librosa.feature.melspectrogram(y=y, sr=SR, hop_length=512)
+    mf = librosa.feature.mfcc(S=librosa.power_to_db(S), n_mfcc=13)
+    ch = librosa.feature.chroma_stft(y=y, sr=SR, hop_length=512)
+    rms = librosa.feature.rms(y=y, hop_length=512)[0]
+    fps = SR / 512
+    feats, loud = [], []
+    for b in range(nbar):
+        t0, t1 = offset + tempo_map_secs(bpms, b * bpb), offset + tempo_map_secs(bpms, (b + 1) * bpb)
+        f0 = max(0, int(t0 * fps)); f1 = max(f0 + 1, min(len(rms), int(t1 * fps)))
+        r = float(rms[f0:f1].mean()) if f0 < len(rms) else 1e-6
+        feats.append(np.r_[mf[:, f0:f1].mean(1) / 40, ch[:, f0:f1].mean(1), [np.log(r + 1e-6) / 2]])
+        loud.append(r)
+    F = np.nan_to_num(np.array(feats).T)
+    k = max(2, min(14, round(nbar / 8)))
+    bounds = librosa.segment.agglomerative(F, k)
+    starts = sorted(set([0] + [int(round(b / 4) * 4) for b in bounds if b > 0]))
+    starts = [s for s in starts if s < nbar]
+    keep = [starts[0]]
+    for s in starts[1:]:
+        if s - keep[-1] >= 4:
+            keep.append(s)
+    if nbar - keep[-1] < 4 and len(keep) > 1:
+        keep.pop()
+    ends = keep[1:] + [nbar]
+    lv = [float(np.mean(loud[a:b])) for a, b in zip(keep, ends)]
+    q1, q3, med = np.percentile(lv, 25), np.percentile(lv, 75), np.median(lv)
+    out = []
+    for i, (a, l) in enumerate(zip(keep, lv)):
+        name = 'chorus' if l >= q3 else 'break' if l <= q1 else 'verse'
+        if i == 0 and l < med: name = 'intro'
+        elif i == len(keep) - 1 and l < med and len(keep) > 2: name = 'outro'
+        out.append({'beat': a * bpb, 'name': name})
+    return out
+
+
+KNOWN_CLASSICS = {   # (folder names that say a song is a classic: the composer for its credit)
+    'mountain': 'Edvard Grieg', 'peer gynt': 'Edvard Grieg', 'nachtmusik': 'Wolfgang Amadeus Mozart',
+    'bacchanale': 'Camille Saint-Saëns', 'samson': 'Camille Saint-Saëns', 'ode to joy': 'Ludwig van Beethoven',
+    'fifth': 'Ludwig van Beethoven', 'canon': 'Johann Pachelbel', 'swan lake': 'Pyotr Ilyich Tchaikovsky',
+    'toccata': 'Johann Sebastian Bach', 'entertainer': 'Scott Joplin', 'can-can': 'Jacques Offenbach',
+    'can can': 'Jacques Offenbach', 'habanera': 'Georges Bizet', 'carmen': 'Georges Bizet', 'planets': 'Gustav Holst',
+    'mars': 'Gustav Holst', 'bald mountain': 'Modest Mussorgsky', 'scheherazade': 'Nikolai Rimsky-Korsakov',
+    'nimrod': 'Edward Elgar', 'greensleeves': 'Traditional', 'steamboat': 'The Leighton Brothers',
+}
+
+
 # ------------------------------------------------------------------------------------------------------ main ---
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -389,7 +594,9 @@ def main():
     ap.add_argument('--songs', default=os.path.join(ROOT, 'songs'))
     ap.add_argument('--force-charts', action='store_true', help='remake the charts even where they were edited by hand')
     ap.add_argument('--skip-audio', action='store_true', help="keep the encoded audio (only re-analyse)")
-    ap.add_argument('--kbps', type=int, default=128, help='Opus bitrate for each tier and the lead (default 128)')
+    ap.add_argument('--kbps', type=int, default=128, help='Opus bitrate for each tier (default 128)')
+    ap.add_argument('--original', action='store_true', help="one of David's own songs: credited \"by David\"")
+    ap.add_argument('--classic', metavar='COMPOSER', help='a classic: its composer, credited "Suno version by David"')
     args = ap.parse_args()
     if not re.fullmatch(r'[a-z0-9-]{1,60}', args.id):
         sys.exit('The id must be lower case letters, digits and dashes.')
@@ -411,12 +618,14 @@ def main():
         sys.exit(f'No audio in {src}')
     stems, mix = [], None
     for f in files:
-        name = os.path.splitext(f)[0]
+        base = os.path.splitext(f)[0]
+        m = re.search(r'\(([^()]+)\)\s*$', base)
+        name = m.group(1).strip() if m else base
         cat = hint.get('categories', {}).get(name) or category(name)
         if cat == 'mix':
             mix = os.path.join(src, f)
         else:
-            stems.append({'name': name, 'file': os.path.join(src, f), 'cat': cat})
+            stems.append({'name': name, 'base': base, 'file': os.path.join(src, f), 'cat': cat})
     say(f'{len(stems)} stems' + (', and the full mix' if mix else ', no full mix (the stems are summed)'))
     import librosa
     import soundfile as sf
@@ -441,6 +650,14 @@ def main():
     harm = [s for s in stems if s['cat'] not in ('drums', 'percussion', 'fx', 'lead')]
     yharm = np.sum([ys[s['name']] for s in harm], axis=0) if harm else ymix
     timing_hint = {k: hint[k] for k in ('bpm', 'beatsPerBar', 'downbeat', 'changes') if k in hint}
+    # Suno's MIDI carries its own beat tracking: its tempo is a good hint (its beat 0 sits at the very start of the
+    # audio, not on a beat, so the phase still comes from the drums)
+    midi_bpm = None
+    mids = sorted(f for f in os.listdir(src) if f.lower().endswith(('.mid', '.midi')))
+    if mids:
+        midi_bpm = read_midi(os.path.join(src, mids[0]))['bpm']
+        if midi_bpm and 'bpm' not in timing_hint:
+            timing_hint['bpm'] = midi_bpm
     if 'timing' in hint:          # the whole grid given by hand
         bpms, offset, bpb, rep = hint['timing']['bpms'], hint['timing']['offset'], hint['timing'].get('beatsPerBar', 4), {'given': True}
     else:
@@ -448,23 +665,12 @@ def main():
     say(f'tempo {", ".join(f"{b["bpm"]}@{b["beat"]}" for b in bpms[:6])}{" …" if len(bpms) > 6 else ""} '
         f'({len(bpms)} change{"s" if len(bpms) > 1 else ""}); beat 0 at {offset:.3f} s; fit {rep})')
     total_beats = secs_to_beat(bpms, secs - offset)
+    if midi_bpm:
+        say(f'  the MIDI says {midi_bpm} BPM on average' + (f' (found {bpms[0]["bpm"]}: they agree)' if len(bpms) == 1 and abs(bpms[0]['bpm'] - midi_bpm) < 0.1 else ''))
 
-    # 3. the lead and the tiers
-    lead = None
-    if hint.get('lead'):
-        lead = next((s for s in stems if s['name'] == hint['lead']), None)
-    if not lead:
-        for cat in LEAD_ORDER:
-            cands = [s for s in stems if s['cat'] == cat and s['active'] > 0.15]
-            if cands:
-                lead = max(cands, key=lambda s: s['active'])
-                break
-    if not lead:
-        sys.exit('No stem could be the lead: name one in import.json ("lead": "Synth").')
+    # 3. the tiers: every stem plays in one (the vocals too: they are never charted and never drop out)
     tiers = {'core': [], 'tier2': [], 'tier3': [], 'full': []}
     for s in stems:
-        if s is lead:
-            continue
         t = hint.get('tiers', {}).get(s['name']) or TIER_OF.get(s['cat'], 'tier3')
         tiers[t].append(s)
     if not tiers['core']:                 # (something must always play: the most present stem)
@@ -473,34 +679,91 @@ def main():
         for t in tiers:
             if best in tiers[t]: tiers[t].remove(best)
         tiers['core'].append(best)
-    say('lead: ' + lead['name'] + '; ' + '; '.join(f'{t}: {", ".join(s["name"] for s in v) or "-"}' for t, v in tiers.items()))
+    say('; '.join(f'{t}: {", ".join(s["name"] for s in v) or "-"}' for t, v in tiers.items()))
 
-    # 5. the lead's notes
-    notes = lead_notes(lead['file'])
-    srcnotes = []
-    for s, e, p, a, atk in notes:
-        b0 = secs_to_beat(bpms, s - offset)
-        b1 = secs_to_beat(bpms, e - offset)
-        srcnotes.append({'beat': round(b0, 4), 'end': round(b1, 4), 'pitch': p, 'amp': round(a, 3), 'attack': atk, 'sec': round(s, 4)})
-    say(f'{len(srcnotes)} lead notes (Basic Pitch)')
+    # 4. the stems a chart can follow, as notes: Basic Pitch on the audio, Suno's MIDI as a second opinion
+    never = set(hint.get('neverChart', []))
+    cands = [s for s in stems if s['name'] not in never and s['active'] > 0.05 and
+             (s['cat'] in MELODIC or s['cat'] == 'drums' or s['name'] in hint.get('chartable', []))]
+    chart_stems, all_notes = {}, []
+    work = []
+    for s in cands:
+        mpath = midi_for(src, s['base'], s['cat']) or midi_for(src, s['name'], s['cat'])
+        mid = read_midi(mpath) if mpath else None
+        bp = None if s['cat'] == 'drums' else lead_notes(s['file'])
+        work.append((s, mpath, mid, bp))
+    # Suno's MIDI runs on its own clock (its time 0 sits near the first beat, not the audio's start): the shift
+    # that lines its onsets up with Basic Pitch's, over every stem, is applied to all of it
+    shift = 0.0
+    pairs = [(np.array([n[0] for n in bp]), np.array(sorted(m[0] for m in mid['notes']))) for s, _, mid, bp in work if mid and bp]
+    if pairs:
+        def matches(d):
+            c = 0
+            for a, m in pairs:
+                j = np.clip(np.searchsorted(m, a - d), 1, len(m) - 1)
+                c += int(np.sum(np.minimum(np.abs(m[j] - (a - d)), np.abs(m[j - 1] - (a - d))) < 0.04))
+            return c
+        grid = np.arange(-1.0, 1.0, 0.005)
+        counts = [matches(d) for d in grid]
+        shift = float(grid[int(np.argmax(counts))])
+        say(f'  the MIDI runs {abs(shift) * 1000:.0f} ms {"behind" if shift > 0 else "ahead of"} the audio: moved to match '
+            f'({max(counts)} onsets line up, against {matches(0.0)} unmoved)')
+    for s, mpath, mid, bp in work:
+        if mid:
+            mid['notes'] = [[a + shift, b + shift, p, v, ch] for a, b, p, v, ch in mid['notes']]
+        if s['cat'] == 'drums':
+            raw = drum_notes(s['file'], mid['notes'] if mid else None)
+            kind = 'drums'
+        else:
+            _, _, attack_at = onset_env(s['file'])
+            raw = compare_midi(bp, mid['notes'], attack_at) if mid else [n + ['audio', None] for n in bp]
+            kind = 'melodic'
+            all_notes += [n for n in raw if n[5] != 'midi']
+        notes = []
+        for st, en, p, a, atk, srcs, extra in raw:
+            n = {'beat': round(secs_to_beat(bpms, st - offset), 4), 'end': round(secs_to_beat(bpms, en - offset), 4),
+                 'amp': round(a, 3), 'attack': atk, 'sec': round(st, 4)}
+            if p is not None: n['pitch'] = int(p)
+            if kind == 'drums': n['drum'] = extra
+            elif extra is not None: n['mp'] = extra
+            if mid: n['src'] = srcs
+            if n['beat'] >= -0.5: notes.append(n)
+        loud_s, _ = per_beat(ys[s['name']], bpms, offset, total_beats)
+        agree = sum(1 for n in notes if n.get('src') == 'both')
+        chart_stems[s['name']] = {'cat': s['cat'], 'kind': kind, 'active': s['active'], 'level': s['level'],
+                                  'midi': os.path.basename(mpath) if mpath else None, 'notes': notes, 'loud': loud_s,
+                                  'env': envelope(ys[s['name']])}
+        say(f'  {s["name"]}: {len(notes)} notes' + (f' ({agree} agreed with the MIDI, {len(notes) - agree} not)' if mid else ' (no MIDI)'))
+    if not chart_stems:
+        sys.exit('No stem a chart could follow: name one in import.json ("chartable": ["Synth"]).')
 
-    # 5b. the key, from the harmony and the lead's notes
-    key = hint.get('key') or find_key(yharm, notes)
+    # 5. the key, from the harmony and the melody: a stem named lead, else the vocals, which carry the tune though
+    #    they're never charted (pooling every instrument's notes blurs it: they count only without a melody stem)
+    key = hint.get('key')
+    if not key:
+        mel = next((s for s in stems if s['cat'] == 'lead'), None) or next((s for s in stems if s['cat'] == 'vocals'), None)
+        key_notes = [n[:5] for n in lead_notes(mel['file'])] if mel else []
+        if mel: say(f'  the key from the melody ({mel["name"]})')
+        key = find_key(yharm, key_notes or all_notes)
     say(f'key {key}')
 
-    # 6. per beat: the full mix's loudness and brightness, and the lead's loudness (where it rests)
+    # 6. per beat: the whole song's loudness and brightness, the effects', the vocals' (where a chart should be
+    #    careful), and the sections
     loud, bright = per_beat(ymix, bpms, offset, total_beats)
     fxs = [s for s in stems if s['cat'] == 'fx' and s['active'] > 0.05]
     fxloud, fxbright = per_beat(np.sum([ys[s['name']] for s in fxs], axis=0), bpms, offset, total_beats) if fxs else (None, None)
-    leadloud, _ = per_beat(ys[lead['name']], bpms, offset, total_beats)
+    vox = [s for s in stems if s['cat'] == 'vocals' and s['active'] > 0.05]
+    voxloud = per_beat(np.sum([ys[s['name']] for s in vox], axis=0), bpms, offset, total_beats)[0] if vox else None
+    sections = find_sections(ymix, bpms, offset, total_beats, bpb)
+    say('sections: ' + ', '.join(f'{x["name"]}@{x["beat"]}' for x in sections))
 
     # 7. the audio: each tier's stems mixed, then Opus
     stems_out = {}
     if not args.skip_audio:
         L48 = int(round(secs * 48000))
-        groups = [(t, tiers[t]) for t in tiers if tiers[t]] + [('lead', [lead])]
+        groups = [(t, tiers[t]) for t in tiers if tiers[t]]
         mixes = {t: mixdown([s['file'] for s in ss], [float(hint.get('gains', {}).get(s['name'], 1.0)) for s in ss], L48) for t, ss in groups}
-        # everything at once (every tier and the lead) must not clip: one gain for all, so the balance stays
+        # everything at once must not clip: one gain for all, so the balance stays Suno's
         total = np.max(np.abs(np.sum(list(mixes.values()), axis=0)))
         trim = min(1.0, 10 ** (-1 / 20) / max(total, 1e-9))
         with tempfile.TemporaryDirectory() as tmp:
@@ -510,33 +773,53 @@ def main():
         say(f'encoded {", ".join(t for t, _ in groups)}: all together peak {20 * np.log10(total + 1e-9):.1f} dB, '
             f'trimmed {20 * np.log10(trim):.1f} dB')
         del mixes
-    for t, ss in list(tiers.items()) + [('lead', [lead])]:
+        if os.path.exists(os.path.join(dest, 'audio', 'lead.ogg')):
+            os.remove(os.path.join(dest, 'audio', 'lead.ogg'))       # (BeatBoxed Next's first format had a lead stem)
+    for t, ss in tiers.items():
         if ss:
-            entry = {'file': f'audio/{t}.ogg', 'from': [s['name'] for s in ss]}
-            stems_out[t] = entry if t == 'lead' else [entry]
+            stems_out[t] = [{'file': f'audio/{t}.ogg', 'from': [s['name'] for s in ss]}]
     for art in ('cover.jpg', 'cover.png', 'art.jpg', 'art.png', 'artwork.jpg', 'artwork.png'):
         if os.path.exists(os.path.join(src, art)):
             subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', os.path.join(src, art), '-vf', 'scale=512:512:force_original_aspect_ratio=decrease',
                             os.path.join(dest, 'art.jpg')], check=True)
             break
 
-    # 8. song.json (import.json's details win, then what was there before: the title, the credit, the theme; timing fixed by hand is kept)
-    meta = {k: hint[k] for k in ('title', 'artist', 'credit', 'genre', 'vibe', 'after', 'theme', 'fullness', 'sections', 'preview') if k in hint}
+    # 8. the credit: David's originals are "by David"; the classics are their composer's, "Suno version by David"
+    kind = 'original' if args.original else 'classic' if args.classic else hint.get('kind') or old.get('kind')
+    composer = args.classic or hint.get('artist') or old.get('artist')
+    if not kind:
+        folder = os.path.basename(src.rstrip('/')).lower()
+        for k in sorted(KNOWN_CLASSICS, key=len, reverse=True):
+            if k in folder:
+                kind, composer = 'classic', composer or KNOWN_CLASSICS[k]
+                break
+    if not kind:
+        sys.exit(f'Is "{os.path.basename(src)}" one of David\'s own songs or a classic? Run again with --original, '
+                 f'or --classic "Composer Name" (or put "kind" in its import.json).')
+    if kind == 'original':
+        artist, credit = '', 'by David'
+    else:
+        artist, credit = composer or '', 'Suno version by David'
+
+    # 9. song.json (import.json's details win, then what was there before; timing and sections set by hand are kept)
+    meta = {k: hint[k] for k in ('title', 'credit', 'genre', 'vibe', 'after', 'theme', 'fullness', 'sections', 'preview') if k in hint}
+    secs_old = old.get('sections') if old.get('sectionsLocked') else None
     song = {
-        'format': 2, 'id': args.id,
-        'title': meta.get('title') or old.get('title') or args.id.replace('-', ' ').title(),
-        'artist': meta.get('artist') or old.get('artist', ''),
-        'credit': meta.get('credit') or old.get('credit', 'Suno version by David'),
+        'format': 2, 'id': args.id, 'kind': kind,
+        'title': meta.get('title') or old.get('title') or os.path.basename(src.rstrip('/')),
+        'artist': artist,
+        'credit': meta.get('credit') or (old.get('credit') if old.get('kind') == kind else None) or credit,
         'after': meta.get('after') or old.get('after'),
         'genre': meta.get('genre') or old.get('genre', ''),
         'vibe': meta.get('vibe') or old.get('vibe', ''),
-        'key': key,  # found again each import; import.json's key wins
+        'key': key,
         'theme': meta.get('theme') or old.get('theme') or {'scene': 'eclipse', 'hues': [280, 190], 'corona': 300},
         'length': round(secs, 3),
         'timing': old.get('timing') if old.get('timing', {}).get('locked') else {'offset': offset, 'bpms': bpms, 'meter': [{'beat': 0, 'beats': bpb}]},
         'stems': stems_out,
         'fullness': meta.get('fullness') or old.get('fullness'),
-        'sections': meta.get('sections') or old.get('sections'),
+        'sections': secs_old or meta.get('sections') or sections,
+        'sectionsLocked': True if secs_old else None,
         'preview': meta.get('preview') or old.get('preview'),
     }
     if os.path.exists(os.path.join(dest, 'art.jpg')):
@@ -547,10 +830,11 @@ def main():
         f.write('\n')
     source = {
         'about': 'What tools/bbimport.py measured; tools/make-charts.mjs makes the charts from it.',
-        'key': song['key'], 'timingReport': rep, 'lead': lead['name'],
-        'stems': [{k: s[k] for k in ('name', 'cat', 'active', 'level')} for s in stems],
-        'notes': srcnotes,
-        'perBeat': {'from': 0, 'loud': loud, 'bright': bright, 'leadLoud': leadloud, 'fxLoud': fxloud, 'fxBright': fxbright},
+        'format': 2, 'key': song['key'], 'timingReport': rep, 'midiBpm': midi_bpm, 'midiShift': round(shift, 3),
+        'tiers': {t: [s['name'] for s in v] for t, v in tiers.items()},
+        'sections': sections,
+        'stems': chart_stems,
+        'perBeat': {'from': 0, 'loud': loud, 'bright': bright, 'fxLoud': fxloud, 'fxBright': fxbright, 'voxLoud': voxloud},
     }
     with open(os.path.join(dest, 'analysis', 'source.json'), 'w') as f:
         json.dump(source, f, separators=(',', ':'))

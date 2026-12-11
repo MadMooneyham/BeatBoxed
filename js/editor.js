@@ -1,11 +1,12 @@
 // The chart editor (editor.html), after StepMania's editor and ArrowVortex: the chart scrolls down a lane for each
-// key, with the lead stem's and the whole song's waveforms beside it, bar and beat lines, and a cursor that moves
-// by the snap. Notes go in from the mouse, the game's keyboard keys or an FM-1; the stems play from the cursor with
-// beat and note ticks. Saving writes the level's chart (and the timing) back into the song folder through
-// serve.py. The four levels are made by the import; "Make the easier levels from Expert" remakes three from one.
+// key, with the waveform of the stem the chart follows there and the whole song's beside it, bar and beat lines,
+// and a cursor that moves by the snap. Notes go in from the mouse, the game's keyboard keys or an FM-1; the stems
+// play from the cursor with beat and note ticks. As in DDR, a chart follows whichever stem leads: each section
+// says which stem each level follows, and the "This section" panel changes it (the section's notes are made again
+// from that stem). Saving writes the charts, the timing and the sections back into the song folder (serve.py).
 
 import { LEVELS, LEVEL_IDS, BLACK_AFTER, BLACK_GROUP, tempoMap, totalBeats, loadSong, stemFiles } from './song.js';
-import { deriveLevel, makeExpert, checkChart, chartText } from './levels.js';
+import { checkChart, chartText, followOf, compactFollow, remakeLevel, stemsOf, sectionSpans, LEVEL_ORDER } from './levels.js';
 import { StemEngine } from './stems.js';
 import { Input } from './input.js';
 
@@ -22,6 +23,7 @@ const S = {
   def: null, level: localStorage.getItem('bbed.level') || 'expert', cur: 0, snap: 4, ppb: 112,
   charts: {}, saved: {}, dirty: new Set(), timingDirty: false, undo: {}, redo: {},
   sel: new Set(), clip: null, tm: null, total: 0, waves: null, play: null, drag: null,
+  source: null, envs: {}, sectionsDirty: false, secIdx: -1,
 };
 
 // ------------------------------------------------------------------------------------------------ the songs ---
@@ -34,7 +36,7 @@ async function songList() {
   if (ids.length) openSong($('song').value);
 }
 $('song').onchange = () => {
-  if (S.dirty.size || S.timingDirty) { if (!confirm('Leave this song without saving?')) { $('song').value = S.def.id; return; } }
+  if (S.dirty.size || S.timingDirty || S.sectionsDirty) { if (!confirm('Leave this song without saving?')) { $('song').value = S.def.id; return; } }
   openSong($('song').value);
 };
 
@@ -43,6 +45,8 @@ async function openSong(id) {
   localStorage.setItem('bbed.song', id);
   const def = await loadSong(`songs/${id}/`);
   S.def = def; S.dirty.clear(); S.timingDirty = false; S.sel.clear(); S.undo = {}; S.redo = {};
+  S.sectionsDirty = false; S.envs = {}; S.secIdx = -1;
+  S.source = await fetch(`${def.base}analysis/source.json`, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   for (const lv of LEVEL_IDS) { S.charts[lv] = clone(def.charts[lv]); S.saved[lv] = JSON.stringify(def.charts[lv].notes); }
   retime();
   S.cur = 0;
@@ -125,14 +129,12 @@ function draw() {
     g.fillStyle = l.dark ? 'rgba(255,255,255,0.025)' : l.knob ? 'rgba(255,154,46,0.04)' : 'rgba(255,255,255,0.05)';
     g.fillRect(l.x + 1, 0, l.w - 2, H);
   }
-  // the waveforms: the lead, then everything
-  if (S.waves) {
-    drawWave(S.waves.lead, 8, '#ffd23f');
-    drawWave(S.waves.mix, 8 + WAVE_W + 8, '#8f7bff');
-  }
+  // the waveforms: the stem the chart follows in each section (at this level), then everything
+  drawFollowWave(8, '#ffd23f');
+  if (S.waves) drawWave(S.waves.mix, 8 + WAVE_W + 8, '#8f7bff');
   g.font = '11px system-ui'; g.textAlign = 'left';
   g.fillStyle = '#8f88ad';
-  g.fillText('lead', 10, 14); g.fillText('song', 18 + WAVE_W, 14);
+  g.fillText('followed', 10, 14); g.fillText('song', 18 + WAVE_W, 14);
   // the grid: snap lines, beats, bars (with numbers), tempo changes
   const bpb = (b) => { let n = 4; for (const m of S.def.timing.meter ?? []) if (m.beat <= b + 1e-6) n = m.beats; return n; };
   for (let k = Math.ceil(b0 * S.snap); k <= b1 * S.snap; k++) {
@@ -159,8 +161,20 @@ function draw() {
   }
   for (const s of S.def.sections ?? []) {
     const y = yOf(s.beat);
-    if (y > -20 && y < H + 20) { g.fillStyle = '#6bff5e'; g.fillText(s.name, x1 + 12, y + 16); }
+    if (y > -20 && y < H + 20) {
+      g.fillStyle = 'rgba(107,255,94,0.5)'; g.fillRect(0, y, x1, 1);
+      g.fillStyle = '#6bff5e'; g.fillText(`${s.name} · ${followOf(s, S.level) ?? 'no stem'}`, x1 + 12, y + 16);
+    }
   }
+  // where Basic Pitch and Suno's MIDI disagreed about a note: worth a listen
+  g.fillStyle = '#ff9a2e'; g.textAlign = 'center';
+  for (const fl of S.charts[S.level]?.flags ?? []) {
+    const y = yOf(fl.beat);
+    if (y > -10 && y < H + 10) g.fillText('?', x0 - 22, y + 4);
+  }
+  g.textAlign = 'left';
+  const idx = sectionIndex(S.cur);
+  if (idx !== S.secIdx) { S.secIdx = idx; drawSections(); }
   const endY = yOf(S.total);
   if (endY < H) { g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(0, endY, W, H - endY); g.fillStyle = '#ff4fb0'; g.fillText('end of the audio', x0, endY + 14); }
   // the lane heads
@@ -210,6 +224,35 @@ function drawWave(env, x, color) {
     const w = Math.min(1, v) * (WAVE_W / 2);
     if (w > 0.3) g.fillRect(mid - w, y, w * 2, 2);
   }
+}
+
+/** The followed stem's waveform (the import's, 50 a second), section by section. */
+function envOf(name) {
+  if (!name || !S.source) return null;
+  if (S.envs[name] !== undefined) return S.envs[name];
+  const b64 = stemsOf(S.source)[name]?.env;
+  if (!b64) return (S.envs[name] = null);
+  const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  return (S.envs[name] = { rate: 50, data: Float32Array.from(bytes, (v) => (v / 255) ** 2) });
+}
+function drawFollowWave(x, color) {
+  const H = canvas.clientHeight, mid = x + WAVE_W / 2, secs = S.def.sections ?? [];
+  g.fillStyle = color;
+  for (let y = 0; y < H; y += 2) {
+    const b = beatOfY(y), sec = secs[sectionIndex(b)], env = envOf(followOf(sec, S.level));
+    if (!env) continue;
+    const s0 = audioSec(b), s1 = audioSec(beatOfY(y + 2));
+    let v = 0;
+    for (let i = Math.max(0, Math.floor(s0 * env.rate)); i < Math.min(env.data.length, Math.max(Math.floor(s0 * env.rate) + 1, Math.floor(s1 * env.rate))); i++) v = Math.max(v, env.data[i]);
+    const w = v * (WAVE_W / 2);
+    if (w > 0.3) g.fillRect(mid - w, y, w * 2, 2);
+  }
+}
+function sectionIndex(beat) {
+  const secs = S.def?.sections ?? [];
+  let i = 0;
+  for (let k = 0; k < secs.length; k++) if (secs[k].beat <= beat + 1e-6) i = k;
+  return secs.length ? i : -1;
 }
 
 function roundRect(x, y, w, h, r) {
@@ -438,8 +481,8 @@ async function loadWaves() {
     for (let i = 0; i < n; i++) out[i] /= peak || 1;
     return { rate, data: out };
   };
-  const back = ['core', 'tier2', 'tier3', 'full'].flatMap((t) => stems[t].map((s) => s.buffer));
-  S.waves = { lead: env(stems.lead.map((s) => s.buffer)), mix: env([...back, ...stems.lead.map((s) => s.buffer)]) };
+  const all = Object.values(stems).flat().map((s) => s.buffer);
+  S.waves = { mix: env(all) };
   S.stems = stems;
   draw();
 }
@@ -452,20 +495,20 @@ async function play() {
   const ctx = engine.ctx, rate = +$('rate').value, at = ctx.currentTime + 0.08;
   const pos = Math.max(0, audioSec(S.cur));
   const out = ctx.createGain(); out.connect(engine.out);
-  const lead = ctx.createGain(), back = ctx.createGain();
-  lead.gain.value = $('hearlead').checked ? 1 : 0; back.gain.value = $('hearback').checked ? 1 : 0;
-  lead.connect(out); back.connect(out);
+  const back = ctx.createGain();
+  back.gain.value = $('hearback').checked ? 1 : 0;
+  back.connect(out);
   const srcs = [];
   for (const [tier, list] of Object.entries(stems)) {
     for (const s of list) {
       const src = ctx.createBufferSource();
       src.buffer = s.buffer; src.playbackRate.value = rate;
-      src.connect(tier === 'lead' ? lead : back);
+      src.connect(back);
       src.start(at, pos);
       srcs.push(src);
     }
   }
-  S.play = { at, pos, rate, srcs, out, lead, back, tickedTo: S.cur - 1e-6 };
+  S.play = { at, pos, rate, srcs, out, back, tickedTo: S.cur - 1e-6 };
   $('play').textContent = '■ Stop';
   S.play.timer = setInterval(scheduleTicks, 25);
   const frame = () => {
@@ -477,7 +520,6 @@ async function play() {
   };
   S.play.raf = requestAnimationFrame(frame);
 }
-$('hearlead').onchange = () => S.play && (S.play.lead.gain.value = $('hearlead').checked ? 1 : 0);
 $('hearback').onchange = () => S.play && (S.play.back.gain.value = $('hearback').checked ? 1 : 0);
 
 /** The beat being heard now. */
@@ -528,7 +570,7 @@ function tickNow() { if (engine && !S.play && $('assist').checked) engine.playBu
 function drawLevels() {
   $('levels').innerHTML = LEVEL_IDS.map((lv) => `<button data-lv="${lv}" class="${lv === S.level ? 'on' : ''} ${S.dirty.has(lv) ? 'dirty' : ''}">${LEVELS[lv].name}</button>`).join('');
   $('levels').querySelectorAll('button').forEach((b) => { b.onclick = () => { S.level = b.dataset.lv; localStorage.setItem('bbed.level', S.level); S.sel.clear(); drawLevels(); drawSide(); draw(); }; });
-  $('save').classList.toggle('dirty', S.dirty.size > 0 || S.timingDirty);
+  $('save').classList.toggle('dirty', S.dirty.size > 0 || S.timingDirty || S.sectionsDirty);
 }
 
 function drawSide() {
@@ -573,21 +615,84 @@ $('addbpm').onclick = () => {
   timingChanged();
 };
 
+const expertTurns = () => S.charts.expert.notes.filter((f) => f.turn != null);
+const needSource = () => { if (!S.source) toast('This song has no analysis/source.json: import it again'); return !!S.source; };
+/** A level made again from the sections' stems; the easier levels keep Expert's turns, and where they follow
+ *  the same stem as Expert they are thinned from Expert's chart as it is now. */
+function remade(lv) {
+  return remakeLevel(lv, S.source, S.def, S.def.sections ?? [], lv === 'expert' ? {} : { expert: S.charts.expert.notes, keepTurns: expertTurns() });
+}
 $('derive').onclick = () => {
-  if (!confirm('Make Hard, Normal and Easy again from Expert? Their charts here are replaced (you can undo on each level, and nothing is saved until you save).')) return;
+  if (!needSource()) return;
+  if (!confirm('Make Hard, Normal and Easy again from Expert and the sections\' stems? Their charts here are replaced (you can undo on each level, and nothing is saved until you save).')) return;
   for (const lv of ['hard', 'normal', 'easy']) {
-    change(() => { S.charts[lv].notes = deriveLevel(S.charts.expert.notes, lv, S.def); }, lv);
+    const c = remade(lv);
+    change(() => { S.charts[lv].notes = c.notes; S.charts[lv].flags = c.flags; }, lv);
   }
-  toast('Hard, Normal and Easy made from Expert');
+  toast('Hard, Normal and Easy made again');
 };
-$('regen').onclick = async () => {
+$('regen').onclick = () => {
+  if (!needSource()) return;
   if (!confirm(`Make ${LEVELS[S.level].name} again from scratch? Its chart here is replaced (undo brings it back).`)) return;
-  if (S.level === 'expert') {
-    const r = await fetch(`${S.def.base}analysis/source.json`, { cache: 'no-cache' });
-    if (!r.ok) { toast('This song has no analysis/source.json: import it again'); return; }
-    const source = await r.json();
-    change(() => { S.charts.expert.notes = makeExpert(source, S.def); });
-  } else change(() => { S.charts[S.level].notes = deriveLevel(S.charts.expert.notes, S.level, S.def); });
+  const c = remade(S.level);
+  change(() => { S.charts[S.level].notes = c.notes; S.charts[S.level].flags = c.flags; });
+};
+
+// ------------------------------------------------------------------------------------ which stem it follows ---
+function drawSections() {
+  const secs = S.def?.sections ?? [], i = sectionIndex(S.cur), sec = secs[i];
+  if (!sec) { $('secinfo').innerHTML = '<p class="dim">This song has no sections.</p>'; return; }
+  const stems = Object.entries(stemsOf(S.source ?? {}));
+  const end = secs[i + 1]?.beat ?? Math.round(S.total);
+  const opts = (sel, above) => (above != null ? `<option value="">as ${above ?? 'above'}</option>` : '')
+    + stems.map(([name, st]) => `<option value="${name}" ${name === sel ? 'selected' : ''}>${name}${st.kind === 'drums' ? ' (hits)' : ''}</option>`).join('');
+  $('secinfo').innerHTML = `<label>Name <input id="secname" value="${sec.name.replace(/"/g, '&quot;')}"></label>
+    <p class="dim">Beats ${sec.beat}–${end}. The stem each level's notes come from:</p>`
+    + LEVEL_ORDER.map((lv, k) => {
+      const above = k ? followOf(sec, LEVEL_ORDER[k - 1]) : null;
+      return `<label>${LEVELS[lv].name} <select data-lv="${lv}">${opts(sec.follow?.[lv] ?? (k ? '' : followOf(sec, lv)), k ? above : null)}</select></label>`;
+    }).join('') + (stems.length ? '' : '<p class="dim">No import analysis: import the song again to choose stems.</p>');
+  $('secname').onchange = () => { sec.name = $('secname').value.trim() || 'section'; S.sectionsDirty = true; drawLevels(); draw(); };
+  $('secinfo').querySelectorAll('select').forEach((el) => { el.onchange = () => setFollow(i, el.dataset.lv, el.value || null); });
+}
+
+/** A section's stem at a level changed: the levels it changes have that section's notes made again. */
+function setFollow(i, lv, stem) {
+  const sec = S.def.sections[i], before = Object.fromEntries(LEVEL_ORDER.map((l) => [l, followOf(sec, l)]));
+  const picks = { ...before };
+  picks[lv] = stem ?? (lv === 'expert' ? before.expert : null);
+  for (const l of LEVEL_ORDER) if (l !== lv) picks[l] = sec.follow?.[l] ?? null;
+  const full = {}; let above = null;
+  for (const l of LEVEL_ORDER) { full[l] = picks[l] ?? above; above = full[l]; }
+  sec.follow = compactFollow(full);
+  S.sectionsDirty = true;
+  const spans = sectionSpans(S.def, S.source, S.total), sp = spans[i];
+  for (const l of LEVEL_ORDER) {
+    if (followOf(sec, l) === before[l] || !S.source) continue;
+    const c = remade(l), inSec = (f) => f.turn == null && f.beat >= sp.beat - 1e-6 && f.beat < sp.end - 1e-6;
+    change(() => {
+      S.charts[l].notes = [...S.charts[l].notes.filter((f) => !inSec(f)), ...c.notes.filter(inSec)].sort((a, b) => a.beat - b.beat);
+      S.charts[l].flags = [...(S.charts[l].flags ?? []).filter((f) => f.beat < sp.beat || f.beat >= sp.end), ...c.flags.filter((f) => f.beat >= sp.beat && f.beat < sp.end)];
+    }, l);
+  }
+  drawSections(); drawLevels(); drawSide(); draw();
+}
+$('secsplit').onclick = () => {
+  const secs = (S.def.sections ??= [{ beat: 0, name: 'song', follow: {} }]);
+  let bar = 0; const bpb = S.def.timing.meter?.[0]?.beats ?? 4;
+  bar = Math.max(0, Math.round(S.cur / bpb) * bpb);
+  if (secs.some((x) => Math.abs(x.beat - bar) < 1e-6)) { toast('A section already starts on this bar'); return; }
+  const cur = secs[sectionIndex(bar)];
+  secs.push({ beat: bar, name: cur ? cur.name : 'section', follow: { ...(cur?.follow ?? {}) } });
+  secs.sort((a, b) => a.beat - b.beat);
+  S.sectionsDirty = true; S.secIdx = -1; drawLevels(); draw();
+};
+$('secjoin').onclick = () => {
+  const secs = S.def.sections ?? [], i = sectionIndex(S.cur);
+  if (i <= 0) { toast('The first section has none before it'); return; }
+  secs.splice(i, 1);
+  S.sectionsDirty = true; S.secIdx = -1; drawLevels(); draw();
+  toast('Joined: it now follows the section before it (Remake this level to make its notes again)');
 };
 $('revert').onclick = () => {
   if (!S.dirty.has(S.level)) return;
@@ -596,22 +701,24 @@ $('revert').onclick = () => {
 
 // ----------------------------------------------------------------------------------------------- saving ---
 async function save() {
-  if (!S.dirty.size && !S.timingDirty) { toast('Nothing to save'); return; }
+  if (!S.dirty.size && !S.timingDirty && !S.sectionsDirty) { toast('Nothing to save'); return; }
   const base = S.def.base, bad = [];
   for (const lv of [...S.dirty]) {
-    const c = { ...S.charts[lv], format: 2, level: lv, source: 'edited', edited: true, warnings: checkChart(S.charts[lv].notes, lv) };
+    const c = { ...S.charts[lv], format: 2, level: lv, source: 'edited', edited: true, warnings: checkChart(S.charts[lv].notes, lv), flags: S.charts[lv].flags ?? [] };
     const r = await fetch(`${base}charts/${lv}.json`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...c, _text: chartText(c) }) }).catch(() => null);
     if (r?.ok) { S.saved[lv] = JSON.stringify(c.notes); S.charts[lv].edited = true; S.dirty.delete(lv); } else bad.push(lv);
   }
-  if (S.timingDirty) {
-    const timing = { ...S.def.timing, locked: true };
-    const r = await fetch(`${base}song.json`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ timing }) }).catch(() => null);
-    if (r?.ok) { S.timingDirty = false; S.def.timing = timing; } else bad.push('timing');
+  if (S.timingDirty || S.sectionsDirty) {
+    const body = {};
+    if (S.timingDirty) body.timing = { ...S.def.timing, locked: true };
+    if (S.sectionsDirty) { body.sections = (S.def.sections ?? []).map(({ end, ...x }) => x); body.sectionsLocked = true; }
+    const r = await fetch(`${base}song.json`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
+    if (r?.ok) { if (body.timing) S.def.timing = body.timing; S.timingDirty = false; S.sectionsDirty = false; } else bad.push('timing and sections');
   }
   drawLevels(); drawSide();
   if (bad.length) {
     toast(`Not saved: ${bad.join(', ')}. Run ./serve.sh (it saves); the chart is downloaded instead.`);
-    for (const lv of bad.filter((x) => x !== 'timing')) download(`${lv}.json`, chartText({ ...S.charts[lv], edited: true }));
+    for (const lv of bad.filter((x) => LEVEL_ORDER.includes(x))) download(`${lv}.json`, chartText({ ...S.charts[lv], edited: true }));
   } else toast('Saved');
 }
 function download(name, text) {
@@ -620,7 +727,7 @@ function download(name, text) {
   a.download = name; a.click();
 }
 $('save').onclick = save;
-window.addEventListener('beforeunload', (e) => { if (S.dirty.size || S.timingDirty) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('beforeunload', (e) => { if (S.dirty.size || S.timingDirty || S.sectionsDirty) { e.preventDefault(); e.returnValue = ''; } });
 
 let toastT = 0;
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2600); }

@@ -1,5 +1,5 @@
 // One play of one song: the clock, judging hits and turns, the fullness meter, the score. The sound is the song's
-// stems (player.js): fullness brings the tiers in and out, a miss cuts the lead, a turn sweeps the knobs' filters.
+// stems (player.js): fullness brings the tiers in and out, a turn sweeps the knobs' filters.
 
 import { StemPlayer } from './player.js';
 import { BLACK_GROUP } from './song.js';
@@ -106,8 +106,7 @@ export class Game {
     this.target = Math.min(1, Math.max(0, this.target + GAIN[j]));
     const now = performance.now();
     if (j === 'miss') {
-      this.combo = 0; this.lastMiss = now;
-      if (note.kind === 'tap') this.seq.lead(false);      // (the lead drops out until the next hit)
+      this.combo = 0; this.lastMiss = now;               // (the music plays on: DDR's way, a miss mutes nothing)
     } else {
       this.combo++; this.maxCombo = Math.max(this.maxCombo, this.combo);
       if (MILESTONES.includes(this.combo) || (this.combo > 200 && this.combo % 100 === 0)) this.milestone = { n: this.combo, at: now };
@@ -156,7 +155,6 @@ export class Game {
     let j = a <= WINDOWS.marvelous ? 'marvelous' : a <= WINDOWS.perfect ? 'perfect' : a <= WINDOWS.great ? 'great' : 'good';
     if (bestM === 2 && (j === 'marvelous' || j === 'perfect')) j = 'great';   // (the key next to it: capped)
     this.judge(best, j, bestDt);
-    this.seq.lead(true);
     if (best.end) { best.holding = true; this.holds.push({ note: best, row, index }); }
   }
 

@@ -5,7 +5,7 @@
 
 No caching, so a reload always gets the latest files. The chart editor saves through it: PUT a chart to
 /songs/<id>/charts/<level>.json, or the timing to /songs/<id>/song.json (only the "timing", "sections" and
-"preview" keys are taken from it; everything else in song.json stays as it is). Nothing else can be written, and
+"preview" keys (and sectionsLocked) are taken from it; everything else in song.json stays as it is). Nothing else can be written, and
 it only listens on this computer.
 """
 import http.server, json, os, re, sys
@@ -54,7 +54,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         else:                                           # song.json: only its timing, sections and preview change
             path = os.path.join(song_dir, 'song.json')
             song = json.load(open(path))
-            for k in ('timing', 'sections', 'preview'):
+            for k in ('timing', 'sections', 'sectionsLocked', 'preview'):
                 if k in data:
                     song[k] = data[k]
             text = json.dumps(song, indent=1, ensure_ascii=False) + '\n'

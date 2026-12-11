@@ -72,7 +72,7 @@ export class Menu {
   }
 
   songs() {
-    const all = allSongs().filter((s) => this.genre === 'All' || s.genre === this.genre);
+    const all = allSongs().filter((s) => this.genre === 'All' || (s.genre || 'Other') === this.genre);
     const by = {
       difficulty: (a, b) => rate(a, this.level).value - rate(b, this.level).value,
       bpm: (a, b) => a.bpm - b.bpm,
@@ -82,7 +82,7 @@ export class Menu {
     return all.sort(by);
   }
 
-  genres() { return ['All', ...[...new Set(allSongs().map((s) => s.genre || 'Level'))].sort()]; }
+  genres() { return ['All', ...[...new Set(allSongs().map((s) => s.genre || 'Other'))].sort()]; }
 
   refresh() {
     const list = this.songs();
@@ -105,7 +105,7 @@ export class Menu {
     for (const s of list) {
       const r = rate(s, this.level), best = this.records.best(s.id, this.level), li = document.createElement('li');
       li.className = 'song' + (s.id === this.selId ? ' sel' : '') + (s.origin === 'user' ? ' user' : '');
-      li.innerHTML = `<span class="t">${esc(s.title)}${s.after ? '<i class="classic">classic</i>' : ''}</span><span class="g">${esc(s.genre || 'Level')}</span>
+      li.innerHTML = `<span class="t">${esc(s.title)}${s.after ? '<i class="classic">classic</i>' : ''}</span><span class="g">${esc(s.genre || 'Other')}</span>
         <span class="bpm">${esc(bpmText(s))}</span><span class="st">${badge(r.level, LEVELS[this.level]?.name ?? this.level)}</span>
         <span class="bs">${best ? `<b class="gr g-${best.grade}">${best.grade}</b> ${best.score.toLocaleString()}` : ''}</span>`;
       li.onclick = () => this.select(s.id);
@@ -156,10 +156,10 @@ export class Menu {
         <b class="gr g-${e.grade}">${e.grade}</b><span class="sc">${e.score.toLocaleString()}</span>
         <span class="lp">${e.lamp ? LAMP_SHORT[e.lamp] : ''}${e.fail !== 'off' ? ' ♥' : ''}</span></li>`).join('')}</ol>`
       : '<p class="dim board-none">No scores at this level yet.</p>';
-    box.innerHTML = `<div class="pgenre">${esc(s.genre || 'Level')}${s.origin === 'user' ? ' · your level' : ''}</div>
+    box.innerHTML = `<div class="pgenre">${esc(s.genre || 'Other')}${s.origin === 'user' ? ' · your level' : ''}</div>
       <h2 class="ptitle">${esc(s.title)}</h2>
       ${s.artwork ? `<img class="part" src="${esc(s.base + s.artwork)}" alt="">` : ''}
-      ${s.artist ? `<p class="pafter">${esc(s.artist)}${s.credit ? ` · ${esc(s.credit)}` : ''}</p>` : s.after ? `<p class="pafter">after ${esc(s.after)}</p>` : ''}
+      ${s.artist || s.credit ? `<p class="pafter">${[s.artist, s.credit].filter(Boolean).map(esc).join(' · ')}</p>` : s.after ? `<p class="pafter">after ${esc(s.after)}</p>` : ''}
       <p class="pvibe">${esc(s.vibe)}</p>
       <p class="dim pstate">${esc(this.previewState === 'loading' ? 'Loading the stems…' : this.previewState === 'error' ? 'The stems did not load.' : '')}</p>
       <div class="stats"><div><b>${esc(bpmText(s))}</b><span>BPM</span></div><div><b>${esc(s.key || '')}</b><span>key</span></div>

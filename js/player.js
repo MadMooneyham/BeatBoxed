@@ -1,15 +1,14 @@
 // Plays a song's stems together on the audio clock, and shapes them from the playing:
 //   fullness  the tiers (core, tier 2, tier 3, full) come in and go out on bar lines; the core always plays
-//   the lead  drops out on a miss and comes back on the next hit (Guitar Hero's way: Suno's audio can't be cut
-//             into a sound for each note, so the lead stem is the player's part)
 //   the knobs filter the music (native BiquadFilters): a turn sweeps them with the player's hand
+// As in DDR, a miss never mutes the music: the chart follows whichever stem leads a section, and every stem
+// (the vocals too) plays in its tier.
 // Every source starts at the same audio-clock time, so the stems stay sample-locked for the whole song.
 
 import { TIERS, TIER_ENTER, TIER_NAMES } from './song.js';
 
 const LOOKAHEAD = 0.15;   // seconds of bar lines decided ahead
 const HYST = 0.06;        // a tier leaves only when fullness falls this far below where it comes in
-const LEAD_DROP = 0.012, LEAD_BACK = 0.006;   // (time constants: the lead cuts out fast on a miss, back at once on a hit)
 
 // The knobs' sounds. Each turn starts from the music as it is and sweeps one way, then the filters glide back
 // once the turn is over. ↻ (dir 1) lifts, ↺ (dir -1) sinks. Each knob its own, so learning the knobs is also
@@ -33,14 +32,14 @@ export class StemPlayer {
     this.e = engine; this.song = song; this.getFullness = getFullness;
     const ctx = engine.ctx, def = song.def;
     this.out = ctx.createGain();                       // (everything; a failed song slows and fades out here)
-    // the knobs' filters, on everything (the lead too: turns sit where the lead rests)
+    // the knobs' filters, on everything
     this.hp = Object.assign(ctx.createBiquadFilter(), { type: 'highpass' });
     this.lp = Object.assign(ctx.createBiquadFilter(), { type: 'lowpass' });
     this.pk = Object.assign(ctx.createBiquadFilter(), { type: 'peaking' });
     this.setKnobFilters(NEUTRAL, 0);
     this.mix = ctx.createGain();
     this.mix.connect(this.hp).connect(this.lp).connect(this.pk).connect(this.out).connect(engine.out);
-    // the backing: fullness is also its brightness (a low-pass that opens as the music fills); the lead skips it
+    // the backing: fullness is also its brightness (a low-pass that opens as the music fills)
     this.backing = ctx.createGain();
     this.tone = Object.assign(ctx.createBiquadFilter(), { type: 'lowpass' });
     this.tone.Q.value = 0.5; this.tone.frequency.value = 20000;
@@ -55,10 +54,7 @@ export class StemPlayer {
       return { tier: t, name: names.length ? names.join(' & ') : TIER_NAMES[t], core, enter: core ? 0 : enter[t], gate, swell, on: core, stems: stems[t] };
     });
     if (!this.tiers.some((t) => t.core) && this.tiers[0]) Object.assign(this.tiers[0], { core: true, enter: 0, on: true });
-    this.leadGain = ctx.createGain();
-    this.leadGain.connect(this.mix);
-    this.leadStems = stems.lead ?? [];
-    this.leadOn = true;
+    this.leadStems = stems.lead ?? [];                 // (BeatBoxed Next's first format had a lead stem: it always plays)
     this.sources = [];
     this.changes = [];                                 // tier changes, for the picture's banners: { name, on, t }
     this.nextBar = 0;
@@ -85,7 +81,7 @@ export class StemPlayer {
       this.sources.push(src);
     };
     for (const t of this.tiers) for (const s of t.stems) play(s, t.gate);
-    for (const s of this.leadStems) play(s, this.leadGain);
+    for (const s of this.leadStems) play(s, this.mix);
     this.nextBar = Math.max(0, song.bars.findIndex((b) => b.startBeat >= fromBeat - 1e-6));
     this.timer = setInterval(() => this.tick(), 25);
     this.tick();
@@ -108,16 +104,6 @@ export class StemPlayer {
     this.out.gain.setTargetAtTime(0, now + secs * 0.4, secs * 0.25);
     for (const s of this.sources) { try { s.stop(now + secs + 0.5); } catch { /* */ } }
   }
-
-  /** The lead: a hit brings it back, a miss cuts it. */
-  lead(on) {
-    if (on === this.leadOn) return;
-    this.leadOn = on;
-    const g = this.leadGain.gain, now = this.e.ctx.currentTime;
-    g.cancelScheduledValues(now);
-    g.setTargetAtTime(on ? 1 : 0, now, on ? LEAD_BACK : LEAD_DROP);
-  }
-  playLead() { this.lead(true); }                      // (BeatBoxed 1.x's name: a hit plays the lead)
 
   /** Every frame: fullness shapes the sound between the bar lines (the backing's brightness, each tier's swell). */
   shape(f) {

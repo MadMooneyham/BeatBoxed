@@ -18,8 +18,7 @@
     <label title="Playback speed">Speed <select id="rate"><option value="1">1×</option><option value="0.75">¾×</option><option value="0.5">½×</option></select></label>
     <label title="A click on every beat"><input type="checkbox" id="metro"> Beat tick</label>
     <label title="A click on every note"><input type="checkbox" id="assist" checked> Note tick</label>
-    <label title="Hear the lead stem"><input type="checkbox" id="hearlead" checked> Lead</label>
-    <label title="Hear the other stems"><input type="checkbox" id="hearback" checked> Backing</label>
+    <label title="Hear the music (turn it off to hear only the ticks)"><input type="checkbox" id="hearback" checked> Music</label>
     <label title="While playing, the keys you press go in at the moment you press them (P)"><input type="checkbox" id="record"> Record</label>
     <span class="sep"></span>
     <button id="save" title="Ctrl+S">Save</button>
@@ -32,10 +31,18 @@
         <div id="stats"></div>
         <div id="warnings"></div>
         <div class="btns">
-          <button id="derive" title="Hard, Normal and Easy made again from this song's Expert chart">Make the easier levels from Expert</button>
-          <button id="regen" title="This level made again: Expert from the import's notes, the others from Expert">Remake this level</button>
+          <button id="derive" title="Hard, Normal and Easy made again: from Expert's chart where they follow the same stem, else from their own stem">Make the easier levels again</button>
+          <button id="regen" title="This level made again from the stems its sections follow">Remake this level</button>
           <button id="revert">Revert to the saved chart</button>
         </div>
+      </section>
+      <section>
+        <h3>This section</h3>
+        <div id="secinfo"></div>
+        <div class="btns"><button id="secsplit">A section starts on this bar</button><button id="secjoin">Join it to the one before</button></div>
+        <p class="dim">As in DDR, each section's notes follow one stem, and each level can follow its own ("as above":
+          the same as the level above). Changing it makes that section's notes again at the levels it changes.
+          An orange <b>?</b> marks a note where the audio (Basic Pitch) and Suno's MIDI disagreed.</p>
       </section>
       <section>
         <h3>Timing</h3>
