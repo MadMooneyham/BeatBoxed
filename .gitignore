@@ -6,3 +6,4 @@ midi/
 .venv/
 __pycache__/
 songs/standin-*/
+.stems-cache/

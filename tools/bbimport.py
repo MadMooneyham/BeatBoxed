@@ -384,7 +384,7 @@ def encode(wav, out, kbps):
 
 
 # -------------------------------------------------------------------------------- the stems a chart can follow ---
-MELODIC = ('lead', 'synth', 'keyboard', 'guitar', 'brass', 'woodwinds', 'strings', 'bass')   # (never vocals: they always play)
+MELODIC = ('lead', 'synth', 'keyboard', 'guitar', 'brass', 'woodwinds', 'strings', 'bass', 'other')   # (never vocals: they always play)
 GM_DRUM = {35: 'kick', 36: 'kick', 37: 'snare', 38: 'snare', 39: 'snare', 40: 'snare', 42: 'hat', 44: 'hat', 46: 'hat',
            41: 'tom', 43: 'tom', 45: 'tom', 47: 'tom', 48: 'tom', 50: 'tom', 49: 'cymbal', 51: 'cymbal', 52: 'cymbal',
            53: 'cymbal', 55: 'cymbal', 57: 'cymbal', 59: 'cymbal'}
@@ -587,6 +587,51 @@ KNOWN_CLASSICS = {   # (folder names that say a song is a classic: the composer 
 
 
 # ------------------------------------------------------------------------------------------------------ main ---
+# ------------------------------------------------------------------------------------- splitting a full mix ---
+SPLIT_NAMES = {'drums': 'Drums', 'bass': 'Bass', 'vocals': 'Vocals', 'guitar': 'Guitar', 'piano': 'Piano', 'other': 'Other'}
+
+
+def split_mix(mix, model_name='htdemucs_6s'):
+    """A song that came as one full mix (Mureka gives no stems): Demucs splits it into drums, bass, vocals, guitar,
+    piano and other (htdemucs_6s; htdemucs gives four). The stems go into a cache in the worktree (git ignores it),
+    named so the rest of the import treats them like Suno's, and are made again only when the mix changes."""
+    st = os.stat(mix)
+    cache = os.path.join(ROOT, '.stems-cache', f'{os.path.splitext(os.path.basename(mix))[0]}-{model_name}-{st.st_size}-{int(st.st_mtime)}')
+    done = os.path.join(cache, 'done')
+    if os.path.exists(done):
+        say(f'the stems split from the mix earlier ({model_name}), from {cache}')
+        return sorted(os.path.join(cache, f) for f in os.listdir(cache) if f.endswith('.wav'))
+    try:
+        import torch
+        from demucs.pretrained import get_model
+        from demucs.apply import apply_model
+    except ImportError:
+        sys.exit('This song is one full mix, and splitting it into stems needs Demucs, which is not installed in .venv '
+                 '(SONGS.md, "The tools it needs"). Or put stems beside the mix.')
+    import librosa
+    import soundfile as sf
+    say(f'splitting the full mix into stems with Demucs ({model_name}); a few minutes on the CPU')
+    model = get_model(model_name)
+    model.eval()
+    y, _ = librosa.load(mix, sr=model.samplerate, mono=False)
+    if y.ndim == 1:
+        y = np.stack([y, y])
+    wav = torch.from_numpy(y[:2].astype(np.float32))
+    ref = wav.mean(0)
+    mean, std = ref.mean(), ref.std() + 1e-8
+    with torch.no_grad():
+        out = apply_model(model, ((wav - mean) / std)[None], device='cpu', shifts=1, split=True, overlap=0.25, progress=False)[0]
+    out = out * std + mean
+    os.makedirs(cache, exist_ok=True)
+    files = []
+    for name, src in zip(model.sources, out):
+        f = os.path.join(cache, f'{SPLIT_NAMES.get(name, name.title())}.wav')
+        sf.write(f, src.numpy().T, model.samplerate, subtype='PCM_16')
+        files.append(f)
+    open(done, 'w').write(model_name + '\n')
+    return sorted(files)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('source', help='the folder with the full mix and the stems')
@@ -597,6 +642,8 @@ def main():
     ap.add_argument('--kbps', type=int, default=128, help='Opus bitrate for each tier (default 128)')
     ap.add_argument('--original', action='store_true', help="one of David's own songs: credited \"by David\"")
     ap.add_argument('--classic', metavar='COMPOSER', help='a classic: its composer, credited "Suno version by David"')
+    ap.add_argument('--split', action='store_true', help='split the full mix into stems (Demucs) even though there are stems')
+    ap.add_argument('--split-model', default='htdemucs_6s', help='the Demucs model (htdemucs_6s: six stems; htdemucs: four)')
     args = ap.parse_args()
     if not re.fullmatch(r'[a-z0-9-]{1,60}', args.id):
         sys.exit('The id must be lower case letters, digits and dashes.')
@@ -626,7 +673,16 @@ def main():
             mix = os.path.join(src, f)
         else:
             stems.append({'name': name, 'base': base, 'file': os.path.join(src, f), 'cat': cat})
-    say(f'{len(stems)} stems' + (', and the full mix' if mix else ', no full mix (the stems are summed)'))
+    # one file and nothing else (Mureka's way: no stems), or --split: the mix is split into stems first
+    if len(files) == 1 and stems and not mix:
+        mix, stems = stems[0]['file'], []
+    if mix and (args.split or not stems):
+        stems = []
+        for f in split_mix(mix, args.split_model):
+            name = os.path.splitext(os.path.basename(f))[0]
+            stems.append({'name': name, 'base': name, 'file': f, 'cat': hint.get('categories', {}).get(name) or category(name), 'split': True})
+    say(f'{len(stems)} stems' + (' split from the full mix' if stems and stems[0].get('split') else
+                                 ', and the full mix' if mix else ', no full mix (the stems are summed)'))
     import librosa
     import soundfile as sf
     ys = {s['name']: load(s['file']) for s in stems}
@@ -679,6 +735,13 @@ def main():
         for t in tiers:
             if best in tiers[t]: tiers[t].remove(best)
         tiers['core'].append(best)
+    # with few, coarse stems (a split mix) the top tier may be empty: the least present part of tier 3 (never the
+    # vocals) goes up to it, so a run of misses takes away something small first
+    if not tiers['full'] and not any(s['name'] in hint.get('tiers', {}) for s in stems):
+        movable = [s for s in tiers['tier3'] if s['cat'] != 'vocals']
+        if len(tiers['tier3']) >= 2 and movable:
+            s = min(movable, key=lambda s: s['active'] * 10 ** (s['level'] / 20))
+            tiers['tier3'].remove(s); tiers['full'].append(s)
     say('; '.join(f'{t}: {", ".join(s["name"] for s in v) or "-"}' for t, v in tiers.items()))
 
     # 4. the stems a chart can follow, as notes: Basic Pitch on the audio, Suno's MIDI as a second opinion
@@ -741,7 +804,8 @@ def main():
     #    they're never charted (pooling every instrument's notes blurs it: they count only without a melody stem)
     key = hint.get('key')
     if not key:
-        mel = next((s for s in stems if s['cat'] == 'lead'), None) or next((s for s in stems if s['cat'] == 'vocals'), None)
+        # (the vocals only where they carry a line most of the song: a classic may be instrumental)
+        mel = next((s for s in stems if s['cat'] == 'lead'), None) or next((s for s in stems if s['cat'] == 'vocals' and s['active'] >= 0.35), None)
         key_notes = [n[:5] for n in lead_notes(mel['file'])] if mel else []
         if mel: say(f'  the key from the melody ({mel["name"]})')
         key = find_key(yharm, key_notes or all_notes)

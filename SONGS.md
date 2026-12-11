@@ -95,7 +95,8 @@ Every audio file starts at the same moment, so they play sample-locked from one 
 - **preview** (optional): where in the audio the menu's preview starts, in seconds, and how long it loops.
 - **key** is the scale the notes are laid on the white keys by. The importer picks the major, minor or harmonic
   minor scale that fits the harmony and puts most of the melody's notes on white keys (the melody: a stem named
-  Lead, else the vocals, which carry the tune even though they're never charted). Notes outside it go to the
+  Lead, else the vocals where they sing through most of the song, which carry the tune even though they're never
+  charted; else every instrument's notes). Notes outside it go to the
   black keys.
 
 ### Charts
@@ -141,6 +142,9 @@ it follows:
    WAV, named as Suno names them (`AuDHD (Bass).wav`, or just `Bass.wav`). A full mix is optional; without one
    the stems are summed. Suno's MIDI files, if exported, go beside them (`AuDHD (Bass).mid`, or `bass.mid`).
    `cover.jpg` or `cover.png` becomes the artwork. `*:Zone.Identifier` files are ignored.
+
+   A song made with Mureka comes as one full mix, with no stems and no MIDI: put the one WAV in the folder and the
+   importer splits it into stems itself (below).
 2. Optionally write `import.json` there (see below).
 3. Run, in WSL, saying what kind of song it is:
 
@@ -163,8 +167,15 @@ it follows:
 
 What the importer does:
 
+- **A full mix alone** (one audio file in the folder, or `--split`): Demucs (`htdemucs_6s`, run locally on the
+  CPU, a few minutes a song) splits it into Drums, Bass, Vocals, Guitar, Piano and Other, which then go the same
+  way as Suno's stems. They are kept in `.stems-cache/` in the worktree (git ignores it) and made again only when
+  the mix changes; `--split-model htdemucs` gives four stems instead. With so few stems, the top tier would often
+  be empty: the least present part of tier 3 (never the vocals) moves up to it. "Other" (whatever is left: often
+  the melody, strings and pads) can be followed by a chart. The charts come from Basic Pitch alone.
 - **Stems**: each file's name gives its kind (drums, bass, keyboard, strings, synth, guitar, brass, woodwinds,
-  vocals, backing vocals, percussion, fx, lead). A file named full, mix or master is the full mix. A stem that is
+  vocals, backing vocals, percussion, fx, lead; anything else is "other"). A file named full, mix or master is
+  the full mix. A stem that is
   silent all the way through is left out.
 - **Tiers**: bass, keyboard and strings go to core; drums and percussion to tier 2; synth, guitar, brass,
   woodwinds, lead and vocals to tier 3; backing vocals and fx to the full tier. Every tier is trimmed by the same
@@ -245,7 +256,9 @@ there.
 
 All of them are in the worktree's `.venv` (Python 3), which git ignores: librosa, scipy, soundfile and numpy for
 the analysis, mido and pretty-midi for Suno's MIDI, and basic-pitch (installed without its TensorFlow dependency)
-with onnxruntime for the notes. Encoding uses ffmpeg with libopus. To make the venv again:
+with onnxruntime for the notes. Encoding uses ffmpeg with libopus. Splitting a full mix also needs Demucs (MIT) with PyTorch for the CPU and
+the `htdemucs_6s` weights (about 55 MB, fetched on first use); it isn't installed until David says yes. To make
+the venv again:
 
 ```sh
 python3 -m venv .venv
