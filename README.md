@@ -96,7 +96,7 @@ you play from the keyboard.
 - `fmhub.json`, `assets/card.png`: The Firmware Hub's listing and its card; `tools/make-card.py` draws the card
   (`python3 tools/make-card.py`, needs Pillow)
 - `cheatsheet/`: the one-page cheat sheet (the hub's sheet key links to it)
-- `RELEASE-1.2.md`: what's in this release (`RELEASE-1.0.md`: the first)
+- `RELEASE-2.0.md`: what's in this release (`RELEASE-1.2.md`, `RELEASE-1.0.md`: the earlier ones)
 
 Pick your FM-1's finish on the menu (the seven it is sold in), and the drawn one matches.
 
