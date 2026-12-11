@@ -13,8 +13,7 @@ What it does, in order (each step can be overridden in the source folder's impor
   5. finds the key (the scale the notes are laid on the keys by)
   6. measures where the music sweeps (for the knob turns) and finds the sections
   7. mixes each tier's stems together and encodes them to Opus
-  8. credits it: David's originals "by David", the classics their composer and "Suno version by David" (or
-     "Mureka version by David": Mureka's stems come with *_lyrics.mid files)
+  8. credits it: the classics their composer; David's originals no one (no artist, no credit line)
   9. writes song.json and analysis/source.json, then tools/make-charts.mjs picks which stem each level follows
      in each section and makes the four charts (charts edited by hand are kept unless --force-charts)
 """
@@ -152,12 +151,12 @@ def fit_grid(beats, hint=None):
     return bpms, off, float(np.sqrt(np.mean(resid ** 2))), float(np.max(np.abs(resid)))
 
 
-def steady_search(oenv, fps, t0):
-    """The steady tempo (within 2.5 BPM of t0, to 0.01) and phase that put the most onset energy on the beats."""
+def steady_search(oenv, fps, t0, span=2.5):
+    """The steady tempo (within `span` BPM of t0, to 0.01) and phase that put the most onset energy on the beats."""
     t = np.arange(len(oenv)) / fps
     w = np.maximum(0, oenv - np.median(oenv))
     best = None
-    for bpm in np.arange(t0 - 2.5, t0 + 2.5, 0.01):
+    for bpm in (np.arange(t0 - span, t0 + span, 0.01) if span >= 0.01 else [t0]):
         spb = 60 / bpm
         h = np.bincount(((t % spb) / spb * 240).astype(int) % 240, weights=w, minlength=240)
         h = h + np.roll(h, 1) + np.roll(h, -1)
@@ -210,6 +209,18 @@ def find_grid(ybeat, ykick, yharm, attack_path, hint):
         while t0 < 85: t0 *= 2          # (a half-time beat: dubstep's 70 is 140)
         while t0 > 190: t0 /= 2
     bpm, phase = steady_search(oenv, fps, t0)
+    locked = False
+    if hint.get('midiOnsets') is not None and len(hint['midiOnsets']) > 64:
+        # a MIDI with no beat map (Mureka's) still has its drum hits at their true times: over a whole song they
+        # pin the tempo to a few hundredths of a BPM, closer than the audio's onsets can
+        mt = np.asarray(hint['midiOnsets'])
+        cands = np.arange(bpm - 1, bpm + 1, 0.005)
+        c = np.array([abs(np.exp(2j * np.pi * mt * b / 60).mean()) for b in cands])
+        if c.max() > 4 / np.sqrt(len(mt)):          # (noise sits near 1/sqrt(hits): ~0.04 for 600)
+            bpm = float(cands[int(np.argmax(c))])
+            # and the phase: where the hits gather in the beat (the onsets then true it up, within 70 ms)
+            phase = float(np.angle(np.exp(2j * np.pi * mt * bpm / 60).mean()) / (2 * np.pi) * 60 / bpm) % (60 / bpm)
+            locked = True
     spb = 60 / bpm
     secs = len(ybeat) / SR
     grid = np.arange(phase, secs, spb)
@@ -217,9 +228,12 @@ def find_grid(ybeat, ykick, yharm, attack_path, hint):
     clear = [x for x in sh if x[2] > 1.15] or sh
     spread = (np.percentile([x[1] for x in clear], 90) - np.percentile([x[1] for x in clear], 10)) if clear else 0
     mode = 'steady'
-    if spread < 0.03 and not hint.get('changes'):
+    if hint.get('steady') or (spread < 0.03 and not hint.get('changes')):
+        # (a steady tempo, known or measured: a made song (Mureka) never drifts, so the tracker is not asked)
         # steady: the stretches' shifts, fitted with a line, true the tempo and phase up
-        if len(clear) >= 3:
+        if locked and clear:                 # (the tempo is the MIDI's: the onsets only true the phase up)
+            grid = grid + float(np.median([x[1] for x in clear]))
+        elif len(clear) >= 3:
             a, b = np.polyfit([x[0] for x in clear], [x[1] for x in clear], 1)
             grid = grid + (a * grid + b)
         beats = grid
@@ -262,7 +276,7 @@ def find_grid(ybeat, ykick, yharm, attack_path, hint):
     phase = int(hint['downbeat']) % bpb if 'downbeat' in hint else int(np.argmax(score))
     # the onsets peak late: the drum attacks give beat 0 to the sample
     shift, clean = refine_attacks(attack_path, [first + tempo_map_secs(bpms, j) for j in range(n)]) if attack_path else (None, 0)
-    if shift is not None and abs(shift) < 0.06:
+    if shift is not None and -0.06 < shift < 0.015:   # (attacks start before the onset peak: a later "attack" is something else)
         first += shift
     # beat 0: the first downbeat at or after the audio's start (the grid carried back to before the first tracked beat)
     spb0 = 60 / bpms[0]['bpm']
@@ -639,61 +653,71 @@ ZIP_KEEP = ('.wav', '.mp3', '.flac', '.ogg', '.mid', '.midi')
 ZIP_MAX_BYTES = 6 * 1024 ** 3        # (a song's stems are well under this: anything bigger is refused, not unpacked)
 
 
-def unzip_song(zpath):
-    """A song that came zipped (Mureka's stems.zip, or a whole song folder zipped). The zip is downloaded, so it is
-    data and nothing more: only audio and MIDI come out, by name alone, flattened into a fresh folder of its own in
-    .stems-cache/ (never David's folder, never over a file already there). An entry with an absolute path or ".."
-    is refused; symlinks, __MACOSX/ and dotfiles are skipped. It is unpacked again only when the zip changes."""
-    import zipfile, shutil
-    st = os.stat(zpath)
-    stem = re.sub(r'[^A-Za-z0-9_-]+', '_', os.path.splitext(os.path.basename(zpath))[0])[:60]
-    out = os.path.join(ROOT, '.stems-cache', f'zip-{stem}-{st.st_size}-{int(st.st_mtime)}')
+def unzip_song(zpaths, label=None):
+    """A song that came zipped (Mureka's stems.zip and the small zip of its MIDI beside it, or a whole song folder
+    zipped): every zip given is one song, all unpacked together. A zip is downloaded, so it is data and nothing more:
+    only audio and MIDI come out, by name alone, flattened into a fresh folder of its own in .stems-cache/ (never
+    David's folder, never over a file already there). An entry with an absolute path or ".." refuses its zip;
+    symlinks, __MACOSX/ and dotfiles are skipped. It is unpacked again only when a zip changes."""
+    import zipfile, shutil, hashlib
+    if isinstance(zpaths, str):
+        zpaths = [zpaths]
+    zpaths = sorted(zpaths)
+    sig = hashlib.sha1('|'.join(f'{os.path.basename(z)}:{os.stat(z).st_size}:{int(os.stat(z).st_mtime)}' for z in zpaths).encode()).hexdigest()[:12]
+    stem = re.sub(r'[^A-Za-z0-9_-]+', '_', label or os.path.splitext(os.path.basename(zpaths[0]))[0])[:60]
+    out = os.path.join(ROOT, '.stems-cache', f'zip-{stem}-{sig}')
+    zpath = ', '.join(os.path.basename(z) for z in zpaths)
     done = os.path.join(out, '.done')
     if os.path.exists(done):
-        say(f'{os.path.basename(zpath)}: unpacked earlier, into {out}')
+        say(f'{zpath}: unpacked earlier, into {out}')
         return out
-    with zipfile.ZipFile(zpath) as z:
-        infos = z.infolist()
-        # every entry is checked before anything is written: a refused zip leaves nothing behind
-        if sum(i.file_size for i in infos) > ZIP_MAX_BYTES:
+    zs = [zipfile.ZipFile(z) for z in zpaths]
+    try:
+        # every entry of every zip is checked before anything is written: a refused zip leaves nothing behind
+        if sum(i.file_size for z in zs for i in z.infolist()) > ZIP_MAX_BYTES:
             sys.exit(f'{zpath}: over {ZIP_MAX_BYTES >> 30} GB unpacked: not unpacking it')
-        for i in infos:
-            name = i.filename.replace('\\', '/')
-            if name.startswith('/') or re.match(r'^[A-Za-z]:', name) or '..' in name.split('/'):
-                sys.exit(f'{zpath}: the entry "{i.filename}" points outside the zip: not unpacking it')
+        for zp, z in zip(zpaths, zs):
+            for i in z.infolist():
+                name = i.filename.replace('\\', '/')
+                if name.startswith('/') or re.match(r'^[A-Za-z]:', name) or '..' in name.split('/'):
+                    sys.exit(f'{zp}: the entry "{i.filename}" points outside the zip: not unpacking it')
         if os.path.exists(out):                   # (a run that stopped halfway: our own folder, made again)
             shutil.rmtree(out)
         os.makedirs(out)
         taken, skipped = [], []
-        for i in infos:
-            name = i.filename.replace('\\', '/')
-            parts = [p for p in name.split('/') if p]
-            if i.is_dir():
-                continue
-            mode = (i.external_attr >> 16) & 0o170000
-            base = parts[-1] if parts else ''
-            if mode == 0o120000 or '__MACOSX' in parts or any(p.startswith('.') for p in parts) or ':' in base:
-                skipped.append(i.filename); continue
-            if not base.lower().endswith(ZIP_KEEP):
-                skipped.append(i.filename); continue
-            target = os.path.join(out, base)
-            if os.path.exists(target):
-                skipped.append(i.filename + ' (a file of that name came out already)'); continue
-            with z.open(i) as fi, open(target, 'xb') as fo:     # ('x': never over a file that is there)
-                shutil.copyfileobj(fi, fo, 1 << 20)
-            taken.append(base)
-    say(f'{os.path.basename(zpath)}: unpacked {len(taken)} audio and MIDI files into {out}'
+        for z in zs:
+            for i in z.infolist():
+                name = i.filename.replace('\\', '/')
+                parts = [p for p in name.split('/') if p]
+                if i.is_dir():
+                    continue
+                mode = (i.external_attr >> 16) & 0o170000
+                base = parts[-1] if parts else ''
+                if mode == 0o120000 or '__MACOSX' in parts or any(p.startswith('.') for p in parts) or ':' in base:
+                    skipped.append(i.filename); continue
+                if not base.lower().endswith(ZIP_KEEP):
+                    skipped.append(i.filename); continue
+                target = os.path.join(out, base)
+                if os.path.exists(target):
+                    skipped.append(i.filename + ' (a file of that name came out already)'); continue
+                with z.open(i) as fi, open(target, 'xb') as fo:     # ('x': never over a file that is there)
+                    shutil.copyfileobj(fi, fo, 1 << 20)
+                taken.append(base)
+    finally:
+        for z in zs:
+            z.close()
+    say(f'{zpath}: unpacked {len(taken)} audio and MIDI files into {out}'
         + (f' ({len(skipped)} other entries left in the zip)' if skipped else ''))
     if not taken:
         shutil.rmtree(out)
         sys.exit(f'{zpath}: no audio in it')
-    open(done, 'w').write(os.path.basename(zpath) + '\n')
+    open(done, 'w').write(zpath + '\n')
     return out
 
 
 def song_source(path):
     """The folder the stems are read from, and the name the song goes by: a folder as it is (with loose stems; a
-    zip beside them is left alone), a zip unpacked, or a folder holding only a zip, that zip unpacked."""
+    zip beside them is left alone), a zip unpacked, or a folder holding only zips, all of them unpacked together."""
     path = os.path.abspath(os.path.expanduser(path))
     if os.path.isfile(path) and path.lower().endswith('.zip'):
         return unzip_song(path), os.path.splitext(os.path.basename(path))[0], os.path.dirname(path)
@@ -706,16 +730,14 @@ def song_source(path):
         if zips:
             say(f'{name}: taking the loose files, not {", ".join(zips)}')
         return path, name, path
-    if len(zips) > 1:
-        sys.exit(f'{name}: {len(zips)} zips and no loose stems: which one is the song? Give it as the source.')
-    if zips:
-        return unzip_song(os.path.join(path, zips[0])), name, path
+    if zips:                                     # (all the zips in a song's folder are that one song)
+        return unzip_song([os.path.join(path, z) for z in zips], name), name, path
     return path, name, path
 
 
 def id_from(name):
     """A song id from a zip's or folder's name: HallOfTheMountainKingDubstep -> hall-of-the-mountain-king-dubstep."""
-    s = re.sub(r'(?<=[a-z0-9])(?=[A-Z][a-z])', '-', name)   # (a capital starting a word: AuDHD stays one)
+    s = re.sub(r'(?<=[a-z0-9])(?=[A-Z][a-z])|(?<=[a-z])(?=[A-Z][A-Z][a-z])|(?<=[A-Z])(?=[A-Z][a-z]{2})', '-', name)  # (AuDHD stays one)
     s = re.sub(r'[^a-z0-9]+', '-', s.lower()).strip('-')
     return s[:60].strip('-') or 'song'
 
@@ -729,9 +751,11 @@ def main():
     ap.add_argument('--force-charts', action='store_true', help='remake the charts even where they were edited by hand')
     ap.add_argument('--skip-audio', action='store_true', help="keep the encoded audio (only re-analyse)")
     ap.add_argument('--kbps', type=int, default=128, help='Opus bitrate for each tier (default 128)')
-    ap.add_argument('--original', action='store_true', help="one of David's own songs: credited \"by David\"")
-    ap.add_argument('--classic', metavar='COMPOSER', help='a classic: its composer, credited "Suno version by David"')
+    ap.add_argument('--original', action='store_true', help="one of David's own songs: no artist credited")
+    ap.add_argument('--classic', metavar='COMPOSER', help='a classic: its composer is credited')
     ap.add_argument('--title', help="the song's title, if the folder's name won't do")
+    ap.add_argument('--bpm', type=float, help='the tempo, if the importer gets it wrong (it still finds the phase)')
+    ap.add_argument('--maker', help='what made the version: Suno or Mureka (by default told from the stems)')
     ap.add_argument('--genre', help='its genre, for the menu')
     ap.add_argument('--after', help='what it is after, e.g. "Edvard Grieg, Peer Gynt (1875)"')
     ap.add_argument('--split', action='store_true', help='split the full mix into stems (Demucs) even though there are stems')
@@ -766,8 +790,10 @@ def main():
     stems, mix = [], None
     # Mureka's layout: lower-case names with underscores (brass_and_winds), and *_lyrics.mid beside the sung stems;
     # its "lead" stem is sung phrases, so it counts as vocals (never charted)
-    mureka = any(f.lower().endswith('_lyrics.mid') for f in os.listdir(src))
-    maker = hint.get('maker') or ('Mureka' if mureka else 'Suno')
+    names = [f.lower() for f in os.listdir(src)]
+    mureka = any(f.endswith('_lyrics.mid') or os.path.splitext(f)[0] in ('brass_and_winds', 'sound_effects', 'backing_vocal', 'flutes') for f in names)
+    maker = args.maker or hint.get('maker') or ('Mureka' if mureka else 'Suno')
+    mureka = mureka or maker == 'Mureka'
     for f in files:
         base = os.path.splitext(f)[0]
         m = re.search(r'\(([^()]+)\)\s*$', base)
@@ -814,7 +840,11 @@ def main():
     ybeat = np.sum([ys[s['name']] for s in drums], axis=0) if drums else ymix
     harm = [s for s in stems if s['cat'] not in ('drums', 'percussion', 'fx', 'lead')]
     yharm = np.sum([ys[s['name']] for s in harm], axis=0) if harm else ymix
-    timing_hint = {k: hint[k] for k in ('bpm', 'beatsPerBar', 'downbeat', 'changes') if k in hint}
+    timing_hint = {k: hint[k] for k in ('bpm', 'beatsPerBar', 'downbeat', 'changes', 'steady') if k in hint}
+    if args.bpm:
+        timing_hint['bpm'] = args.bpm
+    if mureka and 'changes' not in timing_hint:
+        timing_hint['steady'] = True          # (Mureka renders to one tempo: a 'changing' fit there is the tracker lost)
     # Suno's MIDI carries its own beat tracking: its tempo is a good hint (its beat 0 sits at the very start of the
     # audio, not on a beat, so the phase still comes from the drums)
     midi_bpm = None
@@ -826,7 +856,12 @@ def main():
             if midi_bpm and 'bpm' not in timing_hint:
                 timing_hint['bpm'] = midi_bpm
         else:
-            say(f'  the MIDI has no beat map (one tempo, {first["bpm"]} BPM: a placeholder), so the tempo comes from the audio alone')
+            dm = next((f for f in mids if os.path.splitext(f)[0].lower() in ('drums', 'drum', 'percussion')), None)
+            if dm and 'bpm' not in timing_hint:
+                timing_hint['midiOnsets'] = [n[0] for n in read_midi(os.path.join(src, dm))['notes']]
+                say(f'  the MIDI has no beat map (one tempo, {first["bpm"]} BPM: a placeholder); its drum hits pin the audio\'s tempo')
+            else:
+                say(f'  the MIDI has no beat map (one tempo, {first["bpm"]} BPM: a placeholder), so the tempo comes from the audio alone')
     if 'timing' in hint:          # the whole grid given by hand
         bpms, offset, bpb, rep = hint['timing']['bpms'], hint['timing']['offset'], hint['timing'].get('beatsPerBar', 4), {'given': True}
     else:
@@ -961,7 +996,7 @@ def main():
                             os.path.join(dest, 'art.jpg')], check=True)
             break
 
-    # 8. the credit: David's originals are "by David"; the classics are their composer's, "Suno version by David"
+    # 8. the credit: the classics are their composer's; David's originals carry none (he asked not to be named)
     kind = 'original' if args.original else 'classic' if args.classic else hint.get('kind') or old.get('kind')
     composer = args.classic or hint.get('artist') or old.get('artist')
     if not kind:
@@ -973,10 +1008,7 @@ def main():
     if not kind:
         sys.exit(f'Is "{src_name}" one of David\'s own songs or a classic? Run again with --original, '
                  f'or --classic "Composer Name" (or put "kind" in its import.json).')
-    if kind == 'original':
-        artist, credit = '', 'by David'
-    else:
-        artist, credit = composer or '', f'{maker} version by David'
+    artist = '' if kind == 'original' else composer or ''
 
     # 9. song.json (import.json's details win, then what was there before; timing and sections set by hand are kept)
     meta = {k: hint[k] for k in ('title', 'credit', 'genre', 'vibe', 'after', 'theme', 'fullness', 'sections', 'preview') if k in hint}
@@ -986,7 +1018,7 @@ def main():
         'format': 2, 'id': args.id, 'kind': kind,
         'title': meta.get('title') or old.get('title') or src_name,
         'artist': artist,
-        'credit': meta.get('credit') or (old.get('credit') if old.get('kind') == kind else None) or credit,
+        'credit': meta.get('credit') or '',
         'after': meta.get('after') or old.get('after'),
         'genre': meta.get('genre') or old.get('genre', ''),
         'vibe': meta.get('vibe') or old.get('vibe', ''),

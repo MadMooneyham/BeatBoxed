@@ -44,7 +44,7 @@ Every audio file starts at the same moment, so they play sample-locked from one 
   "kind": "classic",
   "title": "In the Hall of the Mountain King",
   "artist": "Edvard Grieg",
-  "credit": "Suno version by David",
+  "credit": "",
   "after": "Edvard Grieg, Peer Gynt, Op. 23 (1875)",
   "genre": "Trance",
   "vibe": "One line for the menu.",
@@ -75,8 +75,9 @@ Every audio file starts at the same moment, so they play sample-locked from one 
 }
 ```
 
-- **kind** is `original` (David's own song: `artist` is empty and `credit` is "by David") or `classic` (the
-  composer as `artist`, and "Suno version by David").
+- **kind** is `original` (David's own song: `artist` and `credit` are empty: the menu names no one) or `classic`
+  (the composer as `artist`). Neither David nor the tool that made the version (Suno, Mureka) is credited.
+  `credit` is an optional extra line, empty unless an import.json sets it.
 - **timing** works as in StepMania. `offset` is the time in seconds into the audio where beat 0 falls. `bpms`
   lists the tempo changes by beat. `meter` gives the beats a bar from a given beat on. `locked` means the timing
   was set by hand in the editor, and a new import keeps it.
@@ -145,16 +146,20 @@ it follows:
 
    **Mureka** gives lower-case stems with underscores (`brass_and_winds.wav`, `sound_effects.wav`, `lead.wav` ...),
    a `.mid` for each, and `*_lyrics.mid` duplicates for the sung stems. The importer knows that layout from the
-   `_lyrics` files: it reads the names as words ("Brass and winds"), skips the `_lyrics` MIDI, credits the song
-   "Mureka version by David", and treats Mureka's `lead` as vocals (it holds sung phrases), so it is never charted.
-   Mureka's MIDI has no beat map (one flat 120 BPM tempo), so the tempo comes from the audio alone; its notes are
-   in real time and are lined up by their onsets, like Suno's.
+   `_lyrics` files: it reads the names as words ("Brass and winds"), skips the `_lyrics` MIDI, and treats Mureka's `lead` as vocals (it holds sung phrases), so it is never charted.
+   Mureka's MIDI has no beat map (one flat 120 BPM tempo), but its notes are in real time: they are lined up by
+   their onsets, like Suno's, and its drum hits pin the tempo (to a hundredth of a BPM) and the beat's phase,
+   which the drums' audio then trues up. A Mureka song is taken to keep one tempo throughout (it is rendered to
+   one); the beat tracker that follows a changing tempo got lost on a few of them. Mureka is told by its stem
+   names (`brass_and_winds`, `sound_effects`, `backing_vocal`, `flutes`) or its `_lyrics` files; `--maker Mureka`
+   says so outright. `--bpm` gives the tempo by hand when the importer gets it wrong.
 
    A song that comes as one full mix, with no stems, can go in as the one WAV: the importer splits it into stems
    itself (below).
 
    **Zips**: a song can also come zipped (Mureka's `stems.zip`, or the whole song folder zipped). Give the zip as
-   the source, or leave it alone in the song's folder. The importer unpacks it into a fresh folder of its own in
+   the source, or leave it in the song's folder. Every zip in a folder is that one song: Mureka's download is
+   `stems.zip` with the audio and a small zip named after the song with its MIDI, and both are unpacked together. The importer unpacks it into a fresh folder of its own in
    `.stems-cache/` (never into David's folder, never over a file), taking out only audio (`.wav`, `.mp3`, `.flac`,
    `.ogg`) and MIDI, by name; symlinks, `__MACOSX/` and dotfiles stay inside, and a zip with an entry that points
    outside it (an absolute path or `..`) is refused whole. Nothing in a zip is ever run. It is unpacked again only
@@ -173,8 +178,7 @@ it follows:
 
    The id (the folder under `songs/`) may be left out: it is made from the zip's name, or the folder's (for a zip
    named only `stems`, its folder's): `HallOfTheMountainKingDubstep` becomes `hall-of-the-mountain-king-dubstep`.
-   `--original` credits the song "by David", with no composer. `--classic COMPOSER` credits the composer and
-   "Suno version by David" (or "Mureka version by David"). `--title`, `--genre` and `--after` set those menu
+   `--original` marks one of David's own songs: no artist is credited. `--classic COMPOSER` credits the composer. `--title`, `--genre` and `--after` set those menu
    details without writing an import.json into the source folder. Without either, a folder name the importer recognises (Mountain King, Nachtmusik,
    Bacchanale ...) counts as a classic, as does an earlier import or an import.json that says which; otherwise it
    stops and asks.
@@ -246,7 +250,7 @@ Every field is optional. Use it where the importer guessed wrong:
   "kind": "classic",
   "title": "In the Hall of the Mountain King",
   "artist": "Edvard Grieg",
-  "credit": "Suno version by David",
+  "credit": "",
   "after": "Edvard Grieg, Peer Gynt, Op. 23 (1875)",
   "genre": "Trance",
   "vibe": "One line for the menu.",

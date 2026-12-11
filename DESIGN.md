@@ -289,7 +289,7 @@ the beat a beat and 0.7 s apart. Notes on Easy and Normal sit in zones that spli
 
 ## Songs
 
-AuDHD, David's own song (credited "by David"), is the first real one: 12 Suno stems and Suno's MIDI, in
+AuDHD, David's own song (credited to no one, as he asked), is the first real one: 12 Suno stems and Suno's MIDI, in
 `~/fm1/voice-refs/Suno/AuDHD/`. The classic pilots, once David's stems arrive: In the Hall of the Mountain King
 (trance), Eine kleine Nachtmusik (dubstep) and Bacchanale (Goa trance). Until then three stand-ins rendered offline from BeatBoxed 1.x (each instrument group
 its own stem, Suno's names) test the whole path; they stay out of git (`songs/standin-*`).
