@@ -652,19 +652,22 @@ def unzip_song(zpath):
     if os.path.exists(done):
         say(f'{os.path.basename(zpath)}: unpacked earlier, into {out}')
         return out
-    if os.path.exists(out):                       # (a run that stopped halfway: our own folder, made again)
-        shutil.rmtree(out)
-    os.makedirs(out)
     with zipfile.ZipFile(zpath) as z:
         infos = z.infolist()
+        # every entry is checked before anything is written: a refused zip leaves nothing behind
         if sum(i.file_size for i in infos) > ZIP_MAX_BYTES:
             sys.exit(f'{zpath}: over {ZIP_MAX_BYTES >> 30} GB unpacked: not unpacking it')
+        for i in infos:
+            name = i.filename.replace('\\', '/')
+            if name.startswith('/') or re.match(r'^[A-Za-z]:', name) or '..' in name.split('/'):
+                sys.exit(f'{zpath}: the entry "{i.filename}" points outside the zip: not unpacking it')
+        if os.path.exists(out):                   # (a run that stopped halfway: our own folder, made again)
+            shutil.rmtree(out)
+        os.makedirs(out)
         taken, skipped = [], []
         for i in infos:
             name = i.filename.replace('\\', '/')
             parts = [p for p in name.split('/') if p]
-            if name.startswith('/') or re.match(r'^[A-Za-z]:', name) or '..' in parts:
-                sys.exit(f'{zpath}: the entry "{i.filename}" points outside the zip: not unpacking it')
             if i.is_dir():
                 continue
             mode = (i.external_attr >> 16) & 0o170000
@@ -682,6 +685,7 @@ def unzip_song(zpath):
     say(f'{os.path.basename(zpath)}: unpacked {len(taken)} audio and MIDI files into {out}'
         + (f' ({len(skipped)} other entries left in the zip)' if skipped else ''))
     if not taken:
+        shutil.rmtree(out)
         sys.exit(f'{zpath}: no audio in it')
     open(done, 'w').write(os.path.basename(zpath) + '\n')
     return out
