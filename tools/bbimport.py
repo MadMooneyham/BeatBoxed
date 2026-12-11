@@ -832,6 +832,12 @@ def main():
         frames = librosa.feature.rms(y=y, frame_length=2048, hop_length=1024)[0]
         s['active'] = round(float(np.mean(frames > peak * 0.01)), 3)       # (louder than -40 dB under the mix's peak)
         s['level'] = round(float(20 * np.log10(np.sqrt(np.mean(y ** 2)) + 1e-9)), 1)
+    for st in stems:
+        if float(np.max(np.abs(ys[st['name']]))) < 10 ** (-50 / 20):
+            st['active'] = 0.0                     # (a stem peaking under -50 dBFS is silent: it is left out)
+    gone = [st['name'] for st in stems if not (st['active'] > 0.005 or st['name'] in hint.get('tiers', {}))]
+    if gone:
+        say(f'  left out, silent or nearly: {", ".join(gone)}')
     stems = [s for s in stems if s['active'] > 0.005 or s['name'] in hint.get('tiers', {})]
 
     # 2. the grid

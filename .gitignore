@@ -5,5 +5,7 @@ midi/
 # BeatBoxed Next
 .venv/
 __pycache__/
-songs/standin-*/
+# source audio never goes in: songs carry only their encoded tiers (audio/*.ogg)
+*.wav
+*.flac
 .stems-cache/
