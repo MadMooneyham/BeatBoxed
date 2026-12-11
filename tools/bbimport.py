@@ -13,7 +13,8 @@ What it does, in order (each step can be overridden in the source folder's impor
   5. finds the key (the scale the notes are laid on the keys by)
   6. measures where the music sweeps (for the knob turns) and finds the sections
   7. mixes each tier's stems together and encodes them to Opus
-  8. credits it: David's originals "by David", the classics their composer and "Suno version by David"
+  8. credits it: David's originals "by David", the classics their composer and "Suno version by David" (or
+     "Mureka version by David": Mureka's stems come with *_lyrics.mid files)
   9. writes song.json and analysis/source.json, then tools/make-charts.mjs picks which stem each level follows
      in each section and makes the four charts (charts edited by hand are kept unless --force-charts)
 """
@@ -440,7 +441,8 @@ def read_midi(path):
     notes = sorted([to_sec(a), to_sec(b), p, v, ch] for a, b, p, v, ch in raw)
     span = to_sec(ticks[-1] + tpb) - 0
     beats = (ticks[-1] + tpb) / tpb
-    return {'bpm': round(60 * beats / span, 3) if span > 0 else None, 'notes': notes}
+    # (one tempo for the whole file is a placeholder, not beat tracking: Mureka writes a flat 120 BPM)
+    return {'bpm': round(60 * beats / span, 3) if span > 0 else None, 'notes': notes, 'beatMap': len(tempos) > 2}
 
 
 def midi_for(src, stem_name, cat):
@@ -642,6 +644,9 @@ def main():
     ap.add_argument('--kbps', type=int, default=128, help='Opus bitrate for each tier (default 128)')
     ap.add_argument('--original', action='store_true', help="one of David's own songs: credited \"by David\"")
     ap.add_argument('--classic', metavar='COMPOSER', help='a classic: its composer, credited "Suno version by David"')
+    ap.add_argument('--title', help="the song's title, if the folder's name won't do")
+    ap.add_argument('--genre', help='its genre, for the menu')
+    ap.add_argument('--after', help='what it is after, e.g. "Edvard Grieg, Peer Gynt (1875)"')
     ap.add_argument('--split', action='store_true', help='split the full mix into stems (Demucs) even though there are stems')
     ap.add_argument('--split-model', default='htdemucs_6s', help='the Demucs model (htdemucs_6s: six stems; htdemucs: four)')
     args = ap.parse_args()
@@ -664,11 +669,19 @@ def main():
     if not files:
         sys.exit(f'No audio in {src}')
     stems, mix = [], None
+    # Mureka's layout: lower-case names with underscores (brass_and_winds), and *_lyrics.mid beside the sung stems;
+    # its "lead" stem is sung phrases, so it counts as vocals (never charted)
+    mureka = any(f.lower().endswith('_lyrics.mid') for f in os.listdir(src))
+    maker = hint.get('maker') or ('Mureka' if mureka else 'Suno')
     for f in files:
         base = os.path.splitext(f)[0]
         m = re.search(r'\(([^()]+)\)\s*$', base)
         name = m.group(1).strip() if m else base
+        if '_' in name or name.islower():
+            name = name.replace('_', ' ').strip().capitalize()
         cat = hint.get('categories', {}).get(name) or category(name)
+        if mureka and cat == 'lead' and name not in hint.get('categories', {}):
+            cat = 'vocals'
         if cat == 'mix':
             mix = os.path.join(src, f)
         else:
@@ -701,7 +714,8 @@ def main():
     stems = [s for s in stems if s['active'] > 0.005 or s['name'] in hint.get('tiers', {})]
 
     # 2. the grid
-    drums = [s for s in stems if s['cat'] == 'drums' and s['active'] > 0.3] or [s for s in stems if s['cat'] == 'percussion' and s['active'] > 0.3]
+    # (0.15: split drums are cleaner than Suno's, silent between hits, so they count as active less of the time)
+    drums = [s for s in stems if s['cat'] == 'drums' and s['active'] > 0.15] or [s for s in stems if s['cat'] == 'percussion' and s['active'] > 0.15]
     ybeat = np.sum([ys[s['name']] for s in drums], axis=0) if drums else ymix
     harm = [s for s in stems if s['cat'] not in ('drums', 'percussion', 'fx', 'lead')]
     yharm = np.sum([ys[s['name']] for s in harm], axis=0) if harm else ymix
@@ -709,11 +723,15 @@ def main():
     # Suno's MIDI carries its own beat tracking: its tempo is a good hint (its beat 0 sits at the very start of the
     # audio, not on a beat, so the phase still comes from the drums)
     midi_bpm = None
-    mids = sorted(f for f in os.listdir(src) if f.lower().endswith(('.mid', '.midi')))
+    mids = sorted(f for f in os.listdir(src) if f.lower().endswith(('.mid', '.midi')) and '_lyrics' not in f.lower())
     if mids:
-        midi_bpm = read_midi(os.path.join(src, mids[0]))['bpm']
-        if midi_bpm and 'bpm' not in timing_hint:
-            timing_hint['bpm'] = midi_bpm
+        first = read_midi(os.path.join(src, mids[0]))
+        if first['beatMap']:
+            midi_bpm = first['bpm']
+            if midi_bpm and 'bpm' not in timing_hint:
+                timing_hint['bpm'] = midi_bpm
+        else:
+            say(f'  the MIDI has no beat map (one tempo, {first["bpm"]} BPM: a placeholder), so the tempo comes from the audio alone')
     if 'timing' in hint:          # the whole grid given by hand
         bpms, offset, bpb, rep = hint['timing']['bpms'], hint['timing']['offset'], hint['timing'].get('beatsPerBar', 4), {'given': True}
     else:
@@ -863,10 +881,11 @@ def main():
     if kind == 'original':
         artist, credit = '', 'by David'
     else:
-        artist, credit = composer or '', 'Suno version by David'
+        artist, credit = composer or '', f'{maker} version by David'
 
     # 9. song.json (import.json's details win, then what was there before; timing and sections set by hand are kept)
     meta = {k: hint[k] for k in ('title', 'credit', 'genre', 'vibe', 'after', 'theme', 'fullness', 'sections', 'preview') if k in hint}
+    meta.update({k: v for k, v in (('title', args.title), ('genre', args.genre), ('after', args.after)) if v})
     secs_old = old.get('sections') if old.get('sectionsLocked') else None
     song = {
         'format': 2, 'id': args.id, 'kind': kind,

@@ -10,8 +10,8 @@ The chart follows the music the way a DDR chart does: section by section, it fol
 there, and each level can follow its own (Easy the bass, Normal the hook, Expert the busiest part). The vocal
 line is never charted.
 
-David makes the songs: Suno versions of public-domain classics, and his own originals, each split into up to 12
-stems. `tools/bbimport.py` turns those into a song folder with four charts. `editor.html` is where the charts get
+David makes the songs: his own originals with Suno, and versions of public-domain classics with Mureka (Suno at
+first), each as up to 14 stems. `tools/bbimport.py` turns those into a song folder with four charts. `editor.html` is where the charts get
 tidied by hand.
 
 ## A song folder
@@ -143,19 +143,29 @@ it follows:
    the stems are summed. Suno's MIDI files, if exported, go beside them (`AuDHD (Bass).mid`, or `bass.mid`).
    `cover.jpg` or `cover.png` becomes the artwork. `*:Zone.Identifier` files are ignored.
 
-   A song made with Mureka comes as one full mix, with no stems and no MIDI: put the one WAV in the folder and the
-   importer splits it into stems itself (below).
+   **Mureka** gives lower-case stems with underscores (`brass_and_winds.wav`, `sound_effects.wav`, `lead.wav` ...),
+   a `.mid` for each, and `*_lyrics.mid` duplicates for the sung stems. The importer knows that layout from the
+   `_lyrics` files: it reads the names as words ("Brass and winds"), skips the `_lyrics` MIDI, credits the song
+   "Mureka version by David", and treats Mureka's `lead` as vocals (it holds sung phrases), so it is never charted.
+   Mureka's MIDI has no beat map (one flat 120 BPM tempo), so the tempo comes from the audio alone; its notes are
+   in real time and are lined up by their onsets, like Suno's.
+
+   A song that comes as one full mix, with no stems, can go in as the one WAV: the importer splits it into stems
+   itself (below).
 2. Optionally write `import.json` there (see below).
 3. Run, in WSL, saying what kind of song it is:
 
    ```sh
    cd ~/fm1/beatboxed-next
    .venv/bin/python tools/bbimport.py ~/fm1/voice-refs/Suno/AuDHD audhd --original
-   .venv/bin/python tools/bbimport.py ~/fm1/voice-refs/Suno/mountain-king mountain-king --classic "Edvard Grieg"
+   .venv/bin/python tools/bbimport.py ~/fm1/voice-refs/Suno/HallOfTheMountainKingDubstep mountain-king \
+       --classic "Edvard Grieg" --title "In the Hall of the Mountain King" --genre Dubstep \
+       --after "Edvard Grieg, Peer Gynt (1875)"
    ```
 
    `--original` credits the song "by David", with no composer. `--classic COMPOSER` credits the composer and
-   "Suno version by David". Without either, a folder name the importer recognises (Mountain King, Nachtmusik,
+   "Suno version by David" (or "Mureka version by David"). `--title`, `--genre` and `--after` set those menu
+   details without writing an import.json into the source folder. Without either, a folder name the importer recognises (Mountain King, Nachtmusik,
    Bacchanale ...) counts as a classic, as does an earlier import or an import.json that says which; otherwise it
    stops and asks.
 
@@ -181,7 +191,8 @@ What the importer does:
   woodwinds, lead and vocals to tier 3; backing vocals and fx to the full tier. Every tier is trimmed by the same
   gain, so all of them together peak at -1 dBFS and the balance is Suno's own.
 - **Tempo and beat grid**: from the drums (or the summed stems). Suno's MIDI tempo, when there is one, is the
-  hint; its time 0 is not the audio's, so the phase always comes from the audio. A steady tempo is searched to
+  hint (only when it is a real beat map: Mureka's flat 120 is ignored); its time 0 is not the audio's, so the
+  phase always comes from the audio. A steady tempo is searched to
   0.01 BPM, checked for drift, rounded to the roundest tempo that keeps every beat within 12 ms, and beat 0 is
   set on the drum attacks to the sample. A tempo that changes gets a BPM for every four beats. Where the drums
   rest, the beats are filled in evenly. The downbeat is where the kick lands and the harmony changes.
