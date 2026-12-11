@@ -634,10 +634,93 @@ def split_mix(mix, model_name='htdemucs_6s'):
     return sorted(files)
 
 
+# ---------------------------------------------------------------------------------------------- zipped songs ---
+ZIP_KEEP = ('.wav', '.mp3', '.flac', '.ogg', '.mid', '.midi')
+ZIP_MAX_BYTES = 6 * 1024 ** 3        # (a song's stems are well under this: anything bigger is refused, not unpacked)
+
+
+def unzip_song(zpath):
+    """A song that came zipped (Mureka's stems.zip, or a whole song folder zipped). The zip is downloaded, so it is
+    data and nothing more: only audio and MIDI come out, by name alone, flattened into a fresh folder of its own in
+    .stems-cache/ (never David's folder, never over a file already there). An entry with an absolute path or ".."
+    is refused; symlinks, __MACOSX/ and dotfiles are skipped. It is unpacked again only when the zip changes."""
+    import zipfile, shutil
+    st = os.stat(zpath)
+    stem = re.sub(r'[^A-Za-z0-9_-]+', '_', os.path.splitext(os.path.basename(zpath))[0])[:60]
+    out = os.path.join(ROOT, '.stems-cache', f'zip-{stem}-{st.st_size}-{int(st.st_mtime)}')
+    done = os.path.join(out, '.done')
+    if os.path.exists(done):
+        say(f'{os.path.basename(zpath)}: unpacked earlier, into {out}')
+        return out
+    if os.path.exists(out):                       # (a run that stopped halfway: our own folder, made again)
+        shutil.rmtree(out)
+    os.makedirs(out)
+    with zipfile.ZipFile(zpath) as z:
+        infos = z.infolist()
+        if sum(i.file_size for i in infos) > ZIP_MAX_BYTES:
+            sys.exit(f'{zpath}: over {ZIP_MAX_BYTES >> 30} GB unpacked: not unpacking it')
+        taken, skipped = [], []
+        for i in infos:
+            name = i.filename.replace('\\', '/')
+            parts = [p for p in name.split('/') if p]
+            if name.startswith('/') or re.match(r'^[A-Za-z]:', name) or '..' in parts:
+                sys.exit(f'{zpath}: the entry "{i.filename}" points outside the zip: not unpacking it')
+            if i.is_dir():
+                continue
+            mode = (i.external_attr >> 16) & 0o170000
+            base = parts[-1] if parts else ''
+            if mode == 0o120000 or '__MACOSX' in parts or any(p.startswith('.') for p in parts) or ':' in base:
+                skipped.append(i.filename); continue
+            if not base.lower().endswith(ZIP_KEEP):
+                skipped.append(i.filename); continue
+            target = os.path.join(out, base)
+            if os.path.exists(target):
+                skipped.append(i.filename + ' (a file of that name came out already)'); continue
+            with z.open(i) as fi, open(target, 'xb') as fo:     # ('x': never over a file that is there)
+                shutil.copyfileobj(fi, fo, 1 << 20)
+            taken.append(base)
+    say(f'{os.path.basename(zpath)}: unpacked {len(taken)} audio and MIDI files into {out}'
+        + (f' ({len(skipped)} other entries left in the zip)' if skipped else ''))
+    if not taken:
+        sys.exit(f'{zpath}: no audio in it')
+    open(done, 'w').write(os.path.basename(zpath) + '\n')
+    return out
+
+
+def song_source(path):
+    """The folder the stems are read from, and the name the song goes by: a folder as it is (with loose stems; a
+    zip beside them is left alone), a zip unpacked, or a folder holding only a zip, that zip unpacked."""
+    path = os.path.abspath(os.path.expanduser(path))
+    if os.path.isfile(path) and path.lower().endswith('.zip'):
+        return unzip_song(path), os.path.splitext(os.path.basename(path))[0], os.path.dirname(path)
+    if not os.path.isdir(path):
+        sys.exit(f'Not a folder or a zip: {path}')
+    loose = [f for f in os.listdir(path) if f.lower().endswith(AUDIO_EXT) and ':' not in f]
+    zips = sorted(f for f in os.listdir(path) if f.lower().endswith('.zip') and ':' not in f)
+    name = os.path.basename(path.rstrip('/'))
+    if loose:
+        if zips:
+            say(f'{name}: taking the loose files, not {", ".join(zips)}')
+        return path, name, path
+    if len(zips) > 1:
+        sys.exit(f'{name}: {len(zips)} zips and no loose stems: which one is the song? Give it as the source.')
+    if zips:
+        return unzip_song(os.path.join(path, zips[0])), name, path
+    return path, name, path
+
+
+def id_from(name):
+    """A song id from a zip's or folder's name: HallOfTheMountainKingDubstep -> hall-of-the-mountain-king-dubstep."""
+    s = re.sub(r'(?<=[a-z0-9])(?=[A-Z][a-z])', '-', name)   # (a capital starting a word: AuDHD stays one)
+    s = re.sub(r'[^a-z0-9]+', '-', s.lower()).strip('-')
+    return s[:60].strip('-') or 'song'
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('source', help='the folder with the full mix and the stems')
-    ap.add_argument('id', help="the song's id: its folder under songs/ (lower case, digits, dashes)")
+    ap.add_argument('source', help='the folder with the stems (or a full mix), or a zip of them')
+    ap.add_argument('id', nargs='?', help="the song's id: its folder under songs/ (lower case, digits, dashes); "
+                                          "by default made from the zip's or the folder's name")
     ap.add_argument('--songs', default=os.path.join(ROOT, 'songs'))
     ap.add_argument('--force-charts', action='store_true', help='remake the charts even where they were edited by hand')
     ap.add_argument('--skip-audio', action='store_true', help="keep the encoded audio (only re-analyse)")
@@ -650,16 +733,24 @@ def main():
     ap.add_argument('--split', action='store_true', help='split the full mix into stems (Demucs) even though there are stems')
     ap.add_argument('--split-model', default='htdemucs_6s', help='the Demucs model (htdemucs_6s: six stems; htdemucs: four)')
     args = ap.parse_args()
+    src, src_name, src_dir = song_source(args.source)
+    if src_name.lower() in ('stems', 'song', 'mureka', 'download'):
+        src_name = os.path.basename(src_dir.rstrip('/')) or src_name   # (a zip named only "stems": its folder's name)
+    args.id = args.id or id_from(src_name)
+    say(f'song id: {args.id}')
+    if not any(f.lower().endswith(AUDIO_EXT) for f in os.listdir(src)):
+        sys.exit(f'No audio in {src}')
     if not re.fullmatch(r'[a-z0-9-]{1,60}', args.id):
         sys.exit('The id must be lower case letters, digits and dashes.')
-    src = os.path.abspath(os.path.expanduser(args.source))
     dest = os.path.join(args.songs, args.id)
     os.makedirs(os.path.join(dest, 'audio'), exist_ok=True)
     os.makedirs(os.path.join(dest, 'charts'), exist_ok=True)
     os.makedirs(os.path.join(dest, 'analysis'), exist_ok=True)
     hint = {}
-    if os.path.exists(os.path.join(src, 'import.json')):
-        hint = json.load(open(os.path.join(src, 'import.json')))
+    for d in (src, src_dir):                 # (an import.json beside a zip counts too; one inside it never comes out)
+        if os.path.exists(os.path.join(d, 'import.json')):
+            hint = json.load(open(os.path.join(d, 'import.json')))
+            break
     old = {}
     if os.path.exists(os.path.join(dest, 'song.json')):
         old = json.load(open(os.path.join(dest, 'song.json')))
@@ -870,13 +961,13 @@ def main():
     kind = 'original' if args.original else 'classic' if args.classic else hint.get('kind') or old.get('kind')
     composer = args.classic or hint.get('artist') or old.get('artist')
     if not kind:
-        folder = os.path.basename(src.rstrip('/')).lower()
+        folder = src_name.lower()
         for k in sorted(KNOWN_CLASSICS, key=len, reverse=True):
             if k in folder:
                 kind, composer = 'classic', composer or KNOWN_CLASSICS[k]
                 break
     if not kind:
-        sys.exit(f'Is "{os.path.basename(src)}" one of David\'s own songs or a classic? Run again with --original, '
+        sys.exit(f'Is "{src_name}" one of David\'s own songs or a classic? Run again with --original, '
                  f'or --classic "Composer Name" (or put "kind" in its import.json).')
     if kind == 'original':
         artist, credit = '', 'by David'
@@ -889,7 +980,7 @@ def main():
     secs_old = old.get('sections') if old.get('sectionsLocked') else None
     song = {
         'format': 2, 'id': args.id, 'kind': kind,
-        'title': meta.get('title') or old.get('title') or os.path.basename(src.rstrip('/')),
+        'title': meta.get('title') or old.get('title') or src_name,
         'artist': artist,
         'credit': meta.get('credit') or (old.get('credit') if old.get('kind') == kind else None) or credit,
         'after': meta.get('after') or old.get('after'),

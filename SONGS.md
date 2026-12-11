@@ -152,17 +152,27 @@ it follows:
 
    A song that comes as one full mix, with no stems, can go in as the one WAV: the importer splits it into stems
    itself (below).
+
+   **Zips**: a song can also come zipped (Mureka's `stems.zip`, or the whole song folder zipped). Give the zip as
+   the source, or leave it alone in the song's folder. The importer unpacks it into a fresh folder of its own in
+   `.stems-cache/` (never into David's folder, never over a file), taking out only audio (`.wav`, `.mp3`, `.flac`,
+   `.ogg`) and MIDI, by name; symlinks, `__MACOSX/` and dotfiles stay inside, and a zip with an entry that points
+   outside it (an absolute path or `..`) is refused whole. Nothing in a zip is ever run. It is unpacked again only
+   when the zip changes. A folder with loose stems and a zip takes the loose stems, and says so.
 2. Optionally write `import.json` there (see below).
 3. Run, in WSL, saying what kind of song it is:
 
    ```sh
    cd ~/fm1/beatboxed-next
    .venv/bin/python tools/bbimport.py ~/fm1/voice-refs/Suno/AuDHD audhd --original
+   .venv/bin/python tools/bbimport.py ~/fm1/voice-refs/Suno/SomeSong.zip --original      # the id: some-song
    .venv/bin/python tools/bbimport.py ~/fm1/voice-refs/Suno/HallOfTheMountainKingDubstep mountain-king \
        --classic "Edvard Grieg" --title "In the Hall of the Mountain King" --genre Dubstep \
        --after "Edvard Grieg, Peer Gynt (1875)"
    ```
 
+   The id (the folder under `songs/`) may be left out: it is made from the zip's name, or the folder's (for a zip
+   named only `stems`, its folder's): `HallOfTheMountainKingDubstep` becomes `hall-of-the-mountain-king-dubstep`.
    `--original` credits the song "by David", with no composer. `--classic COMPOSER` credits the composer and
    "Suno version by David" (or "Mureka version by David"). `--title`, `--genre` and `--after` set those menu
    details without writing an import.json into the source folder. Without either, a folder name the importer recognises (Mountain King, Nachtmusik,
