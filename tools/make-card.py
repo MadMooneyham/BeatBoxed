@@ -289,7 +289,7 @@ bx, by, br = W - 50 * S, H - 50 * S, 38 * S
 star = [(bx + (br if i % 2 == 0 else br * 0.8) * math.cos(math.pi * i / 14), by + (br if i % 2 == 0 else br * 0.8) * math.sin(math.pi * i / 14)) for i in range(28)]
 d.polygon(star, fill=GOLD)
 d.ellipse([bx - br * 0.72, by - br * 0.72, bx + br * 0.72, by + br * 0.72], fill=(14, 8, 24), outline=PINK, width=2 * S)
-for line, px, dy in (('22', 20, -15), ('TRACKS', 10, 8)):
+for line, px, dy in (('18', 20, -15), ('TRACKS', 10, 8)):
     bf = font('Bold', px)
     lb = d.textbbox((0, 0), line, font=bf)
     d.text((bx - (lb[2] - lb[0]) / 2 - lb[0], by + dy * S - (lb[3] - lb[1]) / 2 - lb[1]), line, font=bf, fill=GOLD)

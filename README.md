@@ -1,17 +1,16 @@
 # BeatBoxed
 
 An original rhythm game played on the M-VAVE FM-1. The game runs in the browser, which shows the note highway and
-plays the music. The FM-1 is the controller. Play well and the music fills out, with more stems and a brighter
-sound. Miss and it thins out again, and the melody you're playing drops out until you hit again. It never goes
-silent.
+plays the music. The FM-1 is the controller. A song plays as a full band from the first note. Miss a run of notes and the
+band thins out, a layer at a time; play your way back and it fills in again. A single miss never mutes anything,
+and it never goes silent.
 
-Lunar Eclipse Forge. **BeatBoxed Next** (the `next` branch): songs are folders of pre-rendered audio stems plus a
-chart for each level, the StepMania way, and nothing is synthesized during play. Plain JavaScript, Web MIDI and
-Web Audio, no build step.
+Lunar Eclipse Forge. 18 tracks: public-domain classics remade in modern styles, from dubstep and trap to
+synthwave and electro swing, and an original. Each song is a folder of recorded audio stems plus a chart for each
+level, the StepMania way. Plain JavaScript, Web MIDI and Web Audio, no build step.
 
-The songs are Mureka and Suno versions of public-domain classics, and David's own songs, as stems;
-`tools/bbimport.py` turns them into song folders with charts made automatically, and `editor.html` is where the
-charts are tidied by hand. [SONGS.md](SONGS.md) has the song format, the import and the editor.
+`tools/bbimport.py` turns a song's stems into a song folder with charts made automatically, and `editor.html` is
+where the charts are tidied by hand. [SONGS.md](SONGS.md) has the song format, the import and the editor.
 
 ## Play it
 
@@ -80,7 +79,7 @@ you play from the keyboard.
 - `js/levels.js`: makes the charts from the import's notes (shared by `tools/make-charts.mjs` and the editor);
   `js/theory.js`: scales
 - `editor.html`, `js/editor.js`, `css/editor.css`: the chart editor
-- `tools/bbimport.py`: a Suno song (full mix and stems) into a song folder; `tools/make-charts.mjs`: the charts
+- `tools/bbimport.py`: a song's stems (and MIDI, if any) into a song folder; `tools/make-charts.mjs`: the charts
 - `serve.py`, `serve.sh`: the local server, which also saves the editor's charts
 - `js/input.js`: Web MIDI from the controller firmware (and its lights and screen back), plus the keyboard fallback
 - `js/vendor/`: the FM-1 web installer (Felucca's, as Penumbra uses it)

@@ -18,7 +18,7 @@ or anything derived from it, give your recipients its complete source under the 
 
 | What | Licence | Where |
 | --- | --- | --- |
-| The songs' audio and artwork (`songs/*/audio/`, `songs/*/art.jpg`): Suno versions of public-domain classics, made by David and split into stems. The compositions themselves are in the public domain | David's to set (not yet decided) | `songs/` |
+| The songs' audio and artwork (`songs/*/audio/`, `songs/*/art.jpg`): versions of public-domain classics and one original song (AuDHD), as stems mixed into four tiers. The compositions of the classics are in the public domain | David's to set (not yet decided) | `songs/` |
 | Tools the importer runs on David's machine, not shipped with the game: Spotify's Basic Pitch and its model, librosa, onnxruntime, ffmpeg with libopus | Apache-2.0 (Basic Pitch), ISC (librosa), MIT (onnxruntime), LGPL/GPL (ffmpeg) | the worktree's `.venv/` (ignored by git) and the system |
 | Barlow Semi Condensed (The Barlow Project Authors), the firmware's screen face, and the lettering on the hub card (`assets/card.png`) | SIL OFL 1.1 | `firmware/assets/fonts/` |
 | JieLi AC79 SDK: `uboot.boot`, `cfg_tool.bin`, `eq_cfg_hw.bin` are read from your SDK checkout at build time and placed in the package; no SDK files are in this tree | Apache-2.0 | <https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK> |
