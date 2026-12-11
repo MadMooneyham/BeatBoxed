@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BeatBoxed Next · chart editor</title>
+  <link rel="stylesheet" href="css/editor.css">
+</head>
+<body>
+  <header>
+    <b class="brand">BeatBoxed chart editor</b>
+    <select id="song" title="The song"></select>
+    <nav id="levels"></nav>
+    <label title="Where notes go (Left / Right)">Snap <select id="snap"></select></label>
+    <label title="How far apart the beats are drawn (Ctrl + wheel)">Zoom <input id="zoom" type="range" min="32" max="480" step="8" value="112"></label>
+    <span class="sep"></span>
+    <button id="play" title="Space">▶ Play</button>
+    <label title="Playback speed">Speed <select id="rate"><option value="1">1×</option><option value="0.75">¾×</option><option value="0.5">½×</option></select></label>
+    <label title="A click on every beat"><input type="checkbox" id="metro"> Beat tick</label>
+    <label title="A click on every note"><input type="checkbox" id="assist" checked> Note tick</label>
+    <label title="Hear the lead stem"><input type="checkbox" id="hearlead" checked> Lead</label>
+    <label title="Hear the other stems"><input type="checkbox" id="hearback" checked> Backing</label>
+    <label title="While playing, the keys you press go in at the moment you press them (P)"><input type="checkbox" id="record"> Record</label>
+    <span class="sep"></span>
+    <button id="save" title="Ctrl+S">Save</button>
+  </header>
+  <main>
+    <canvas id="chart"></canvas>
+    <aside>
+      <section>
+        <h3>This level</h3>
+        <div id="stats"></div>
+        <div id="warnings"></div>
+        <div class="btns">
+          <button id="derive" title="Hard, Normal and Easy made again from this song's Expert chart">Make the easier levels from Expert</button>
+          <button id="regen" title="This level made again: Expert from the import's notes, the others from Expert">Remake this level</button>
+          <button id="revert">Revert to the saved chart</button>
+        </div>
+      </section>
+      <section>
+        <h3>Timing</h3>
+        <label>Beat 0 at <input id="offset" type="number" step="0.001"> s</label>
+        <div class="btns nudge"><button data-n="-0.01">−10 ms</button><button data-n="-0.001">−1 ms</button><button data-n="0.001">+1 ms</button><button data-n="0.01">+10 ms</button></div>
+        <label>Beats a bar <input id="bpb" type="number" min="2" max="9" step="1"></label>
+        <table id="bpms"></table>
+        <div class="btns"><button id="addbpm">Tempo change at the cursor</button></div>
+        <p class="dim">The notes stay on their beats when the timing changes. Saving the timing marks it as set by
+          hand, so a new import keeps it.</p>
+      </section>
+      <section class="help">
+        <h3>Keys</h3>
+        <p><b>Q–I</b>, <b>A–K</b> white keys 1–16 · <b>1–0</b>, <b>-</b> black keys 1–11 · <b>Z X C V</b> a turn on K1–K4
+          (the game's keys; an FM-1 works too). They put a note at the cursor, or take it away.</p>
+        <p><b>↑ ↓</b> or the wheel: move by the snap · <b>PgUp PgDn</b> a bar · <b>← →</b> the snap · <b>Space</b> play ·
+          <b>P</b> record</p>
+        <p>Mouse: click a lane to add, click a note to remove, drag down from a note for a hold or a longer turn ·
+          <b>Shift</b>+drag selects · <b>Alt ↑ ↓</b> move the selection · <b>[ ]</b> move it a key · <b>B</b> flip a turn ·
+          <b>Ctrl C X V Z Y A S</b></p>
+      </section>
+    </aside>
+  </main>
+  <div id="toast"></div>
+  <script type="module" src="js/editor.js"></script>
+</body>
+</html>

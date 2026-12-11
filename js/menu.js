@@ -2,7 +2,7 @@
 // previewed (its chorus playing, its scene animating behind the menu); played from the mouse, the keyboard
 // (up / down, enter) or the FM-1 (SELECT or K1-K4 scroll, ALGORITHM picks the level, PRESETS the genre, PLAY plays).
 
-import { compile, LEVELS } from './song.js';
+import { compile, LEVELS, bpmText } from './song.js';
 import { GFX } from './render.js';
 import { allSongs } from './library.js';
 import { Preview } from './preview.js';
@@ -20,7 +20,7 @@ export function rate(def, level = 'normal') {
   if (RATING.has(key)) return RATING.get(key);
   let r = { level: 1, value: 0, secs: 0 };
   try {
-    const s = compile(def, { level: level === 'easy' ? 'easy' : 'normal' }), secs = s.secs;
+    const s = compile(def, { level }), secs = s.secs;
     const taps = s.chart.filter((n) => n.kind === 'tap'), at = taps.map((n) => s.secAt(n.beat)).sort((a, b) => a - b);
     let busiest = 0;
     for (let i = 0, j = 0; i < at.length; i++) { while (at[i] - at[j] > 4) j++; busiest = Math.max(busiest, i - j + 1); }
@@ -39,12 +39,7 @@ export function rate(def, level = 'normal') {
 /** A difficulty as a badge: the number, green (1) through gold and red to magenta (10). */
 const badge = (n, levelName) => `<span class="diff" style="--h:${130 - (n - 1) * 20}" title="Difficulty ${n} of 10 at ${esc(levelName)}">${n}</span>`;
 /** The tempo as shown: one number, or a range when sections change it (bpm: 150, or a ramp [120, 160]). */
-export function bpmText(def) {
-  const all = [def.bpm];
-  for (const s of Object.values(def.sections ?? {})) if (s.bpm != null) all.push(...[].concat(s.bpm));
-  const lo = Math.min(...all), hi = Math.max(...all);
-  return lo === hi ? String(lo) : `${lo}–${hi}`;
-}
+export { bpmText };
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 
 export class Menu {
@@ -163,8 +158,10 @@ export class Menu {
       : '<p class="dim board-none">No scores at this level yet.</p>';
     box.innerHTML = `<div class="pgenre">${esc(s.genre || 'Level')}${s.origin === 'user' ? ' · your level' : ''}</div>
       <h2 class="ptitle">${esc(s.title)}</h2>
-      ${s.after ? `<p class="pafter">after ${esc(s.after)}</p>` : ''}
+      ${s.artwork ? `<img class="part" src="${esc(s.base + s.artwork)}" alt="">` : ''}
+      ${s.artist ? `<p class="pafter">${esc(s.artist)}${s.credit ? ` · ${esc(s.credit)}` : ''}</p>` : s.after ? `<p class="pafter">after ${esc(s.after)}</p>` : ''}
       <p class="pvibe">${esc(s.vibe)}</p>
+      <p class="dim pstate">${esc(this.previewState === 'loading' ? 'Loading the stems…' : this.previewState === 'error' ? 'The stems did not load.' : '')}</p>
       <div class="stats"><div><b>${esc(bpmText(s))}</b><span>BPM</span></div><div><b>${esc(s.key || '')}</b><span>key</span></div>
         <div><b>${mmss(r.secs)}</b><span>length</span></div><div><b>${badge(r.level, LEVELS[this.level]?.name ?? this.level)}</b><span>difficulty · ${esc(LEVELS[this.level]?.name ?? '')}</span></div></div>
       <div class="levels">${levels}</div>
@@ -185,7 +182,11 @@ export class Menu {
     this.pt = setTimeout(() => {
       const s = this.sel;
       if (!s || !this.visible) return;
-      this.preview ??= new Preview(this.getEngine());
+      this.preview ??= new Preview(this.getEngine(), (st) => {
+        this.previewState = st;
+        const el = document.querySelector('#preview .pstate');
+        if (el) el.textContent = st === 'loading' ? 'Loading the stems…' : st === 'error' ? 'The stems did not load.' : '';
+      });
       this.preview.play(s);
       this.drawPreview();
     }, 350);

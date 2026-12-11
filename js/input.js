@@ -26,6 +26,7 @@ for (let k = 0, w = 0, b = 0; k < 27; k++) {
 }
 
 const KB = {};
+export const KEYBOARD = KB;                          // (the chart editor places notes with the same keys)
 'KeyQ KeyW KeyE KeyR KeyT KeyY KeyU KeyI KeyA KeyS KeyD KeyF KeyG KeyH KeyJ KeyK'.split(' ').forEach((c, i) => { KB[c] = ['white', i]; });
 'Digit1 Digit2 Digit3 Digit4 Digit5 Digit6 Digit7 Digit8 Digit9 Digit0 Minus'.split(' ').forEach((c, i) => { KB[c] = ['black', i]; });
 

@@ -1,1 +1,0 @@
-Monohull (https://github.com/markterm/monohull), commit d0b5f72d1ee4dc8055b0ada6dc85063c9e56cc61 (2026-10-26): dsp/ and firmware/presets.h, unchanged.

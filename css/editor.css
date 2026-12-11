@@ -1,0 +1,34 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #0d0b14; color: #e8e4f4; font: 13px system-ui, sans-serif; }
+header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; background: #17132a; border-bottom: 1px solid #2c2547; }
+header .brand { color: #ffd23f; margin-right: 6px; }
+header .sep { flex: 0 0 1px; height: 22px; background: #3a3260; }
+#levels button { margin-right: 2px; }
+#levels button.on { background: #ffd23f; color: #17132a; }
+#levels button.dirty::after { content: ' •'; color: #ff4fb0; }
+#levels button.on.dirty::after { color: #b0006a; }
+button, select, input { font: inherit; color: inherit; background: #251f40; border: 1px solid #40376a; border-radius: 5px; padding: 3px 8px; }
+button { cursor: pointer; }
+button:hover { background: #322a56; }
+button.dirty { background: #7a1450; border-color: #ff4fb0; }
+input[type=checkbox] { padding: 0; }
+input[type=number] { width: 84px; }
+main { display: flex; height: calc(100% - 44px); }
+#chart { flex: 1; min-width: 0; display: block; cursor: crosshair; }
+aside { width: 320px; overflow-y: auto; padding: 10px 14px; background: #120f20; border-left: 1px solid #2c2547; }
+aside h3 { margin: 12px 0 6px; color: #ffd23f; font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; }
+aside label { display: block; margin: 6px 0; }
+aside .btns { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+aside .nudge button { padding: 2px 6px; }
+#stats { line-height: 1.6; }
+#warnings { color: #ff9aa8; line-height: 1.45; }
+#warnings div::before { content: '⚠ '; }
+#bpms { border-collapse: collapse; width: 100%; }
+#bpms td { padding: 2px 2px; }
+#bpms input { width: 80px; }
+#bpms button { padding: 0 6px; }
+.dim { color: #8f88ad; }
+.help p { line-height: 1.5; color: #b8b2d2; }
+#toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: #2a2350; border: 1px solid #ffd23f;
+  padding: 8px 16px; border-radius: 8px; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+#toast.on { opacity: 1; }

@@ -1,4 +1,0 @@
-FM-106 by PatttF, https://github.com/PatttF/fm-106
-commit a17aeb58bb248933faab1075954cdc2753f8f344 (2026-12-04)
-Unchanged copies of firmware/src/fm106_{chorus,reverb,dimension,tables,osc,vcf,hann_table}.h,
-and the engine: fm106_{engine,adsr,presets,fx,fx_tables,seq}.h

@@ -1,17 +1,18 @@
 # BeatBoxed
 
 An original rhythm game played on the M-VAVE FM-1. The game runs in the browser, which shows the note highway and
-makes all of the sound. The FM-1 is the controller. Play well and the music fills out, with more layers, a
-brighter sound and more space. Miss and it thins out again. It never goes silent, and the notes you hit are the
-melody itself.
+plays the music. The FM-1 is the controller. Play well and the music fills out, with more stems and a brighter
+sound. Miss and it thins out again, and the melody you're playing drops out until you hit again. It never goes
+silent.
 
-Lunar Eclipse Forge. Version 1.2. Plain JavaScript, Web MIDI and Web Audio, no build step: the synths, effects
-and drum machines run in the browser (WebAssembly), and the acoustic instruments are free recordings (credits below).
+Lunar Eclipse Forge. **BeatBoxed Next** (the `next` branch): songs are folders of pre-rendered audio stems plus a
+chart for each level, the StepMania way, and nothing is synthesized during play. Plain JavaScript, Web MIDI and
+Web Audio, no build step.
 
-Tracks across many genres, from a gentle beginner's piano to drum & bass: BeatBoxed's own, and classics whose
-melodies come straight from their public-domain scores (Bach, Beethoven, Grieg, Pachelbel, Tchaikovsky, Mozart, Joplin,
-Offenbach, Bizet, Saint-Saëns and the 1910 song Steamboat Bill), arranged anew. Each track builds as it
-goes: new instruments, drops, breakdowns, key changes, chords to press together and notes to hold.
+The songs are Suno versions of public-domain classics, made by David and split into stems; `tools/bbimport.py`
+turns them into song folders with charts made automatically, and `editor.html` is where the charts are tidied by
+hand. [SONGS.md](SONGS.md) has the song format, the import and the editor. Until David's stems arrive, three
+stand-ins rendered from BeatBoxed 1.x play in their place (they're made locally and not committed).
 
 ## Play it
 
@@ -21,10 +22,11 @@ published by `.github/workflows/pages.yml` from every push to main.
 To run it locally:
 
 ```sh
-./serve.sh            # in WSL: serves http://localhost:8010
+sh serve.sh           # in WSL: serves http://localhost:8020 (BeatBoxed 1.x keeps 8010)
 ```
 
-Then open **http://localhost:8010** (Web MIDI needs localhost or https). Pick a track.
+Then open **http://localhost:8020** (Web MIDI needs localhost or https) and pick a song, or
+**http://localhost:8020/editor.html** for the chart editor. `serve.py` also takes the editor's saves.
 
 Everything on one page, made to print: the
 **[cheat sheet](https://madmooneyham.github.io/BeatBoxed/cheatsheet/)** (`cheatsheet/index.html`).
@@ -72,15 +74,15 @@ you play from the keyboard.
 - `index.html`, `css/`: the page
 - `js/main.js`: menus, installing the controller firmware, the tap test, starting a track, the FM-1's lights
 - `js/game.js`: the clock, judging, fullness, score
-- `js/sequencer.js`: plays the layers on the audio clock and opens or closes them from fullness
-- `js/audio.js`: the synth engine (instruments, reverb, delay, the fullness tone)
-- `js/mono.js`, `js/juno.js`, `js/fx.js`, `js/x0x.js`, `dsp/`: the synths and effects (BeatBoxed's own, in Faust)
-  and the X0X drum machines, built to WebAssembly (`dsp/README.md`)
-- `samples/`, `js/samples.js`, `SAMPLES.md`: the recorded instruments. With thanks to their makers: VSCO 2 CE and
-  VCSL (Versilian Studios, CC0), Virtuosity Drums (Versilian Studios and Karoryfer Samples, CC0), Black And Green
-  Guitars (Karoryfer Lecolds, recorded by Brian Wood, CC0), jRhodes3d (Jeff Learman, CC BY 4.0) and VocalSet
-  (Wilkins, Seetharaman, Wahl and Pardo, CC BY 4.0); `SAMPLES.md` has which recording plays what
-- `js/song.js`, `js/theory.js`: turn a song file into a timeline and a chart
+- `js/stems.js`: the audio engine (one AudioContext, a safety limiter) and the loading and decoding of a song's stems
+- `js/player.js`: plays a song's stems sample-locked on the audio clock: the tiers fading in and out on bar lines
+  with fullness, the lead dropping out on a miss, the knob turns sweeping filters, the tape stop on a fail
+- `js/song.js`: reads a song folder and turns a level's chart into notes; the levels and the tempo map
+- `js/levels.js`: makes the charts from the import's notes (shared by `tools/make-charts.mjs` and the editor);
+  `js/theory.js`: scales
+- `editor.html`, `js/editor.js`, `css/editor.css`: the chart editor
+- `tools/bbimport.py`: a Suno song (full mix and stems) into a song folder; `tools/make-charts.mjs`: the charts
+- `serve.py`, `serve.sh`: the local server, which also saves the editor's charts
 - `js/input.js`: Web MIDI from the controller firmware (and its lights and screen back), plus the keyboard fallback
 - `js/vendor/`: the FM-1 web installer (Felucca's, as Penumbra uses it)
 - `firmware/`: the FM-1 controller firmware (C, built with JieLi's toolchain); `firmware/beatboxed-fm1.fwsc` is
@@ -89,10 +91,10 @@ you play from the keyboard.
 - `js/render.js`: the picture (the eclipse, the highway, the drawn FM-1, the sparkle)
 - `js/fm1-colors.js`: the FM-1's seven finishes; `js/color.js`: colour helpers
 - `js/scenes.js`: the backgrounds behind the highway (eclipse, aurora, tunnel, pixel, skyline), one per song
-- `js/menu.js`, `js/preview.js`: the song menu (genres, sorting, difficulty stars) and the preview of the highlighted song
-- `js/library.js`: every playable song (built-in tracks and levels dropped onto the menu), and level checking
-- `songs/`: the tracks. `songs/index.js` lists them
-- `tools/check-songs.mjs`: `node tools/check-songs.mjs` compiles every track and prints any warnings
+- `js/menu.js`, `js/preview.js`: the song menu (genres, sorting, difficulty) and the preview of the highlighted
+  song, played from its own stems
+- `js/library.js`: loads the song folders listed in `songs/index.json`
+- `songs/`: the song folders (SONGS.md)
 - `fmhub.json`, `assets/card.png`: The Firmware Hub's listing and its card; `tools/make-card.py` draws the card
   (`python3 tools/make-card.py`, needs Pillow)
 - `cheatsheet/`: the one-page cheat sheet (the hub's sheet key links to it)
@@ -100,12 +102,8 @@ you play from the keyboard.
 
 Pick your FM-1's finish on the menu (the seven it is sold in), and the drawn one matches.
 
-A level file (`.json`, see DESIGN.md "Ready for the creator") dropped onto the menu joins the track list.
+Debugging: `?mute` runs everything with nothing reaching the speakers, `?autoplay` plays the chart by itself,
+`?autoplay=0.5` hits about half the notes, `?knobs` keeps the knob turns without an FM-1, `?from=36` starts a
+song at bar 36, and `?dpr=1` draws at one pixel per CSS pixel (for screenshots).
 
-Checking the mix: on the page's console, `(await import('./js/render-test.js')).checkAll()` renders every track
-offline and reports peak, loudness and clipping.
-
-Debugging: `?autoplay` plays the chart by itself, `?autoplay=0.5` hits about half the notes, `?from=36`
-starts a track at bar 36, and `?dpr=1` draws at one pixel per CSS pixel (for screenshots).
-
-See [DESIGN.md](DESIGN.md) for the decisions and the song file format.
+See [DESIGN.md](DESIGN.md) for the decisions and [SONGS.md](SONGS.md) for the song folders.

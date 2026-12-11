@@ -1,2 +1,0 @@
-X0X by Charles Vestal, https://github.com/charlesvestal/fm1-x0x
-commit 37dbb026c7445a04f01b1c77e23fbdf8d362450e (2026-11-29), v1.3.1

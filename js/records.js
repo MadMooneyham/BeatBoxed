@@ -52,7 +52,8 @@ export class Records {
   clear() {
     for (let i = localStorage.length - 1; i >= 0; i--) {
       const k = localStorage.key(i);
-      if (k.startsWith('beatboxed.board.') || k === 'beatboxed.plays') localStorage.removeItem(k);
+      const p = this.store.prefix ?? 'beatboxed.';
+      if (k.startsWith(`${p}board.`) || k === `${p}plays`) localStorage.removeItem(k);
     }
   }
 }

@@ -1,6 +1,6 @@
 // The page: the menu (songs, the FM-1 and its controller firmware, setup), and playing a song.
 
-import { Engine, AUDIO } from './audio.js';
+import { StemEngine, AUDIO } from './stems.js';
 import { Input, FM1Link, KEY_OF } from './input.js';
 import { Updater } from './vendor/fm1ota.js';
 import { productOf, logicalImage } from './vendor/fm1pkg.js';
@@ -8,15 +8,16 @@ import { compile, BLACK_GROUP } from './song.js';
 import { Game } from './game.js';
 import { Renderer, GFX } from './render.js';
 import { FM1_COLORS } from './fm1-colors.js';
-import { importLevel, removeLevel } from './library.js';
+import { loadLibrary } from './library.js';
 import { Menu } from './menu.js';
 import { Records, LAMP_SHORT } from './records.js';
 import { TIERS } from './game.js';
 
 const $ = (id) => document.getElementById(id);
 const store = {
-  get: (k, d) => { const v = localStorage.getItem(`beatboxed.${k}`); return v == null ? d : JSON.parse(v); },
-  set: (k, v) => localStorage.setItem(`beatboxed.${k}`, JSON.stringify(v)),
+  prefix: 'bbnext.',      // (kept apart from BeatBoxed 1.x's scores: the same song ids, other charts)
+  get: (k, d) => { const v = localStorage.getItem(`bbnext.${k}`); return v == null ? d : JSON.parse(v); },
+  set: (k, v) => localStorage.setItem(`bbnext.${k}`, JSON.stringify(v)),
 };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);   // (levels are other people's text)
 const params = new URLSearchParams(location.search);
@@ -24,7 +25,7 @@ const params = new URLSearchParams(location.search);
 let engine = null, masterVol = 1;
 const getEngine = () => {
   if (!engine) {
-    engine = window.bbEngine = new Engine();
+    engine = window.bbEngine = new StemEngine();
     engine.ctx.onerror = () => overlay(`<h3>The sound stopped</h3><p>The audio device reported an error (unplugged, or
       switched?). Reload the page to start the sound again.</p><button onclick="location.reload()">Reload</button>`);
     engine.setVolume(masterVol);
@@ -38,32 +39,18 @@ const renderer = window.bbRenderer = new Renderer($('stage'));
 let game = null, raf = 0, lastPlayed = null, playLevel = 'normal', playStart = 0;
 const records = window.bbRecords = new Records(store);
 
-const menu = window.bbMenu = new Menu({
-  store, records, getEngine, sceneRenderer: new Renderer($('menubg')),
-  onPlay: (def, level) => play(def, level),
-  onRemove: (def) => { if (confirm(`Remove "${def.title}"?`)) { removeLevel(def.id); menu.refresh(); } },
-});
-
 // ------------------------------------------------------------------ overlays ---
 function overlay(html) {
   $('overlay-card').innerHTML = html;
   $('overlay').hidden = !html;
 }
 
-// A level file (JSON) dropped on the page joins the songs. (The creator, later, makes them.)
-window.addEventListener('dragover', (e) => { if (!game) e.preventDefault(); });
-window.addEventListener('drop', async (e) => {
-  if (game) return;
-  e.preventDefault();
-  const file = e.dataTransfer?.files?.[0];
-  if (!file) return;
-  if (file.size > 2e6) { overlay('<h3>Too big</h3><p>A level file is at most 2 MB.</p><button id="ok">OK</button>'); $('ok').onclick = () => overlay(''); return; }
-  const bad = importLevel(await file.text());
-  overlay(bad.length
-    ? `<h3>That level didn't load</h3><p>${bad.map(esc).join('<br>')}</p><button id="ok">OK</button>`
-    : '<h3>Level added</h3><p>It is in the song list now.</p><button id="ok">OK</button>');
-  $('ok').onclick = () => overlay('');
-  menu.refresh();
+// The songs: every folder in songs/index.json (song.json and its charts; the audio loads when a song is chosen)
+const libBad = await loadLibrary();
+if (libBad.length) console.warn('Songs that did not load:', libBad);
+const menu = window.bbMenu = new Menu({
+  store, records, getEngine, sceneRenderer: new Renderer($('menubg')),
+  onPlay: (def, level) => play(def, level),
 });
 
 // ------------------------------------------------------------------ setup ---
@@ -198,12 +185,13 @@ $('btn-calib').onclick = () => {
   menu.stopPreview();
   const e = getEngine(), bpm = 100, spb = 60 / bpm, count = 4, taps = 16;
   const t0 = e.ctx.currentTime + 0.6, clicks = [];
-  const bus = e.bus({ reverb: 0, direct: true });
+  const srcs = [];
   for (let i = 0; i < count + taps; i++) {
     const t = t0 + i * spb;
-    e.play('click', bus.input, t, i < count ? 96 : 84, 0.05, i < count ? 0.6 : 0.8);
+    srcs.push(e.playBuffer(e.click(i < count), t, i < count ? 0.6 : 0.8));
     if (i >= count) clicks.push(t);
   }
+  const bus = { release: () => srcs.forEach((s) => { try { s.stop(); } catch { /* */ } }) };
   overlay(`<h3>Latency tap test</h3><p>Four clicks to count in, then tap along with the clicks
     (a key on the FM-1, or one on the keyboard), 16 times.</p><div class="beat-dot" id="dot"></div><div id="tapn" class="dim">0 taps</div>
     <button id="calib-cancel">Cancel</button>`);
@@ -246,19 +234,25 @@ function play(def, level = menu.level) {
   lastPlayed = def; playLevel = level;
   overlay('');
   const song = compile(def, { level });
-  // its sounds first (the X0X instruments, the recordings it uses): usually already loaded by the menu's preview;
-  // a note on screen only if it takes a moment, and never more than 8 s (the synth voices play what is missing)
+  // its stems first: usually decoded already by the menu's preview; a note on screen only if it takes a moment
   const token = ++playToken;
-  const slow = setTimeout(() => token === playToken && overlay('<p>Loading the instruments…</p>'), 250);
-  Promise.race([e.prepare(song), new Promise((r) => setTimeout(r, 8000))]).then(() => {
+  let pct = 0;
+  const say = () => token === playToken && overlay(`<p>Loading the stems… ${Math.round(pct * 100)}%</p>`);
+  const slow = setTimeout(say, 250);
+  e.pinned = def.id;
+  e.load(def, (p) => { pct = p; if (!$('overlay').hidden) say(); }).then((stems) => {
     clearTimeout(slow);
     if (token !== playToken) return;
     overlay('');
-    begin(def, song, level, e);
+    begin(def, song, level, e, stems);
+  }, (err) => {
+    clearTimeout(slow);
+    overlay(`<h3>The song didn't load</h3><p>${esc(err.message || err)}</p><button id="ok">OK</button>`);
+    $('ok').onclick = () => overlay('');
   });
 }
 
-function begin(def, song, level, e) {
+function begin(def, song, level, e, stems) {
   $('menu').hidden = true; document.querySelector('header').hidden = true; $('menubg').hidden = true;
   $('stage').hidden = false;
   renderer.resize();
@@ -266,7 +260,7 @@ function begin(def, song, level, e) {
   applyNoteSettings(renderer);
   input.wheelOn = true;
   // with no FM-1 connected, the knob turns play themselves (a keyboard has no K1-K4); the level decides otherwise
-  game = new Game(e, song, { offsetMs: store.get('offset', 0), onEnd: (r) => results(def, r), knobs: input.fm1 || FORCE_KNOBS ? undefined : 'auto',
+  game = new Game(e, song, stems, { offsetMs: store.get('offset', 0), onEnd: (r) => results(def, r), knobs: input.fm1 || FORCE_KNOBS ? undefined : 'auto',
     fail: params.get('fail') ?? store.get('failmode', 'off') });
   playStart = performance.now();
   window.bbGame = game;
@@ -321,7 +315,7 @@ function toFM1(g, now) {
 
 // Debug: ?autoplay plays the chart by itself (?autoplay=0.6 hits only 60% of the notes, to hear fullness fall).
 // ?from=<bar> starts a song partway in. ?knobs keeps the level's knob turns without an FM-1.
-const AUTOPLAY = params.get('autoplay');
+const AUTOPLAY = params.has('autoplay') ? params.get('autoplay') || '1' : null;   // (a bare ?autoplay: every note)
 const FORCE_KNOBS = params.has('knobs');
 function autoplay(g, now) {
   const b = g.beatAt(now, true), rate = parseFloat(AUTOPLAY) || 1;
