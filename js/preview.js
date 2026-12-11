@@ -5,7 +5,7 @@
 import { StemPlayer } from './player.js';
 import { compile } from './song.js';
 
-const FULL = 0.9, FADE = 0.6;
+const FADE = 0.6;
 
 export class Preview {
   constructor(engine, onState) { this.e = engine; this.onState = onState; this.player = null; this.token = 0; }
@@ -37,9 +37,8 @@ export class Preview {
     const round = () => {
       if (token !== this.token) return;
       this.player?.stop(FADE);
-      const pl = (this.player = new StemPlayer(this.e, song, stems, () => FULL));
+      const pl = (this.player = new StemPlayer(this.e, song, stems));
       for (const t of pl.tiers) { t.on = true; t.gate.gain.value = 1; }
-      pl.shape(FULL);
       const now = this.e.ctx.currentTime, t0 = now + 0.1 - song.secAt(from);
       pl.out.gain.setValueAtTime(0, now); pl.out.gain.linearRampToValueAtTime(1, now + 0.1 + FADE);
       pl.start(t0, from);

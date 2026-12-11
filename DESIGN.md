@@ -8,7 +8,7 @@ game: the tracks, the visuals and the names are all its own.
 
 ## Principles
 
-- **Fun to play comes first.** Generous windows, no penalty for stray presses, and never silence.
+- **Fun to play comes first.** Generous windows, no penalty for stray presses, and never silence. A song starts full, as recorded.
 - **Fullness is the sound**, not an indicator. The meter only shows what you're hearing.
 - **The browser does the game.** Sound, picture, timing and scoring all run in the browser. The FM-1, on
   BeatBoxed's controller firmware, is the controller; its key lights (the next note) and its screen add colour,
@@ -129,21 +129,21 @@ a way it won't judge; on Expert the arrows are big, the first slice naming the k
 
 ## Fullness
 
-One number from 0 to 1 that moves slowly.
+**A song starts full and sounds as recorded** (David, 2026-12-11: "begin with the full mix and only subtract
+when significant amount of notes are missed"). Every tier plays from the first sample of the audio, the lead-in
+before beat 0 included, and nothing filters the stems.
 
-- Every judgement nudges a **target**: marvelous and perfect +0.035, great +0.028, good +0.018, miss -0.035. A stray press
-  counts for nothing. With these numbers, hitting about half the notes holds the music steady and anything
-  better fills it up. A song starts at 0.22.
-- The **meter** eases toward the target (time constant 1.2 s), so a single miss is never a cliff.
-- **Tiers** come and go on bar lines. A song's backing stems are grouped into four tiers: **core** (bass, keys,
-  strings: always playing, so the song keeps its harmony however badly it goes), **tier 2** (drums and percussion,
-  in at 0.2), **tier 3** (synths, guitars, brass, woodwinds, vocals, in at 0.45) and **full** (backing vocals and
-  effects, in at 0.7). A song's `fullness` can move those thresholds. A tier enters on the next bar line once
-  fullness reaches its threshold, fading in over a beat, and leaves only when fullness falls 0.06 below it,
-  fading out over two beats. The 0.06 gap keeps a tier from flickering in and out. Each tier also swells from 75%
-  level at its threshold to full 0.25 above it.
-- **The mix itself** follows the meter all the time: the backing goes through a low-pass filter that opens from
-  900 Hz at 0 to fully open at 0.75, so low fullness sounds close and muffled and high fullness open.
+- A song's stems are grouped into four tiers: **core** (bass, keys, strings: always playing, so the song keeps
+  its harmony however badly it goes), **tier 2** (drums and percussion), **tier 3** (synths, guitars, brass,
+  woodwinds, vocals) and **full** (backing vocals and effects).
+- **The miss pressure** decides when one goes: a miss adds 1, any hit takes 0.6 away (never below 0; at most 14).
+  Stray presses and holds don't count. At 8 the full tier goes, at 10 tier 3, at 12 tier 2; each comes back
+  once the pressure falls 3 below where it left. Changes happen on bar lines, fading over a beat.
+- **Tuned so a decent player never loses anything**: in a simulation of AuDHD's charts, a player hitting 80% on
+  Normal lost a tier in 0.4% of plays (for a moment), and a muted autoplay at 80% never did; one hitting half
+  the notes hears the song thinned most of the time, and hits bring the tiers back.
+- **The meter** (the picture's fullness: the corona, the stars, the FM-1's ring) shows the pressure: full at 0,
+  easing down as it builds (time constant 1.2 s), so the picture warns before the music thins.
 - **A miss mutes nothing** (as in DDR; David, 2026-12-11). Every stem, the vocals too, plays in its tier; the
   chart follows whichever instrument leads each section, so there is no one "lead" stem to take away. (Whether
   the followed stem should dip on a miss is David's call, not built.)
@@ -155,7 +155,7 @@ All of it is audio rendered beforehand, so the browser only plays and filters it
 - **Sync**: every stem of a song is decoded in full (Opus at 48 kHz, the context's own rate, so nothing is
   resampled) and started by one `start()` time on the audio clock, so they stay sample-locked for the whole song.
   The chart's clock is the same audio clock, through the song's StepMania-style timing (an offset and BPM changes).
-- **The chain**: the tiers, each through its gate and swell, then the fullness low-pass; then the knob filters (a high-pass, a low-pass and a peaking band, native BiquadFilters), the master
+- **The chain**: the tiers, each through its gate; then the knob filters (a high-pass, a low-pass and a peaking band, native BiquadFilters), the master
   volume and a safety limiter at -1.5 dB. The stems arrive mastered (the importer trims all tiers together to peak
   at -1 dBFS), so the limiter only catches a resonant sweep.
 - **The knobs** sweep those filters during a turn: K1 a high-pass rising (or a low-pass falling, turned the other
@@ -228,7 +228,7 @@ scores, and Play. From the FM-1: SELECT or K1-K4 scroll, ALGORITHM picks the lev
   press, the top one; on Easy a chord is its top note. The notes taken out still sound, played for the player.
 - **Holds**: a note written with `=` has a tail up the lane to where it can be let go. The head is judged like
   any note; the hold's end is a second part of the score: kept to the end (a quarter beat short still counts)
-  it is OK! and adds a little fullness, let go early it is NG. NG never breaks the combo or counts as a miss
+  it is OK!, let go early it is NG. NG never breaks the combo or counts as a miss
   (it only loses the full-combo lamp, and on the failure modes costs life). Held, the tail lights up and shortens into the key, and the FM-1's key stays lit.
   Releases come from the keyboard's key-up and the controller's note-off.
 

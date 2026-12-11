@@ -1,5 +1,6 @@
 // One play of one song: the clock, judging hits and turns, the fullness meter, the score. The sound is the song's
-// stems (player.js): fullness brings the tiers in and out, a turn sweeps the knobs' filters.
+// stems (player.js): the song starts full, as recorded, and only a real run of misses takes tiers away (the miss
+// pressure below); a turn sweeps the knobs' filters.
 
 import { StemPlayer } from './player.js';
 import { BLACK_GROUP } from './song.js';
@@ -18,12 +19,14 @@ export function gradeFor(score, failed) {
   if (failed) return 'E';
   return score >= 990000 ? 'AAA' : score >= 950000 ? 'AA' : score >= 900000 ? 'A' : score >= 800000 ? 'B' : score >= 700000 ? 'C' : 'D';
 }
-// What each judgement does to fullness. Tuned so that hitting about half the notes holds the music where it
-// is and anything better fills it up. Stray presses cost nothing.
-const GAIN = { marvelous: 0.035, perfect: 0.035, great: 0.028, good: 0.018, miss: -0.035 };
+// The miss pressure: a miss adds 1, a hit drains 0.6 (stray presses and holds cost nothing). It takes the top tier
+// away at 8, tier 3 at 10 and tier 2 at 12, and each comes back 3 below where it left; the core always plays.
+// Tuned (a simulation of AuDHD's charts) so that a player hitting 80% on Normal almost never loses anything
+// (0.4% of plays, for a moment), while one hitting half the notes hears the song thinned most of the time.
+const MISS_ADD = 1, HIT_DRAIN = 0.6, PRESSURE_MAX = 14, DROP_AT = [8, 10, 12], DROP_BACK = 3;
 // A hold: held to its end it is OK (its share of the score, and a little fullness); let go early it is NG, which
 // scores nothing for the hold but never breaks the combo (fun first).
-const HOLD_GAIN = 0.015, HOLD_SLACK = 0.25;   // (slack: beats short of the end that still count)
+const HOLD_SLACK = 0.25;   // (slack: beats short of the end that still count)
 // Failure (Setup, off unless chosen): 'life' drains a gauge on misses and fills it on good hits, and the song
 // ends when it empties; 'sudden' ends it on the first miss or dropped hold.
 const LIFE = { marvelous: 0.012, perfect: 0.01, great: 0.004, good: 0, miss: -0.08, ok: 0.006, ng: -0.04 };
@@ -31,7 +34,6 @@ const LIFE_START = 0.6;
 const FAIL_SECS = 2.4, FINISH_SECS = { none: 0.6, fc: 2.8 };   // (the fail and the full-combo moments, before the results)
 /** The picture's heat for a combo: tiers at 10, 25, 50 and 100 (render.js turns it into intensity). */
 const heatFor = (c) => (c >= 100 ? 1 : c >= 50 ? 0.8 : c >= 25 ? 0.6 : c >= 10 ? 0.4 : c * 0.03);
-const START_FULLNESS = 0.22;
 const LEAD_IN = 2.0;          // seconds from START to the first beat played
 
 export class Game {
@@ -43,9 +45,11 @@ export class Game {
     this.life = fail === 'sudden' ? 1 : LIFE_START;
     this.failed = false;
     this.knobMode = knobs ?? song.knobs ?? 'any';
-    this.target = START_FULLNESS;      // where the meter is heading
-    this.fullness = START_FULLNESS;    // the slow-moving meter itself
-    this.peak = START_FULLNESS;
+    this.pressure = 0;                 // the miss pressure (above)
+    this.drop = 0;                     // how many tiers it has taken away
+    this.target = 1;                   // where the picture's fullness meter is heading (it follows the pressure)
+    this.fullness = 1;                 // the slow-moving meter itself
+    this.peak = 1;
     this.score = 0; this.combo = 0; this.maxCombo = 0;
     this.counts = { marvelous: 0, perfect: 0, great: 0, good: 0, miss: 0, ok: 0, ng: 0 };
     this.flashes = [];                 // recent judgements, for the screen
@@ -54,7 +58,7 @@ export class Game {
     this.holds = [];                   // notes being held down now: { note, row, index }
     this.milestone = null;
     this.heat = 0; this.lastMiss = -1e9;
-    this.seq = new StemPlayer(engine, song, stems, () => this.fullness);   // (seq: the picture reads its states and changes)
+    this.seq = new StemPlayer(engine, song, stems, () => this.drop);   // (seq: the picture reads its states and changes)
   }
 
   /** fromBar (debugging, chart writing): start partway in; the notes before it are left out. */
@@ -103,7 +107,10 @@ export class Game {
   judge(note, j, dtSec) {
     note.judged = j;
     this.account(j);
-    this.target = Math.min(1, Math.max(0, this.target + GAIN[j]));
+    this.pressure = j === 'miss' ? Math.min(PRESSURE_MAX, this.pressure + MISS_ADD) : Math.max(0, this.pressure - HIT_DRAIN);
+    while (this.drop < DROP_AT.length && this.pressure >= DROP_AT[this.drop]) this.drop++;
+    while (this.drop > 0 && this.pressure < DROP_AT[this.drop - 1] - DROP_BACK) this.drop--;
+    this.target = 1 - this.pressure / PRESSURE_MAX;
     const now = performance.now();
     if (j === 'miss') {
       this.combo = 0; this.lastMiss = now;               // (the music plays on: DDR's way, a miss mutes nothing)
@@ -170,7 +177,6 @@ export class Game {
     this.holds.splice(this.holds.indexOf(h), 1);
     n.holding = false; n.holdEnd = full ? n.end : Math.max(n.beat, b); n.held = full ? 'full' : 'dropped';
     this.account(full ? 'ok' : 'ng');
-    if (full) this.target = Math.min(1, this.target + HOLD_GAIN);
     this.flashes.push({ j: full ? 'ok' : 'ng', row: n.row, key: n.key, zone: n.zone, group: n.group, at: performance.now(), dt: 0 });
     if (this.flashes.length > 16) this.flashes.shift();
   }

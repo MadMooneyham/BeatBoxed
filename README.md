@@ -73,10 +73,10 @@ you play from the keyboard.
 
 - `index.html`, `css/`: the page
 - `js/main.js`: menus, installing the controller firmware, the tap test, starting a track, the FM-1's lights
-- `js/game.js`: the clock, judging, fullness, score
+- `js/game.js`: the clock, judging, the miss pressure that thins the music, score
 - `js/stems.js`: the audio engine (one AudioContext, a safety limiter) and the loading and decoding of a song's stems
 - `js/player.js`: plays a song's stems sample-locked on the audio clock: the tiers fading in and out on bar lines
-  with fullness, the knob turns sweeping filters, the tape stop on a fail (a miss mutes nothing, as in DDR)
+  as the misses build up (a song starts full), the knob turns sweeping filters, the tape stop on a fail (a miss mutes nothing, as in DDR)
 - `js/song.js`: reads a song folder and turns a level's chart into notes; the levels and the tempo map
 - `js/levels.js`: makes the charts from the import's notes (shared by `tools/make-charts.mjs` and the editor);
   `js/theory.js`: scales

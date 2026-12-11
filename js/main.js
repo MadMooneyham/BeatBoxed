@@ -313,7 +313,7 @@ function toFM1(g, now) {
   if (g.milestone && g.milestone !== seenMilestone) { seenMilestone = g.milestone; link.moment(6); }
 }
 
-// Debug: ?autoplay plays the chart by itself (?autoplay=0.6 hits only 60% of the notes, to hear fullness fall).
+// Debug: ?autoplay plays the chart by itself (?autoplay=0.6 hits only 60% of the notes, to hear the tiers go).
 // ?from=<bar> starts a song partway in. ?knobs keeps the level's knob turns without an FM-1.
 const AUTOPLAY = params.has('autoplay') ? params.get('autoplay') || '1' : null;   // (a bare ?autoplay: every note)
 const FORCE_KNOBS = params.has('knobs');

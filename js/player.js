@@ -1,5 +1,6 @@
 // Plays a song's stems together on the audio clock, and shapes them from the playing:
-//   fullness  the tiers (core, tier 2, tier 3, full) come in and go out on bar lines; the core always plays
+//   the tiers (core, tier 2, tier 3, full) all play from the first sample, so a song starts as it was recorded;
+//             only a real run of misses takes them away, the top one first, on bar lines (the core never goes)
 //   the knobs filter the music (native BiquadFilters): a turn sweeps them with the player's hand
 // As in DDR, a miss never mutes the music: the chart follows whichever stem leads a section, and every stem
 // (the vocals too) plays in its tier.
@@ -8,7 +9,6 @@
 import { TIERS, TIER_ENTER, TIER_NAMES } from './song.js';
 
 const LOOKAHEAD = 0.15;   // seconds of bar lines decided ahead
-const HYST = 0.06;        // a tier leaves only when fullness falls this far below where it comes in
 
 // The knobs' sounds. Each turn starts from the music as it is and sweeps one way, then the filters glide back
 // once the turn is over. ↻ (dir 1) lifts, ↺ (dir -1) sinks. Each knob its own, so learning the knobs is also
@@ -27,9 +27,9 @@ export const KNOB_SOUNDS = [
 const NEUTRAL = { hp: 20, hpQ: 0.7, lp: 20000, lpQ: 0.7, pk: 1000, pkGain: 0, pkQ: 1 };
 
 export class StemPlayer {
-  /** stems: StemEngine.load's result; getFullness: () => 0..1 */
-  constructor(engine, song, stems, getFullness) {
-    this.e = engine; this.song = song; this.getFullness = getFullness;
+  /** stems: StemEngine.load's result; getDrop: () => how many tiers the misses have taken away (0: all play) */
+  constructor(engine, song, stems, getDrop = () => 0) {
+    this.e = engine; this.song = song; this.getDrop = getDrop;
     const ctx = engine.ctx, def = song.def;
     this.out = ctx.createGain();                       // (everything; a failed song slows and fades out here)
     // the knobs' filters, on everything
@@ -39,20 +39,19 @@ export class StemPlayer {
     this.setKnobFilters(NEUTRAL, 0);
     this.mix = ctx.createGain();
     this.mix.connect(this.hp).connect(this.lp).connect(this.pk).connect(this.out).connect(engine.out);
-    // the backing: fullness is also its brightness (a low-pass that opens as the music fills)
     this.backing = ctx.createGain();
-    this.tone = Object.assign(ctx.createBiquadFilter(), { type: 'lowpass' });
-    this.tone.Q.value = 0.5; this.tone.frequency.value = 20000;
-    this.backing.connect(this.tone).connect(this.mix);
+    this.backing.connect(this.mix);
     const enter = { ...TIER_ENTER, ...(def.fullness ?? {}) };
     this.tiers = TIERS.filter((t) => stems[t]?.length).map((t) => {
       const gate = ctx.createGain(), swell = ctx.createGain();
       const core = t === 'core';
-      gate.gain.value = core ? 1 : 0; swell.gain.value = 0.75;
+      gate.gain.value = 1; swell.gain.value = 1;          // (every tier from the start: the song as recorded)
       gate.connect(swell).connect(this.backing);
       const names = stems[t].flatMap((s) => s.from ?? []);
-      return { tier: t, name: names.length ? names.join(' & ') : TIER_NAMES[t], core, enter: core ? 0 : enter[t], gate, swell, on: core, stems: stems[t] };
+      return { tier: t, name: names.length ? names.join(' & ') : TIER_NAMES[t], core, enter: core ? 0 : enter[t], gate, swell, on: true, stems: stems[t] };
     });
+    // which tier goes first: the top (full), then tier 3, then tier 2
+    this.tiers.filter((t) => !t.core).reverse().forEach((t, i) => { t.rank = i + 1; });
     if (!this.tiers.some((t) => t.core) && this.tiers[0]) Object.assign(this.tiers[0], { core: true, enter: 0, on: true });
     this.leadStems = stems.lead ?? [];                 // (BeatBoxed Next's first format had a lead stem: it always plays)
     this.sources = [];
@@ -70,7 +69,8 @@ export class StemPlayer {
     const ctx = this.e.ctx, song = this.song;
     this.t0 = t0;
     const audioZero = t0 - song.offset;                // (the clock time the audio's first sample would play at)
-    const from = Math.max(0, song.offset + song.secAt(fromBeat));   // (where in the audio we start)
+    // (where in the audio we start: from the top, its very first sample, the lead-in before beat 0 included)
+    const from = fromBeat > 0 ? Math.max(0, song.offset + song.secAt(fromBeat)) : 0;
     const at = Math.max(ctx.currentTime + 0.02, audioZero + from);
     const pos = at - audioZero;
     const play = (s, dest) => {
@@ -105,12 +105,8 @@ export class StemPlayer {
     for (const s of this.sources) { try { s.stop(now + secs + 0.5); } catch { /* */ } }
   }
 
-  /** Every frame: fullness shapes the sound between the bar lines (the backing's brightness, each tier's swell). */
-  shape(f) {
-    const now = this.e.ctx.currentTime;
-    this.tone.frequency.setTargetAtTime(Math.min(20000, 900 * Math.pow(24, f / 0.75)), now, 0.25);   // (900 Hz .. open from 0.75)
-    for (const t of this.tiers) t.swell.gain.setTargetAtTime(0.75 + 0.25 * Math.min(1, Math.max(0, (f - t.enter) / 0.25)), now, 0.3);
-  }
+  /** (Fullness no longer filters the sound: the stems play as recorded.) */
+  shape() {}
 
   /** Which tiers are playing, for the picture (the drawn screen's dots). */
   states() { return this.tiers.map((t) => ({ name: t.name, core: t.core, enter: t.enter, on: t.on })); }
@@ -118,17 +114,16 @@ export class StemPlayer {
   tick() {
     const ctx = this.e.ctx, song = this.song, horizon = ctx.currentTime + LOOKAHEAD;
     while (this.nextBar < song.bars.length && this.time(song.bars[this.nextBar].startBeat) < horizon) {
-      const bar = song.bars[this.nextBar++], t = Math.max(ctx.currentTime, this.time(bar.startBeat)), f = this.getFullness();
+      const bar = song.bars[this.nextBar++], t = Math.max(ctx.currentTime, this.time(bar.startBeat)), drop = this.getDrop();
       for (const l of this.tiers) {
         if (l.core) continue;
-        const want = l.on ? f >= l.enter - HYST : f >= l.enter;
+        const want = l.rank > drop;
         if (want === l.on) continue;
         l.on = want;
         const g = l.gate.gain;
         if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(t); else { g.cancelScheduledValues(t); g.setValueAtTime(want ? 0 : 1, t); }
-        const fade = (want ? 1 : 2) * song.spbAt(bar.startBeat);   // (in over a beat, out over two)
-        g.linearRampToValueAtTime(want ? 1 : 0, t + fade);
-        this.changes.push({ name: l.name, on: want, t });
+        g.linearRampToValueAtTime(want ? 1 : 0, t + song.spbAt(bar.startBeat));   // (a gentle fade over a beat)
+        this.changes.push({ name: l.name, on: want, t, beat: bar.startBeat });
       }
     }
   }

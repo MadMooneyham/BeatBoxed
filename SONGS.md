@@ -2,8 +2,9 @@
 
 BeatBoxed Next works the StepMania way: each song is a folder of audio that was rendered beforehand, plus a chart
 for each level. Nothing is synthesized during play. The audio is split into **stems**, grouped into four
-**fullness tiers** that come and go as you play well or badly. As in DDR, a miss never mutes the music: every
-stem, the vocals too, plays in its tier.
+**fullness tiers**. A song starts full, every tier playing from the audio's first sample, and only a real run
+of misses takes tiers away (the top one first; the core never goes), bringing them back as the player recovers
+(DESIGN.md, "Fullness"). A single miss never mutes anything.
 
 The chart follows the music the way a DDR chart does: section by section, it follows whichever instrument leads
 there, and each level can follow its own (Easy the bass, Normal the hook, Expert the busiest part). The vocal
@@ -82,7 +83,7 @@ Every audio file starts at the same moment, so they play sample-locked from one 
 - **stems**: each tier is a list, so a tier can also hold several files with a `gain` each. The importer mixes
   each tier into one file, which keeps downloads and decoding small. `from` only records which Suno stems went in.
   (A song from the first BeatBoxed Next format may still have a `lead` stem: it simply always plays.)
-- **fullness** (optional) sets the level at which each tier comes in. The defaults are above. Core always plays.
+- **fullness** (optional) is from the first format and no longer used: every tier plays from the start.
 - **sections** split the song into parts, each starting on a bar. `follow` says which stem each level's notes
   come from there. A level without an entry follows the same stem as the level above it (Expert, then Hard,
   Normal, Easy), so a stem is written only where a level differs. The menu's preview starts at the first section
@@ -287,4 +288,4 @@ Notes can't go before beat 0, which is the lead-in.
 
 `?mute` on the game or the editor runs everything (the meters move, the stems play) and nothing reaches the
 speakers. With `?autoplay` the chart plays itself; `?autoplay=0.7` hits about 70% of the notes, so you can watch
-fullness come and go; `?knobs` keeps the level's knob turns without an FM-1; `?from=40` starts at bar 40.
+the tiers go and come back; `?knobs` keeps the level's knob turns without an FM-1; `?from=40` starts at bar 40.
