@@ -1,0 +1,88 @@
+{
+ "format": 2,
+ "level": "easy",
+ "source": "generated",
+ "edited": false,
+ "warnings": [],
+ "flags": [
+  {
+   "beat": 18,
+   "why": "Bass: only the MIDI has this note"
+  },
+  {
+   "beat": 20,
+   "why": "Bass: the audio hears pitch 46, the MIDI 27"
+  },
+  {
+   "beat": 22,
+   "why": "Bass: only the MIDI has this note"
+  },
+  {
+   "beat": 24,
+   "why": "Bass: only the MIDI has this note"
+  },
+  {
+   "beat": 40,
+   "why": "Bass: only the MIDI has this note"
+  },
+  {
+   "beat": 48,
+   "why": "Bass: the audio hears pitch 26, the MIDI 27"
+  },
+  {
+   "beat": 50,
+   "why": "Bass: only the MIDI has this note"
+  },
+  {
+   "beat": 54,
+   "why": "Bass: only the MIDI has this note"
+  },
+  {
+   "beat": 64,
+   "why": "Bass: only the MIDI has this note"
+  },
+  {
+   "beat": 80,
+   "why": "Bass: only the MIDI has this note"
+  },
+  {
+   "beat": 208,
+   "why": "Bass: only the MIDI has this note"
+  }
+ ],
+ "notes": [
+  {"beat":12,"end":16,"turn":1,"dir":"cw"},
+  {"beat":18,"w":1,"z":1,"p":26},
+  {"beat":20,"w":13,"z":4,"p":46},
+  {"beat":22,"w":2,"z":1,"p":27},
+  {"beat":24,"w":2,"z":1,"p":27},
+  {"beat":32,"w":3,"z":2,"p":29},
+  {"beat":34,"w":2,"z":1,"p":27},
+  {"beat":36,"w":9,"z":3,"p":39},
+  {"beat":40,"w":2,"z":1,"p":27},
+  {"beat":42,"end":44,"turn":2,"dir":"ccw"},
+  {"beat":48,"w":1,"z":1,"p":26},
+  {"beat":50,"w":2,"z":1,"p":27},
+  {"beat":54,"w":2,"z":1,"p":27},
+  {"beat":64,"w":2,"z":1,"p":27},
+  {"beat":70,"w":2,"z":1,"p":27},
+  {"beat":73,"w":10,"z":4,"p":41},
+  {"beat":77,"end":79,"turn":3,"dir":"cw"},
+  {"beat":80,"w":7,"z":3,"p":24},
+  {"beat":106,"end":108,"turn":4,"dir":"cw"},
+  {"beat":111,"w":13,"z":4,"p":46},
+  {"beat":132,"w":9,"z":3,"p":39},
+  {"beat":150,"w":9,"z":3,"p":40},
+  {"beat":161,"w":3,"z":2,"p":29},
+  {"beat":171,"end":175,"turn":1,"dir":"cw"},
+  {"beat":178,"w":9,"z":3,"p":40},
+  {"beat":180,"w":2,"z":2,"p":28},
+  {"beat":196,"w":16,"z":4,"p":63},
+  {"beat":198,"w":16,"z":4,"p":51},
+  {"beat":208,"w":4,"z":3,"p":31},
+  {"beat":238,"w":11,"z":4,"p":55},
+  {"beat":240,"w":4,"z":3,"p":31},
+  {"beat":252,"w":5,"z":3,"p":32},
+  {"beat":272,"end":274,"turn":2,"dir":"ccw"}
+ ]
+}

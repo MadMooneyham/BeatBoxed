@@ -1,0 +1,136 @@
+{
+ "format": 2,
+ "id": "bacchanale-trip-hop",
+ "kind": "classic",
+ "title": "Bacchanale",
+ "artist": "Camille Saint-Saëns",
+ "credit": "",
+ "after": "Camille Saint-Saëns, Samson et Dalila (1877)",
+ "genre": "Trip hop",
+ "vibe": "",
+ "key": "D harmonic minor",
+ "theme": {
+  "scene": "eclipse",
+  "hues": [
+   280,
+   190
+  ],
+  "corona": 300
+ },
+ "length": 178.59,
+ "timing": {
+  "offset": 0.1609,
+  "bpms": [
+   {
+    "beat": 0,
+    "bpm": 88.8
+   }
+  ],
+  "meter": [
+   {
+    "beat": 0,
+    "beats": 4
+   }
+  ]
+ },
+ "stems": {
+  "core": [
+   {
+    "file": "audio/core.ogg",
+    "from": [
+     "Bass",
+     "Piano"
+    ]
+   }
+  ],
+  "tier2": [
+   {
+    "file": "audio/tier2.ogg",
+    "from": [
+     "Drums"
+    ]
+   }
+  ],
+  "tier3": [
+   {
+    "file": "audio/tier3.ogg",
+    "from": [
+     "Brass and winds",
+     "Guitar",
+     "Other",
+     "Synth"
+    ]
+   }
+  ],
+  "full": [
+   {
+    "file": "audio/full.ogg",
+    "from": [
+     "Flutes"
+    ]
+   }
+  ]
+ },
+ "sections": [
+  {
+   "beat": 0,
+   "name": "intro",
+   "follow": {
+    "expert": "Guitar",
+    "normal": "Synth",
+    "easy": "Bass"
+   }
+  },
+  {
+   "beat": 32,
+   "name": "verse",
+   "follow": {
+    "expert": "Guitar",
+    "easy": "Bass"
+   }
+  },
+  {
+   "beat": 112,
+   "name": "chorus",
+   "follow": {
+    "expert": "Synth",
+    "easy": "Bass"
+   }
+  },
+  {
+   "beat": 144,
+   "name": "break",
+   "follow": {
+    "expert": "Synth",
+    "easy": "Bass"
+   }
+  },
+  {
+   "beat": 160,
+   "name": "chorus",
+   "follow": {
+    "expert": "Synth",
+    "easy": "Bass"
+   }
+  },
+  {
+   "beat": 192,
+   "name": "outro",
+   "follow": {
+    "expert": "Synth",
+    "normal": "Guitar",
+    "easy": "Bass"
+   }
+  }
+ ],
+ "levelDensity": {
+  "hard": {
+   "beats": 0.25,
+   "secs": 0.22
+  },
+  "normal": {
+   "beats": 1,
+   "secs": 0.4
+  }
+ }
+}

@@ -1,0 +1,151 @@
+{
+ "format": 2,
+ "id": "swan-lake-trap",
+ "kind": "classic",
+ "title": "Swan Lake (Trap)",
+ "artist": "Pyotr Ilyich Tchaikovsky",
+ "credit": "",
+ "after": "Pyotr Ilyich Tchaikovsky, Swan Lake (1876)",
+ "genre": "Trap",
+ "vibe": "",
+ "key": "B harmonic minor",
+ "theme": {
+  "scene": "eclipse",
+  "hues": [
+   280,
+   190
+  ],
+  "corona": 300
+ },
+ "length": 169.59,
+ "timing": {
+  "offset": 1.6545,
+  "bpms": [
+   {
+    "beat": 0,
+    "bpm": 140
+   }
+  ],
+  "meter": [
+   {
+    "beat": 0,
+    "beats": 4
+   }
+  ]
+ },
+ "stems": {
+  "core": [
+   {
+    "file": "audio/core.ogg",
+    "from": [
+     "Bass"
+    ]
+   }
+  ],
+  "tier2": [
+   {
+    "file": "audio/tier2.ogg",
+    "from": [
+     "Drums"
+    ]
+   }
+  ],
+  "tier3": [
+   {
+    "file": "audio/tier3.ogg",
+    "from": [
+     "Brass and winds",
+     "Other",
+     "Synth"
+    ]
+   }
+  ],
+  "full": [
+   {
+    "file": "audio/full.ogg",
+    "from": [
+     "Sound effects"
+    ]
+   }
+  ]
+ },
+ "sections": [
+  {
+   "beat": 0,
+   "name": "intro",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 32,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth",
+    "normal": "Bass"
+   }
+  },
+  {
+   "beat": 48,
+   "name": "chorus",
+   "follow": {
+    "expert": "Synth",
+    "normal": "Bass"
+   }
+  },
+  {
+   "beat": 160,
+   "name": "chorus",
+   "follow": {
+    "expert": "Synth",
+    "normal": "Bass"
+   }
+  },
+  {
+   "beat": 176,
+   "name": "verse",
+   "follow": {
+    "expert": "Other",
+    "normal": "Bass"
+   }
+  },
+  {
+   "beat": 192,
+   "name": "chorus",
+   "follow": {
+    "expert": "Synth",
+    "normal": "Bass"
+   }
+  },
+  {
+   "beat": 288,
+   "name": "break",
+   "follow": {
+    "expert": "Synth",
+    "normal": "Other"
+   }
+  },
+  {
+   "beat": 304,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth",
+    "normal": "Bass"
+   }
+  },
+  {
+   "beat": 368,
+   "name": "outro",
+   "follow": {
+    "expert": "Synth",
+    "normal": "Other"
+   }
+  }
+ ],
+ "levelDensity": {
+  "hard": {
+   "beats": 0.25,
+   "secs": 0.22
+  }
+ }
+}

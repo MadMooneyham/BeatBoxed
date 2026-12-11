@@ -1,0 +1,156 @@
+{
+ "format": 2,
+ "id": "the-entertainer-melodic-dubstep",
+ "kind": "classic",
+ "title": "The Entertainer",
+ "artist": "Scott Joplin",
+ "credit": "",
+ "after": "Scott Joplin, The Entertainer (1902)",
+ "genre": "Melodic dubstep",
+ "vibe": "",
+ "key": "C major",
+ "theme": {
+  "scene": "eclipse",
+  "hues": [
+   280,
+   190
+  ],
+  "corona": 300
+ },
+ "length": 173.11,
+ "timing": {
+  "offset": 0.2061,
+  "bpms": [
+   {
+    "beat": 0,
+    "bpm": 124.86
+   }
+  ],
+  "meter": [
+   {
+    "beat": 0,
+    "beats": 4
+   }
+  ]
+ },
+ "stems": {
+  "core": [
+   {
+    "file": "audio/core.ogg",
+    "from": [
+     "Bass",
+     "Piano"
+    ]
+   }
+  ],
+  "tier2": [
+   {
+    "file": "audio/tier2.ogg",
+    "from": [
+     "Drums"
+    ]
+   }
+  ],
+  "tier3": [
+   {
+    "file": "audio/tier3.ogg",
+    "from": [
+     "Other",
+     "Synth"
+    ]
+   }
+  ],
+  "full": [
+   {
+    "file": "audio/full.ogg",
+    "from": [
+     "Sound effects"
+    ]
+   }
+  ]
+ },
+ "sections": [
+  {
+   "beat": 0,
+   "name": "intro",
+   "follow": {
+    "expert": "Synth",
+    "easy": "Bass"
+   }
+  },
+  {
+   "beat": 32,
+   "name": "break",
+   "follow": {
+    "expert": "Synth",
+    "easy": "Bass"
+   }
+  },
+  {
+   "beat": 80,
+   "name": "chorus",
+   "follow": {
+    "expert": "Synth",
+    "easy": "Bass"
+   }
+  },
+  {
+   "beat": 176,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth",
+    "easy": "Bass"
+   }
+  },
+  {
+   "beat": 192,
+   "name": "chorus",
+   "follow": {
+    "expert": "Synth",
+    "easy": "Bass"
+   }
+  },
+  {
+   "beat": 240,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth",
+    "easy": "Bass"
+   }
+  },
+  {
+   "beat": 288,
+   "name": "chorus",
+   "follow": {
+    "expert": "Synth",
+    "easy": "Bass"
+   }
+  },
+  {
+   "beat": 320,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth",
+    "easy": "Bass"
+   }
+  },
+  {
+   "beat": 336,
+   "name": "outro",
+   "follow": {
+    "expert": "Synth",
+    "easy": "Bass"
+   }
+  }
+ ],
+ "levelDensity": {
+  "hard": {
+   "beats": 0.25,
+   "secs": 0.22
+  },
+  "normal": {
+   "beats": 1,
+   "secs": 0.4
+  }
+ }
+}

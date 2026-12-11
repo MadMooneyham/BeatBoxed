@@ -1,0 +1,142 @@
+{
+ "format": 2,
+ "id": "ode-to-joy-organic-house",
+ "kind": "classic",
+ "title": "Ode to Joy",
+ "artist": "Ludwig van Beethoven",
+ "credit": "",
+ "after": "Ludwig van Beethoven, Symphony No. 9 (1824)",
+ "genre": "Organic house",
+ "vibe": "",
+ "key": "D major",
+ "theme": {
+  "scene": "eclipse",
+  "hues": [
+   280,
+   190
+  ],
+  "corona": 300
+ },
+ "length": 188.75,
+ "timing": {
+  "offset": 0.0416,
+  "bpms": [
+   {
+    "beat": 0,
+    "bpm": 92.54
+   }
+  ],
+  "meter": [
+   {
+    "beat": 0,
+    "beats": 4
+   }
+  ]
+ },
+ "stems": {
+  "core": [
+   {
+    "file": "audio/core.ogg",
+    "from": [
+     "Bass",
+     "Piano"
+    ]
+   }
+  ],
+  "tier2": [
+   {
+    "file": "audio/tier2.ogg",
+    "from": [
+     "Drums"
+    ]
+   }
+  ],
+  "tier3": [
+   {
+    "file": "audio/tier3.ogg",
+    "from": [
+     "Guitar",
+     "Lead",
+     "Synth",
+     "Vocal"
+    ]
+   }
+  ],
+  "full": [
+   {
+    "file": "audio/full.ogg",
+    "from": [
+     "Backing vocal",
+     "Sound effects"
+    ]
+   }
+  ]
+ },
+ "sections": [
+  {
+   "beat": 0,
+   "name": "intro",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 16,
+   "name": "break",
+   "follow": {
+    "expert": "Synth",
+    "easy": "Bass"
+   }
+  },
+  {
+   "beat": 80,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth",
+    "easy": "Bass"
+   }
+  },
+  {
+   "beat": 160,
+   "name": "chorus",
+   "follow": {
+    "expert": "Synth",
+    "easy": "Bass"
+   }
+  },
+  {
+   "beat": 176,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth",
+    "easy": "Bass"
+   }
+  },
+  {
+   "beat": 224,
+   "name": "chorus",
+   "follow": {
+    "expert": "Synth",
+    "easy": "Bass"
+   }
+  },
+  {
+   "beat": 272,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth",
+    "easy": "Bass"
+   }
+  }
+ ],
+ "levelDensity": {
+  "hard": {
+   "beats": 0.25,
+   "secs": 0.22
+  },
+  "normal": {
+   "beats": 1,
+   "secs": 0.4
+  }
+ }
+}

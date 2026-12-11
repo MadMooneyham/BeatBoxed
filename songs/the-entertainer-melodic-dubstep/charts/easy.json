@@ -1,0 +1,130 @@
+{
+ "format": 2,
+ "level": "easy",
+ "source": "generated",
+ "edited": false,
+ "warnings": [],
+ "flags": [
+  {
+   "beat": 100,
+   "why": "Bass: only the MIDI has this note"
+  },
+  {
+   "beat": 108,
+   "why": "Bass: only the MIDI has this note"
+  },
+  {
+   "beat": 112,
+   "why": "Bass: only the MIDI has this note"
+  },
+  {
+   "beat": 115,
+   "why": "Bass: only the MIDI has this note"
+  },
+  {
+   "beat": 138,
+   "why": "Bass: only the MIDI has this note"
+  },
+  {
+   "beat": 151,
+   "why": "Bass: only the MIDI has this note"
+  },
+  {
+   "beat": 175,
+   "why": "Bass: only the MIDI has this note"
+  },
+  {
+   "beat": 199,
+   "why": "Bass: only the MIDI has this note"
+  },
+  {
+   "beat": 204,
+   "why": "Bass: only the MIDI has this note"
+  },
+  {
+   "beat": 208,
+   "why": "Bass: only the MIDI has this note"
+  },
+  {
+   "beat": 229,
+   "why": "Bass: only the MIDI has this note"
+  },
+  {
+   "beat": 231,
+   "why": "Bass: only the MIDI has this note"
+  },
+  {
+   "beat": 234,
+   "why": "Bass: only the MIDI has this note"
+  },
+  {
+   "beat": 324,
+   "why": "Bass: only the MIDI has this note"
+  }
+ ],
+ "notes": [
+  {"beat":20,"w":8,"z":3,"end":23.25,"p":36},
+  {"beat":29,"w":9,"z":4,"p":38},
+  {"beat":32,"w":5,"z":1,"p":31},
+  {"beat":34,"w":5,"z":1,"p":31},
+  {"beat":36,"w":1,"z":1,"p":24},
+  {"beat":52,"w":8,"z":3,"p":36},
+  {"beat":68,"w":8,"z":3,"p":36},
+  {"beat":70,"w":8,"z":3,"p":36},
+  {"beat":76,"w":8,"z":3,"p":36},
+  {"beat":80,"end":82,"turn":1,"dir":"cw"},
+  {"beat":83,"w":9,"z":4,"p":38},
+  {"beat":86,"w":8,"z":3,"p":36},
+  {"beat":88,"w":5,"z":1,"p":31},
+  {"beat":96,"w":5,"z":1,"p":31},
+  {"beat":100,"w":1,"z":1,"p":24},
+  {"beat":102,"w":8,"z":3,"p":36},
+  {"beat":108,"w":8,"z":3,"p":36},
+  {"beat":112,"w":1,"z":1,"end":114.5,"p":24},
+  {"beat":115,"w":1,"z":1,"p":24},
+  {"beat":118,"w":6,"z":2,"p":33},
+  {"beat":120,"w":3,"z":1,"end":123,"p":30},
+  {"beat":132,"w":8,"z":3,"p":36},
+  {"beat":134,"w":8,"z":3,"p":36},
+  {"beat":138,"w":8,"z":3,"p":36},
+  {"beat":151,"w":5,"z":1,"p":31},
+  {"beat":154,"w":8,"z":3,"p":36},
+  {"beat":160,"w":5,"z":1,"p":31},
+  {"beat":162,"w":5,"z":1,"p":31},
+  {"beat":167,"w":8,"z":3,"p":36},
+  {"beat":172,"w":8,"z":3,"p":36},
+  {"beat":175,"w":5,"z":1,"p":31},
+  {"beat":199,"w":4,"z":1,"p":29},
+  {"beat":204,"w":8,"z":3,"p":36},
+  {"beat":208,"w":8,"z":3,"p":36},
+  {"beat":210,"w":8,"z":3,"p":36},
+  {"beat":229,"w":4,"z":1,"p":29},
+  {"beat":231,"w":4,"z":1,"p":29},
+  {"beat":234,"w":4,"z":1,"p":29},
+  {"beat":237,"w":8,"z":3,"p":36},
+  {"beat":242,"w":8,"z":3,"p":36},
+  {"beat":254,"end":256,"turn":2,"dir":"ccw"},
+  {"beat":272,"w":15,"z":4,"end":275.5,"p":48},
+  {"beat":276,"w":8,"z":3,"p":36},
+  {"beat":284,"w":9,"z":4,"p":38},
+  {"beat":288,"w":5,"z":1,"end":290.75,"p":31},
+  {"beat":292,"w":8,"z":3,"p":36},
+  {"beat":294,"w":8,"z":3,"p":36},
+  {"beat":296,"w":8,"z":3,"p":36},
+  {"beat":298,"w":8,"z":3,"p":36},
+  {"beat":300,"w":8,"z":3,"p":36},
+  {"beat":302,"w":8,"z":3,"p":36},
+  {"beat":304,"w":8,"z":3,"p":36},
+  {"beat":306,"w":8,"z":3,"p":36},
+  {"beat":308,"w":15,"z":4,"p":48},
+  {"beat":310,"w":8,"z":3,"p":36},
+  {"beat":312,"w":8,"z":3,"p":36},
+  {"beat":314,"w":8,"z":3,"p":36},
+  {"beat":316,"w":16,"z":4,"end":320,"p":50},
+  {"beat":324,"w":8,"z":3,"p":36},
+  {"beat":332,"w":8,"z":3,"p":36},
+  {"beat":336,"w":8,"z":3,"p":36},
+  {"beat":338,"w":1,"z":1,"p":24},
+  {"beat":354,"end":358,"turn":3,"dir":"cw"}
+ ]
+}

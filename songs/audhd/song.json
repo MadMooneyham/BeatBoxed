@@ -1,0 +1,154 @@
+{
+ "format": 2,
+ "id": "audhd",
+ "kind": "original",
+ "title": "AuDHD",
+ "artist": "",
+ "credit": "",
+ "genre": "",
+ "vibe": "",
+ "key": "E harmonic minor",
+ "theme": {
+  "scene": "eclipse",
+  "hues": [
+   280,
+   190
+  ],
+  "corona": 300
+ },
+ "length": 182.76,
+ "timing": {
+  "offset": 0.3602,
+  "bpms": [
+   {
+    "beat": 0,
+    "bpm": 91
+   }
+  ],
+  "meter": [
+   {
+    "beat": 0,
+    "beats": 4
+   }
+  ]
+ },
+ "stems": {
+  "core": [
+   {
+    "file": "audio/core.ogg",
+    "from": [
+     "Bass",
+     "Keyboard"
+    ]
+   }
+  ],
+  "tier2": [
+   {
+    "file": "audio/tier2.ogg",
+    "from": [
+     "Drums",
+     "Percussion"
+    ]
+   }
+  ],
+  "tier3": [
+   {
+    "file": "audio/tier3.ogg",
+    "from": [
+     "Brass",
+     "Guitar",
+     "Synth",
+     "Vocals",
+     "Woodwinds"
+    ]
+   }
+  ],
+  "full": [
+   {
+    "file": "audio/full.ogg",
+    "from": [
+     "Backing Vocals",
+     "FX"
+    ]
+   }
+  ]
+ },
+ "sections": [
+  {
+   "beat": 0,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth",
+    "easy": "Bass"
+   }
+  },
+  {
+   "beat": 16,
+   "name": "break",
+   "follow": {
+    "expert": "Guitar"
+   }
+  },
+  {
+   "beat": 32,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth",
+    "normal": "Keyboard",
+    "easy": "Brass"
+   }
+  },
+  {
+   "beat": 64,
+   "name": "break",
+   "follow": {
+    "expert": "Keyboard",
+    "normal": "Synth",
+    "easy": "Bass"
+   }
+  },
+  {
+   "beat": 80,
+   "name": "chorus",
+   "follow": {
+    "expert": "Synth",
+    "easy": "Bass"
+   }
+  },
+  {
+   "beat": 112,
+   "name": "verse",
+   "follow": {
+    "expert": "Keyboard",
+    "easy": "Synth"
+   }
+  },
+  {
+   "beat": 160,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth",
+    "easy": "Bass"
+   }
+  },
+  {
+   "beat": 192,
+   "name": "chorus",
+   "follow": {
+    "expert": "Keyboard",
+    "normal": "Synth",
+    "easy": "Bass"
+   }
+  }
+ ],
+ "levelDensity": {
+  "hard": {
+   "beats": 0.25,
+   "secs": 0.22
+  },
+  "normal": {
+   "beats": 1,
+   "secs": 0.4
+  }
+ }
+}

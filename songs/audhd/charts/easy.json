@@ -1,0 +1,152 @@
+{
+ "format": 2,
+ "level": "easy",
+ "source": "generated",
+ "edited": false,
+ "warnings": [],
+ "flags": [
+  {
+   "beat": 16,
+   "why": "Guitar: the audio hears pitch 68, the MIDI 47"
+  },
+  {
+   "beat": 36,
+   "why": "Brass: only the MIDI has this note"
+  },
+  {
+   "beat": 64,
+   "why": "Bass: the audio hears pitch 47, the MIDI 28"
+  },
+  {
+   "beat": 68,
+   "why": "Bass: the audio hears pitch 39, the MIDI 28"
+  },
+  {
+   "beat": 84,
+   "why": "Bass: only the MIDI has this note"
+  },
+  {
+   "beat": 88,
+   "why": "Bass: only the MIDI has this note"
+  },
+  {
+   "beat": 148,
+   "why": "Synth: the audio hears pitch 71, the MIDI 67"
+  },
+  {
+   "beat": 150,
+   "why": "Synth: only the MIDI has this note"
+  },
+  {
+   "beat": 204,
+   "why": "Bass: only the MIDI has this note"
+  },
+  {
+   "beat": 208,
+   "why": "Bass: only the MIDI has this note"
+  },
+  {
+   "beat": 220,
+   "why": "Bass: only the MIDI has this note"
+  },
+  {
+   "beat": 224,
+   "why": "Bass: only the MIDI has this note"
+  },
+  {
+   "beat": 231,
+   "why": "Bass: only the MIDI has this note"
+  },
+  {
+   "beat": 236,
+   "why": "Bass: only the MIDI has this note"
+  },
+  {
+   "beat": 240,
+   "why": "Bass: only the MIDI has this note"
+  },
+  {
+   "beat": 250,
+   "why": "Bass: only the MIDI has this note"
+  },
+  {
+   "beat": 252,
+   "why": "Bass: only the MIDI has this note"
+  },
+  {
+   "beat": 268,
+   "why": "Bass: only the MIDI has this note"
+  }
+ ],
+ "notes": [
+  {"beat":0,"w":3,"z":2,"p":28},
+  {"beat":4,"w":3,"z":2,"p":28},
+  {"beat":8,"w":3,"z":2,"p":28},
+  {"beat":16,"w":10,"z":3,"p":68},
+  {"beat":24,"w":1,"z":1,"p":40},
+  {"beat":27,"end":29,"turn":1,"dir":"cw"},
+  {"beat":32,"w":9,"z":3,"p":64},
+  {"beat":34,"w":16,"z":4,"p":76},
+  {"beat":36,"w":8,"z":3,"p":63},
+  {"beat":38,"w":16,"z":4,"p":76},
+  {"beat":40,"w":9,"z":3,"p":64},
+  {"beat":42,"w":9,"z":3,"p":64},
+  {"beat":45,"end":47,"turn":2,"dir":"cw"},
+  {"beat":64,"w":14,"z":4,"p":47},
+  {"beat":68,"w":9,"z":3,"p":39},
+  {"beat":72,"w":13,"z":4,"p":45},
+  {"beat":74,"w":10,"z":3,"p":52},
+  {"beat":76,"w":7,"z":3,"p":35},
+  {"beat":78,"w":16,"z":4,"p":51},
+  {"beat":80,"w":3,"z":2,"p":28},
+  {"beat":84,"w":3,"z":2,"p":28},
+  {"beat":88,"w":3,"z":2,"p":28},
+  {"beat":92,"end":94,"turn":3,"dir":"cw"},
+  {"beat":96,"w":3,"z":2,"p":28},
+  {"beat":100,"w":3,"z":2,"p":28},
+  {"beat":104,"w":3,"z":2,"p":28},
+  {"beat":107,"w":2,"z":1,"p":27},
+  {"beat":110,"end":112,"turn":4,"dir":"cw"},
+  {"beat":115,"w":16,"z":4,"p":79},
+  {"beat":118,"w":15,"z":4,"p":78},
+  {"beat":120,"w":7,"z":3,"p":40},
+  {"beat":122,"w":13,"z":4,"p":75},
+  {"beat":128,"w":7,"z":3,"p":40},
+  {"beat":130,"w":11,"z":3,"p":71},
+  {"beat":132,"w":11,"z":3,"p":83},
+  {"beat":136,"w":9,"z":3,"p":67},
+  {"beat":138,"w":12,"z":4,"p":72},
+  {"beat":141,"w":11,"z":3,"p":71},
+  {"beat":144,"w":9,"z":3,"p":67},
+  {"beat":146,"w":12,"z":4,"p":72},
+  {"beat":148,"w":11,"z":3,"p":71},
+  {"beat":150,"w":6,"z":3,"p":63},
+  {"beat":152,"w":16,"z":4,"p":79},
+  {"beat":154,"w":13,"z":4,"p":75},
+  {"beat":156,"w":11,"z":3,"p":71},
+  {"beat":158,"w":13,"z":4,"p":75},
+  {"beat":160,"w":3,"z":2,"p":28},
+  {"beat":172,"w":2,"z":1,"end":176,"p":27},
+  {"beat":180,"w":5,"z":2,"end":184.25,"p":31},
+  {"beat":196,"w":13,"z":4,"p":57},
+  {"beat":201,"end":203,"turn":1,"dir":"ccw"},
+  {"beat":204,"w":3,"z":2,"p":28},
+  {"beat":208,"w":3,"z":2,"p":28},
+  {"beat":212,"w":3,"z":2,"p":28},
+  {"beat":216,"w":3,"z":2,"p":28},
+  {"beat":220,"w":3,"z":2,"p":28},
+  {"beat":224,"w":3,"z":2,"p":28},
+  {"beat":228,"w":3,"z":2,"p":28},
+  {"beat":231,"w":2,"z":1,"p":27},
+  {"beat":236,"w":1,"z":1,"p":24},
+  {"beat":240,"w":2,"z":1,"p":27},
+  {"beat":248,"w":5,"z":2,"p":31},
+  {"beat":250,"w":5,"z":2,"p":31},
+  {"beat":252,"w":1,"z":1,"p":24},
+  {"beat":257,"end":259,"turn":2,"dir":"cw"},
+  {"beat":260,"w":3,"z":2,"p":28},
+  {"beat":264,"w":3,"z":2,"p":28},
+  {"beat":268,"w":3,"z":2,"p":28},
+  {"beat":271,"w":2,"z":1,"p":27}
+ ]
+}

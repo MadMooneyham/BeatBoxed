@@ -1,0 +1,165 @@
+{
+ "format": 2,
+ "id": "steamboat-bill-electro-swing",
+ "kind": "classic",
+ "title": "Steamboat Bill",
+ "artist": "The Leighton Brothers",
+ "credit": "",
+ "after": "The Leighton Brothers, Steamboat Bill (1910)",
+ "genre": "Electro swing",
+ "vibe": "",
+ "key": "G major",
+ "theme": {
+  "scene": "eclipse",
+  "hues": [
+   280,
+   190
+  ],
+  "corona": 300
+ },
+ "length": 174.75,
+ "timing": {
+  "offset": 1.6628,
+  "bpms": [
+   {
+    "beat": 0,
+    "bpm": 128.05
+   }
+  ],
+  "meter": [
+   {
+    "beat": 0,
+    "beats": 4
+   }
+  ]
+ },
+ "stems": {
+  "core": [
+   {
+    "file": "audio/core.ogg",
+    "from": [
+     "Bass",
+     "Piano"
+    ]
+   }
+  ],
+  "tier2": [
+   {
+    "file": "audio/tier2.ogg",
+    "from": [
+     "Drums"
+    ]
+   }
+  ],
+  "tier3": [
+   {
+    "file": "audio/tier3.ogg",
+    "from": [
+     "Brass and winds",
+     "Guitar",
+     "Lead",
+     "Other",
+     "Synth",
+     "Vocal"
+    ]
+   }
+  ],
+  "full": [
+   {
+    "file": "audio/full.ogg",
+    "from": [
+     "Backing vocal",
+     "Sound effects"
+    ]
+   }
+  ]
+ },
+ "sections": [
+  {
+   "beat": 0,
+   "name": "intro",
+   "follow": {
+    "expert": "Brass and winds",
+    "easy": "Bass"
+   }
+  },
+  {
+   "beat": 64,
+   "name": "break",
+   "follow": {
+    "expert": "Piano",
+    "easy": "Bass"
+   }
+  },
+  {
+   "beat": 96,
+   "name": "verse",
+   "follow": {
+    "expert": "Brass and winds",
+    "easy": "Bass"
+   }
+  },
+  {
+   "beat": 160,
+   "name": "chorus",
+   "follow": {
+    "expert": "Brass and winds",
+    "easy": "Bass"
+   }
+  },
+  {
+   "beat": 192,
+   "name": "break",
+   "follow": {
+    "expert": "Piano",
+    "easy": "Bass"
+   }
+  },
+  {
+   "beat": 208,
+   "name": "verse",
+   "follow": {
+    "expert": "Brass and winds",
+    "easy": "Bass"
+   }
+  },
+  {
+   "beat": 288,
+   "name": "chorus",
+   "follow": {
+    "expert": "Brass and winds",
+    "easy": "Bass"
+   }
+  },
+  {
+   "beat": 304,
+   "name": "chorus",
+   "follow": {
+    "expert": "Bass"
+   }
+  },
+  {
+   "beat": 320,
+   "name": "verse",
+   "follow": {
+    "expert": "Piano",
+    "normal": "Synth",
+    "easy": "Bass"
+   }
+  },
+  {
+   "beat": 352,
+   "name": "outro",
+   "follow": {
+    "expert": "Brass and winds",
+    "easy": "Bass"
+   }
+  }
+ ],
+ "levelDensity": {
+  "normal": {
+   "beats": 1,
+   "secs": 0.4
+  }
+ }
+}

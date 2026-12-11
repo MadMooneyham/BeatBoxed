@@ -1,0 +1,141 @@
+{
+ "format": 2,
+ "id": "toccata-synthwave",
+ "kind": "classic",
+ "title": "Toccata",
+ "artist": "Johann Sebastian Bach",
+ "credit": "",
+ "after": "Johann Sebastian Bach, Toccata and Fugue in D minor, BWV 565",
+ "genre": "Synthwave",
+ "vibe": "",
+ "key": "D harmonic minor",
+ "theme": {
+  "scene": "eclipse",
+  "hues": [
+   280,
+   190
+  ],
+  "corona": 300
+ },
+ "length": 177.79,
+ "timing": {
+  "offset": 0.1627,
+  "bpms": [
+   {
+    "beat": 0,
+    "bpm": 110
+   }
+  ],
+  "meter": [
+   {
+    "beat": 0,
+    "beats": 4
+   }
+  ]
+ },
+ "stems": {
+  "core": [
+   {
+    "file": "audio/core.ogg",
+    "from": [
+     "Bass",
+     "Piano",
+     "Strings"
+    ]
+   }
+  ],
+  "tier2": [
+   {
+    "file": "audio/tier2.ogg",
+    "from": [
+     "Drums"
+    ]
+   }
+  ],
+  "tier3": [
+   {
+    "file": "audio/tier3.ogg",
+    "from": [
+     "Brass and winds",
+     "Flutes",
+     "Guitar",
+     "Synth"
+    ]
+   }
+  ],
+  "full": [
+   {
+    "file": "audio/full.ogg",
+    "from": [
+     "Sound effects"
+    ]
+   }
+  ]
+ },
+ "sections": [
+  {
+   "beat": 0,
+   "name": "intro",
+   "follow": {
+    "expert": "Strings",
+    "easy": "Brass and winds"
+   }
+  },
+  {
+   "beat": 32,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth",
+    "easy": "Bass"
+   }
+  },
+  {
+   "beat": 96,
+   "name": "chorus",
+   "follow": {
+    "expert": "Synth",
+    "easy": "Bass"
+   }
+  },
+  {
+   "beat": 192,
+   "name": "verse",
+   "follow": {
+    "expert": "Strings",
+    "easy": "Bass"
+   }
+  },
+  {
+   "beat": 224,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth",
+    "easy": "Bass"
+   }
+  },
+  {
+   "beat": 240,
+   "name": "chorus",
+   "follow": {
+    "expert": "Bass",
+    "normal": "Synth",
+    "easy": "Bass"
+   }
+  },
+  {
+   "beat": 288,
+   "name": "outro",
+   "follow": {
+    "expert": "Strings",
+    "normal": "Synth",
+    "easy": "Bass"
+   }
+  }
+ ],
+ "levelDensity": {
+  "normal": {
+   "beats": 1,
+   "secs": 0.4
+  }
+ }
+}

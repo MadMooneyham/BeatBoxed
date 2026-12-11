@@ -1,0 +1,177 @@
+{
+ "format": 2,
+ "id": "scheherazade-goa-trance",
+ "kind": "classic",
+ "title": "Scheherazade",
+ "artist": "Nikolai Rimsky-Korsakov",
+ "credit": "",
+ "after": "Nikolai Rimsky-Korsakov, Scheherazade (1888)",
+ "genre": "Goa trance",
+ "vibe": "",
+ "key": "E minor",
+ "theme": {
+  "scene": "eclipse",
+  "hues": [
+   280,
+   190
+  ],
+  "corona": 300
+ },
+ "length": 215.79,
+ "timing": {
+  "offset": 1.0783,
+  "bpms": [
+   {
+    "beat": 0,
+    "bpm": 144
+   }
+  ],
+  "meter": [
+   {
+    "beat": 0,
+    "beats": 4
+   }
+  ]
+ },
+ "stems": {
+  "core": [
+   {
+    "file": "audio/core.ogg",
+    "from": [
+     "Bass"
+    ]
+   }
+  ],
+  "tier2": [
+   {
+    "file": "audio/tier2.ogg",
+    "from": [
+     "Drums"
+    ]
+   }
+  ],
+  "tier3": [
+   {
+    "file": "audio/tier3.ogg",
+    "from": [
+     "Brass and winds",
+     "Flutes",
+     "Guitar",
+     "Lead",
+     "Other",
+     "Synth",
+     "Vocal"
+    ]
+   }
+  ],
+  "full": [
+   {
+    "file": "audio/full.ogg",
+    "from": [
+     "Backing vocal",
+     "Sound effects"
+    ]
+   }
+  ]
+ },
+ "sections": [
+  {
+   "beat": 0,
+   "name": "intro",
+   "follow": {
+    "expert": "Flutes"
+   }
+  },
+  {
+   "beat": 64,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 96,
+   "name": "break",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 160,
+   "name": "break",
+   "follow": {
+    "expert": "Flutes"
+   }
+  },
+  {
+   "beat": 176,
+   "name": "chorus",
+   "follow": {
+    "expert": "Bass"
+   }
+  },
+  {
+   "beat": 224,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth",
+    "normal": "Flutes"
+   }
+  },
+  {
+   "beat": 240,
+   "name": "chorus",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 288,
+   "name": "chorus",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 304,
+   "name": "break",
+   "follow": {
+    "expert": "Flutes"
+   }
+  },
+  {
+   "beat": 320,
+   "name": "verse",
+   "follow": {
+    "expert": "Flutes"
+   }
+  },
+  {
+   "beat": 352,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 384,
+   "name": "verse",
+   "follow": {
+    "expert": "Flutes"
+   }
+  },
+  {
+   "beat": 448,
+   "name": "chorus",
+   "follow": {
+    "expert": "Synth"
+   }
+  }
+ ],
+ "levelDensity": {
+  "normal": {
+   "beats": 0.5,
+   "secs": 0.32
+  }
+ }
+}

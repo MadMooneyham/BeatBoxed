@@ -1,0 +1,145 @@
+{
+ "format": 2,
+ "id": "beethoven-fifth-dark-midtempo",
+ "kind": "classic",
+ "title": "Beethoven’s Fifth (Midtempo bass)",
+ "artist": "Ludwig van Beethoven",
+ "credit": "",
+ "after": "Ludwig van Beethoven, Symphony No. 5 (1808)",
+ "genre": "Midtempo bass",
+ "vibe": "",
+ "key": "Eb major",
+ "theme": {
+  "scene": "eclipse",
+  "hues": [
+   280,
+   190
+  ],
+  "corona": 300
+ },
+ "length": 176.47,
+ "timing": {
+  "offset": 1.6826,
+  "bpms": [
+   {
+    "beat": 0,
+    "bpm": 95
+   }
+  ],
+  "meter": [
+   {
+    "beat": 0,
+    "beats": 4
+   }
+  ]
+ },
+ "stems": {
+  "core": [
+   {
+    "file": "audio/core.ogg",
+    "from": [
+     "Bass",
+     "Strings"
+    ]
+   }
+  ],
+  "tier2": [
+   {
+    "file": "audio/tier2.ogg",
+    "from": [
+     "Drums"
+    ]
+   }
+  ],
+  "tier3": [
+   {
+    "file": "audio/tier3.ogg",
+    "from": [
+     "Brass and winds",
+     "Flutes",
+     "Other",
+     "Synth"
+    ]
+   }
+  ],
+  "full": [
+   {
+    "file": "audio/full.ogg",
+    "from": [
+     "Sound effects"
+    ]
+   }
+  ]
+ },
+ "sections": [
+  {
+   "beat": 0,
+   "name": "intro",
+   "follow": {
+    "expert": "Bass"
+   }
+  },
+  {
+   "beat": 32,
+   "name": "verse",
+   "follow": {
+    "expert": "Bass",
+    "normal": "Synth",
+    "easy": "Bass"
+   }
+  },
+  {
+   "beat": 48,
+   "name": "chorus",
+   "follow": {
+    "expert": "Bass"
+   }
+  },
+  {
+   "beat": 64,
+   "name": "verse",
+   "follow": {
+    "expert": "Bass",
+    "normal": "Brass and winds",
+    "easy": "Bass"
+   }
+  },
+  {
+   "beat": 80,
+   "name": "verse",
+   "follow": {
+    "expert": "Bass"
+   }
+  },
+  {
+   "beat": 192,
+   "name": "break",
+   "follow": {
+    "expert": "Synth",
+    "easy": "Bass"
+   }
+  },
+  {
+   "beat": 208,
+   "name": "chorus",
+   "follow": {
+    "expert": "Synth",
+    "easy": "Bass"
+   }
+  },
+  {
+   "beat": 224,
+   "name": "outro",
+   "follow": {
+    "expert": "Synth",
+    "easy": "Bass"
+   }
+  }
+ ],
+ "levelDensity": {
+  "normal": {
+   "beats": 1,
+   "secs": 0.4
+  }
+ }
+}
