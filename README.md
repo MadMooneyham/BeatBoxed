@@ -9,10 +9,9 @@ Lunar Eclipse Forge. **BeatBoxed Next** (the `next` branch): songs are folders o
 chart for each level, the StepMania way, and nothing is synthesized during play. Plain JavaScript, Web MIDI and
 Web Audio, no build step.
 
-The songs are Suno versions of public-domain classics, made by David and split into stems; `tools/bbimport.py`
-turns them into song folders with charts made automatically, and `editor.html` is where the charts are tidied by
-hand. [SONGS.md](SONGS.md) has the song format, the import and the editor. Until David's stems arrive, three
-stand-ins rendered from BeatBoxed 1.x play in their place (they're made locally and not committed).
+The songs are Mureka and Suno versions of public-domain classics, and David's own songs, as stems;
+`tools/bbimport.py` turns them into song folders with charts made automatically, and `editor.html` is where the
+charts are tidied by hand. [SONGS.md](SONGS.md) has the song format, the import and the editor.
 
 ## Play it
 
