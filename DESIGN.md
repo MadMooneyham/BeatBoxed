@@ -227,7 +227,7 @@ scores, and Play. From the FM-1: SELECT or K1-K4 scroll, ALGORITHM picks the lev
   each judged on its own key. On the zone levels, a chord's notes in the same zone (or two black notes, on Normal) are one
   press, the top one; on Easy a chord is its top note. The notes taken out still sound, played for the player.
 - **Holds**: a note written with `=` has a tail up the lane to where it can be let go. The head is judged like
-  any note; the hold's end is a second part of the score: kept to the end (a quarter beat short still counts)
+  any note; the hold's end is a second part of the score: kept to the end (a quarter second short still counts, and a key let go can be pressed again within a quarter second)
   it is OK!, let go early it is NG. NG never breaks the combo or counts as a miss
   (it only loses the full-combo lamp, and on the failure modes costs life). Held, the tail lights up and shortens into the key, and the FM-1's key stays lit.
   Releases come from the keyboard's key-up and the controller's note-off.

@@ -26,7 +26,9 @@ export function gradeFor(score, failed) {
 const MISS_ADD = 1, HIT_DRAIN = 0.6, PRESSURE_MAX = 14, DROP_AT = [8, 10, 12], DROP_BACK = 3;
 // A hold: held to its end it is OK (its share of the score, and a little fullness); let go early it is NG, which
 // scores nothing for the hold but never breaks the combo (fun first).
-const HOLD_SLACK = 0.25;   // (slack: beats short of the end that still count)
+// Letting go isn't timed (as in StepMania): a key let go within HOLD_GRACE of the end counts as held to it, and
+// one let go sooner can be pressed again within HOLD_GRACE to carry on. Only then is the hold dropped.
+const HOLD_GRACE = 0.25;   // seconds
 // Failure (Setup, off unless chosen): 'life' drains a gauge on misses and fills it on good hits, and the song
 // ends when it empties; 'sudden' ends it on the first miss or dropped hold.
 const LIFE = { marvelous: 0.012, perfect: 0.01, great: 0.004, good: 0, miss: -0.08, ok: 0.006, ng: -0.04 };
@@ -55,7 +57,7 @@ export class Game {
     this.flashes = [];                 // recent judgements, for the screen
     this.keyHits = { white: new Array(16).fill(-1e9), black: new Array(11).fill(-1e9) };   // when each key went down
     this.knobs = [0, 1, 2, 3].map(() => ({ angle: 0, at: -1e9 }));
-    this.holds = [];                   // notes being held down now: { note, row, index }
+    this.holds = [];                   // notes being held down now: { note, row, index, letGo: the beat it was let go at, or null }
     this.milestone = null;
     this.heat = 0; this.lastMiss = -1e9;
     this.seq = new StemPlayer(engine, song, stems, () => this.drop);   // (seq: the picture reads its states and changes)
@@ -147,6 +149,11 @@ export class Game {
     if (this.ended || this.failed || this.finishing) return;
     this.keyHits[row][index] = performance.now();
     const b = this.beatAt(perfMs, true), bs = this.song.secAt(b);
+    for (const h of this.holds) {      // a hold let go a moment ago, pressed again: it carries on
+      if (h.letGo != null && this.matches(h.note, row, index) && bs - this.song.secAt(h.letGo) <= HOLD_GRACE) {
+        h.letGo = null; h.row = row; h.index = index; h.note.holding = true;
+      }
+    }
     let best = null, bestDt = 0, bestM = 0, bestScore = 1e9;
     for (const n of this.song.chart) {
       if (n.judged || n.kind !== 'tap') continue;
@@ -162,18 +169,28 @@ export class Game {
     let j = a <= WINDOWS.marvelous ? 'marvelous' : a <= WINDOWS.perfect ? 'perfect' : a <= WINDOWS.great ? 'great' : 'good';
     if (bestM === 2 && (j === 'marvelous' || j === 'perfect')) j = 'great';   // (the key next to it: capped)
     this.judge(best, j, bestDt);
-    if (best.end) { best.holding = true; this.holds.push({ note: best, row, index }); }
+    if (best.end) { best.holding = true; this.holds.push({ note: best, row, index, letGo: null }); }
   }
 
-  /** A key let go (Input): a hold on that key ends; short of its end, the bonus stops there. */
+  /** A key let go (Input): a hold on that key has HOLD_GRACE left to reach its end or be pressed again (update). */
   release(row, index, perfMs) {
     if (this.ended || this.failed) return;
     const b = this.beatAt(perfMs, true);
-    for (const h of [...this.holds]) if (h.row === row && h.index === index) this.endHold(h, b);
+    for (const h of this.holds) if (h.letGo == null && h.row === row && h.index === index) { h.letGo = b; h.note.holding = false; }
   }
 
-  endHold(h, b) {
-    const n = h.note, full = b >= n.end - HOLD_SLACK;
+  /** Holds that are over by beat b: dropped (let go, and the grace ran out before the end), or held to the end. */
+  checkHolds(b) {
+    const bs = this.song.secAt(b);
+    for (const h of [...this.holds]) {
+      const until = h.letGo == null ? Infinity : this.song.secAt(h.letGo) + HOLD_GRACE;
+      if (until < Math.min(bs, this.song.secAt(h.note.end))) this.endHold(h, h.letGo, false);
+      else if (b >= h.note.end) this.endHold(h, b, true);
+    }
+  }
+
+  endHold(h, b, full) {
+    const n = h.note;
     this.holds.splice(this.holds.indexOf(h), 1);
     n.holding = false; n.holdEnd = full ? n.end : Math.max(n.beat, b); n.held = full ? 'full' : 'dropped';
     this.account(full ? 'ok' : 'ng');
@@ -241,7 +258,7 @@ export class Game {
       return;
     }
     const b = this.beatAt(perfNow, true), bs = this.song.secAt(b);
-    for (const h of [...this.holds]) if (b >= h.note.end) this.endHold(h, b);   // held to the end
+    this.checkHolds(b);
 
     for (const n of this.song.chart) {
       if (n.beat > b + 2) break;
