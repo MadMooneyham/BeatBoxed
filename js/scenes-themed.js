@@ -595,6 +595,76 @@ class Pianola extends Scene {
   }
 }
 
+// ----------------------------------------------------------------------------------------------- the hive ---
+/** Inside a hive: honeycomb glowing with the spectrum, honey running down it, and bees looping about to the beat. */
+class Hive extends Scene {
+  init() { this.veil = 0.7; }
+  cells(W, H) {                                     // [x, y, size, how far from the light]
+    const key = `${W}x${H}`;
+    if (this.at === key) return this.comb;
+    this.at = key; this.comb = [];
+    const s = H * 0.036, dx = s * Math.sqrt(3), dy = s * 1.5;
+    for (let row = 0, y = -s * 0.4; y < H * 0.47; row++, y += dy) {
+      for (let x = row % 2 ? dx / 2 : 0; x < W + dx; x += dx) {
+        const d = Math.hypot((x - W / 2) / W, (y - H * 0.1) / H);
+        if (d > 0.13) this.comb.push([x, y, s * 0.9, Math.min(1, (d - 0.13) / 0.4)]);
+      }
+    }
+    return this.comb;
+  }
+  hex(g, x, y, s) { g.beginPath(); for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + (i * Math.PI) / 3; g.lineTo(x + Math.cos(a) * s, y + Math.sin(a) * s); } g.closePath(); }
+  paint(g, W, H, { f, spec, pulse, now, dt, bass }) {
+    this.still('comb', (c, w, h, rand) => {
+      const bg = c.createRadialGradient(w / 2, h * 0.1, 0, w / 2, h * 0.1, w * 0.6);
+      bg.addColorStop(0, '#ffb52e'); bg.addColorStop(0.18, '#b35a08'); bg.addColorStop(0.5, '#4a1f05'); bg.addColorStop(1, '#170902');
+      c.fillStyle = bg; c.fillRect(0, 0, w, h);
+      for (const [x, y, s, d] of this.cells(w, h)) {
+        this.hex(c, x, y, s); c.fillStyle = `hsl(${30 + 8 * rand()}, 85%, ${15 - 8 * d + 5 * rand()}%)`; c.fill();
+        c.strokeStyle = `hsla(40, 100%, ${62 - 25 * d}%, 0.75)`; c.lineWidth = Math.max(1.5, s * 0.09); c.stroke();
+      }
+      const fl = c.createLinearGradient(0, h * 0.44, 0, h); fl.addColorStop(0, 'rgba(23, 9, 2, 0)'); fl.addColorStop(0.25, '#1c0b03'); fl.addColorStop(1, '#0a0401');
+      c.fillStyle = fl; c.fillRect(0, h * 0.44, w, h * 0.56);
+    });
+    g.globalCompositeOperation = 'lighter';
+    const cells = this.cells(W, H);
+    cells.forEach(([x, y, s, d], i) => {              // honey light: each cell its own band, the lows nearest the middle
+      const v = band(spec, d * 0.9 + 0.1 * ((i * 7919) % 13) / 13), a = Math.max(0, v - 0.25) * (0.25 + 0.75 * f);
+      if (a < 0.03) return;
+      this.hex(g, x, y, s * 0.82); g.fillStyle = `hsla(${34 + 16 * v}, 100%, ${48 + 14 * v}%, ${a * 0.85})`; g.fill();
+    });
+    const R = H * (0.16 + 0.05 * pulse + 0.05 * bass), sun = g.createRadialGradient(W / 2, H * 0.1, 0, W / 2, H * 0.1, R * 1.8);
+    sun.addColorStop(0, 'rgba(255, 244, 200, 0.95)'); sun.addColorStop(0.3, 'rgba(255, 196, 64, 0.6)'); sun.addColorStop(1, 'rgba(255, 140, 0, 0)');
+    g.fillStyle = sun; g.fillRect(W / 2 - R * 2, H * 0.1 - R * 2, R * 4, R * 4);
+    g.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < 14; i++) {                    // honey running down from the top, longer on the bass
+      const x = ((i + 0.5 + 0.3 * Math.sin(i * 5.1)) / 14) * W;
+      if (Math.abs(x - W / 2) < W * 0.1) continue;
+      const len = H * (0.04 + 0.05 * (0.5 + 0.5 * Math.sin(this.t * 0.35 + i * 1.9)) + 0.03 * bass * (i % 3)), w = H * (0.009 + 0.004 * (i % 3));
+      g.fillStyle = '#f7a51c'; g.beginPath(); g.moveTo(x - w * 2.4, -2); g.quadraticCurveTo(x - w, H * 0.01, x - w, len); g.arc(x, len, w, Math.PI, 0, true); g.quadraticCurveTo(x + w, H * 0.01, x + w * 2.4, -2); g.fill();
+      g.fillStyle = 'rgba(255, 246, 205, 0.75)'; g.fillRect(x - w * 0.55, H * 0.012, w * 0.35, len * 0.7);
+    }
+    const n = Math.round(9 + 13 * f);
+    this.bees ??= Array.from({ length: 22 }, (_, i) => ({ side: i % 2 ? 1 : -1, x: rnd(0.4, 0.17), y: rnd(0.33, 0.06), a: rnd(0.09, 0.03), b: rnd(0.07, 0.02), v: rnd(1.9, 0.8), ph: rnd(6), s: rnd(1.25, 0.7) }));
+    for (const b of this.bees.slice(0, n)) {
+      const pos = (u) => [W / 2 + b.side * (b.x * W) + Math.sin(u) * b.a * W, b.y * H + Math.sin(2 * u + b.ph) * b.b * H];
+      const u = this.t * b.v + b.ph, [x, y] = pos(u), [px, py] = pos(u - 0.05), s = H * 0.017 * b.s * (1 + 0.18 * pulse);
+      g.fillStyle = 'rgba(255, 224, 130, 0.5)';       // the dotted line it flies
+      for (let k = 2; k < 13; k++) { const [tx, ty] = pos(u - k * 0.085); g.globalAlpha = 0.75 * (1 - k / 13); g.fillRect(tx - 1.2, ty - 1.2, 2.4, 2.4); }
+      g.globalAlpha = 1;
+      g.save(); g.translate(x, y); if (x < px) g.scale(-1, 1); g.rotate(Math.atan2(y - py, Math.abs(x - px) + 1e-3) * 0.5);
+      const flap = Math.sin(now / 16 + b.ph * 9);
+      g.fillStyle = 'rgba(225, 245, 255, 0.72)';
+      for (const k of [-0.35, 0.25]) { g.beginPath(); g.ellipse(k * s, -s * 0.95, s * 0.42, s * (0.72 + 0.22 * flap), k, 0, TAU); g.fill(); }
+      g.beginPath(); g.ellipse(0, 0, s * 1.15, s * 0.74, 0, 0, TAU); g.fillStyle = '#ffce2b'; g.fill();
+      g.save(); g.clip(); g.fillStyle = '#2a1304'; for (const k of [-0.72, -0.15, 0.42]) g.fillRect(k * s, -s, s * 0.27, s * 2); g.restore();
+      g.strokeStyle = '#2a1304'; g.lineWidth = Math.max(1, s * 0.09); g.stroke();
+      g.fillStyle = '#2a1304'; g.beginPath(); g.arc(s * 1.12, -s * 0.06, s * 0.44, 0, TAU); g.fill();
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(s * 1.26, -s * 0.16, s * 0.14, 0, TAU); g.fill();
+      g.restore();
+    }
+  }
+}
+
 /** id: [the scene, its name in the menu, the highway's hues, its accent] */
 export const THEMED = {
   synthwave: [Synthwave, 'Synthwave', [285, 320], 318],
@@ -611,4 +681,5 @@ export const THEMED = {
   lake: [Lake, 'Swan lake', [215, 230], 210],
   riverboat: [Riverboat, 'Riverboat', [185, 30], 42],
   pianola: [Pianola, 'Ragtime neon', [270, 310], 325],
+  hive: [Hive, 'Beehive', [35, 20], 45],
 };

@@ -1,0 +1,154 @@
+{
+ "format": 2,
+ "id": "revolutionary-etude-chiptune",
+ "kind": "classic",
+ "title": "Revolutionary Étude",
+ "artist": "Frédéric Chopin",
+ "credit": "",
+ "after": "Frédéric Chopin, Étude in C minor, Op. 10 No. 12",
+ "genre": "Chiptune",
+ "vibe": "",
+ "key": "C harmonic minor",
+ "theme": {
+  "scene": "pixel"
+ },
+ "length": 198.47,
+ "timing": {
+  "offset": 1.4538,
+  "bpms": [
+   {
+    "beat": 0,
+    "bpm": 158.28
+   }
+  ],
+  "meter": [
+   {
+    "beat": 0,
+    "beats": 4
+   }
+  ]
+ },
+ "stems": {
+  "core": [
+   {
+    "file": "audio/core.ogg",
+    "from": [
+     "Bass",
+     "Piano"
+    ]
+   }
+  ],
+  "tier2": [
+   {
+    "file": "audio/tier2.ogg",
+    "from": [
+     "Drums"
+    ]
+   }
+  ],
+  "tier3": [
+   {
+    "file": "audio/tier3.ogg",
+    "from": [
+     "Other",
+     "Synth"
+    ]
+   }
+  ],
+  "full": [
+   {
+    "file": "audio/full.ogg",
+    "from": [
+     "Sound effects"
+    ]
+   }
+  ]
+ },
+ "sections": [
+  {
+   "beat": 0,
+   "name": "intro",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 32,
+   "name": "chorus",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 160,
+   "name": "break",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 176,
+   "name": "chorus",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 288,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 304,
+   "name": "break",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 320,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 352,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 368,
+   "name": "chorus",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 432,
+   "name": "break",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 448,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 496,
+   "name": "outro",
+   "follow": {
+    "expert": "Synth"
+   }
+  }
+ ],
+ "chartsVersion": 5
+}

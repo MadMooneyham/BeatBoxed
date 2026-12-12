@@ -8,12 +8,12 @@ import { BLACK_AFTER } from './song.js';
 import { scaleSteps } from './theory.js';
 
 // Each level: how many notes a second to aim for over the song (a sparse part gives fewer), how close two may come,
-// how many may run on at a short spacing (beats), and what share of the notes may be chords, how far apart.
+// how many may run on at a short spacing (beats), and what share of the notes may be chords, how close (seconds).
 export const RULES = {
-  expert: { nps: 5, min: 0.08, chords: 0.2, chordGap: 0.25 },
-  hard: { nps: 3.5, min: 0.1, short: 0.375, run: 6, chords: 0.12, chordGap: 0.5 },
-  normal: { nps: 2.5, min: 0.2, short: 0.375, run: 2, chords: 0.06, chordGap: 1 },
-  easy: { nps: 1.5, min: 0.32, short: 0.75, run: 5, chords: 0, chordGap: 4 },
+  expert: { nps: 5, min: 0.08, chords: 0.25, chordSecs: 0.2 },
+  hard: { nps: 3.5, min: 0.1, short: 0.375, run: 6, chords: 0.18, chordSecs: 0.3 },
+  normal: { nps: 2.5, min: 0.2, short: 0.375, run: 2, chords: 0.1, chordSecs: 0.42 },
+  easy: { nps: 1.5, min: 0.32, short: 0.75, run: 5, chords: 0 },
 };
 const ATTACK_MIN = 1.1;       // a note's attack in its stem, against the stem's usual (bbimport.py)
 const REST = 1, ONSET_GAP = 1.5;   // a phrase ends at a rest of a beat, with this many beats from note to note
@@ -274,20 +274,20 @@ export function placeTurns(phrases, per, total, { bpb = 4 } = {}) {
     turns: chosen.map((c, i) => ({ beat: c.beat, end: c.end, turn: (i % 4) + 1, dir: c.dir ?? ((flip = -flip) > 0 ? 'cw' : 'ccw') })) };
 }
 
-/** Where a second key could go: on accents, a note that really sounds there (in the same part, or another
+/** Where a second key could go: a note that really sounds there (in the same part, or another
  *  instrument's on the same beat), above or below as it sounds. A chord is a shape for one hand: a third is two
- *  white keys away, anything wider three, and only a real octave four. Sets n.chord and n.accent. */
-export function findChords(phrases, lines, key, bpb) {
+ *  white keys away, anything wider three, and only a real octave four. Sets n.chord: what the music has there;
+ *  keepChords says which are played. */
+export function findChords(phrases, lines, key) {
   const step = scaleSteps(key || 'C major'), inScale = (p) => step(p) !== step(p - 1);
-  const at = new Map(), drum = new Set();
+  const at = new Map();
   for (const line of Object.values(lines)) for (const n of line) {
     const k = n.beat.toFixed(3);
-    if (n.drum) { if (n.drum !== 'hat') drum.add(k); continue; }
+    if (n.drum) continue;
     if (!at.has(k)) at.set(k, []);
     at.get(k).push(n);
   }
   for (const ph of phrases) {
-    const amp = median(ph.notes.map((n) => n.amp ?? 0.5));
     for (const n of ph.notes) {
       if (n.row !== 'white' || n.drum || n.pitch == null) continue;
       const k = n.beat.toFixed(3);
@@ -304,7 +304,6 @@ export function findChords(phrases, lines, key, bpb) {
         n.chord = { key: n.key + d, pitch: p };
         break;
       }
-      n.accent = metric(n.beat, bpb) + 2 * ((n.amp ?? 0.5) - amp) + (drum.has(k) ? 1 : 0) + (n === ph.notes[0] ? 0.5 : 0);
     }
   }
 }
@@ -344,15 +343,47 @@ export function simplify(notes, rule, nps, tm, bpb) {
   return out;
 }
 
-/** The chords a level keeps, of the ones that fit: the strongest accents, spaced for it. */
-export function keepChords(notes, rule) {
-  const pick = new Set(), want = Math.round(rule.chords * notes.length);
-  const order = notes.map((n, i) => ({ n, i })).filter(({ n }) => n.chord).sort((a, b) => b.n.accent - a.n.accent);
-  for (const { n, i } of order) {
-    if (pick.size >= want) break;
-    const before = notes[i - 1], after = notes[i + 1];
-    if ((before && n.beat - before.beat < rule.chordGap - 1e-6) || (after && after.beat - n.beat < rule.chordGap - 1e-6)) continue;
-    pick.add(n);
+/** The chords of a level (David, 2026-12-12: "they should only group for repeated note strings where the position
+ *  doesn't change much"). A string is three notes or more in a row on one key,
+ *  with at most a third of its moves to the key beside it. Where the
+ *  music has chords under it, the string gets one shape, the same from start to end, so the hand finds it once and
+ *  keeps it; in a string too fast to hit as chords, the ones on the beat (or its halves) get it. Whole strings are
+ *  taken, the most chordal first, up to the level's share. Returns Map(note -> the second key). */
+export function keepChords(notes, rule, tm, bpb = 4) {
+  const out = new Map();
+  if (!rule.chords) return out;
+  const strings = [];
+  for (let i = 0; i < notes.length;) {
+    let lo = notes[i].key, hi = lo, j = i + 1;
+    if (notes[i].row !== 'white' || notes[i].drum) { i++; continue; }
+    let same = 0, len = 1;
+    for (; j < notes.length; j++) {
+      const n = notes[j];
+      if (n.row !== 'white' || n.drum || n.stem !== notes[i].stem || n.beat - notes[j - 1].beat > 1 + 1e-6) break;
+      if (Math.max(hi, n.key) - Math.min(lo, n.key) > 1) break;
+      lo = Math.min(lo, n.key); hi = Math.max(hi, n.key);
+      if (n.key === notes[j - 1].key) { same++; if (same >= (2 * (j - i)) / 3 - 1e-6) len = j - i + 1; }
+    }
+    const run = notes.slice(i, i + len);
+    if (len < 3 || run[1].key !== run[0].key) { i++; continue; }
+    i += len;
+    const heard = run.filter((n) => n.chord);
+    if (heard.length < Math.max(2, run.length / 4)) continue;
+    // the shape most of the string's own chords have
+    const votes = new Map();
+    for (const n of heard) { const d = n.chord.key - n.key; votes.set(d, (votes.get(d) ?? 0) + 1); }
+    const shape = [...votes].sort((a, b) => b[1] - a[1] || Math.abs(a[0]) - Math.abs(b[0])).map(([d]) => d).find((d) => lo + d >= 0 && hi + d <= 15);
+    if (shape == null) continue;
+    const close = (ns) => ns.every((n, k) => !k || tm.secAt(n.beat) - tm.secAt(ns[k - 1].beat) >= rule.chordSecs - 1e-6);
+    const on = (n, step) => Math.abs(n.beat / step - Math.round(n.beat / step)) < 1e-3;
+    const hit = [run, ...[0.5, 1, 2].map((s) => run.filter((n) => on(n, s)))].find(close);
+    if (!hit || hit.length < 3) continue;
+    strings.push({ hit, shape, score: heard.length / run.length + 0.1 * Math.min(8, run.length) + (hit.length === run.length ? 0.5 : 0) });
   }
-  return pick;
+  const most = rule.chords * notes.length;
+  for (const { hit, shape } of strings.sort((a, b) => b.score - a.score)) {
+    if (out.size + hit.length > most) continue;
+    for (const n of hit) out.set(n, { key: n.key + shape, pitch: n.chord && n.chord.key - n.key === shape ? n.chord.pitch : null });
+  }
+  return out;
 }

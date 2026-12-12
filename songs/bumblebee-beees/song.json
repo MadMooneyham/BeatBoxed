@@ -1,0 +1,161 @@
+{
+ "format": 2,
+ "id": "bumblebee-beees",
+ "kind": "classic",
+ "title": "Flight of the Bumblebee (BEEES)",
+ "artist": "Nikolai Rimsky-Korsakov",
+ "credit": "",
+ "after": "Nikolai Rimsky-Korsakov, The Tale of Tsar Saltan (1900)",
+ "genre": "Drum and bass",
+ "vibe": "",
+ "key": "A minor",
+ "theme": {
+  "scene": "hive"
+ },
+ "length": 185.27,
+ "timing": {
+  "offset": 0.0223,
+  "bpms": [
+   {
+    "beat": 0,
+    "bpm": 170
+   }
+  ],
+  "meter": [
+   {
+    "beat": 0,
+    "beats": 4
+   }
+  ]
+ },
+ "stems": {
+  "core": [
+   {
+    "file": "audio/core.ogg",
+    "from": [
+     "Bass",
+     "Piano"
+    ]
+   }
+  ],
+  "tier2": [
+   {
+    "file": "audio/tier2.ogg",
+    "from": [
+     "Drums"
+    ]
+   }
+  ],
+  "tier3": [
+   {
+    "file": "audio/tier3.ogg",
+    "from": [
+     "Guitar",
+     "Synth"
+    ]
+   }
+  ],
+  "full": [
+   {
+    "file": "audio/full.ogg",
+    "from": [
+     "Other"
+    ]
+   }
+  ]
+ },
+ "sections": [
+  {
+   "beat": 0,
+   "name": "intro",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 16,
+   "name": "break",
+   "follow": {
+    "expert": "Bass"
+   }
+  },
+  {
+   "beat": 64,
+   "name": "verse",
+   "follow": {
+    "expert": "Bass"
+   }
+  },
+  {
+   "beat": 96,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 128,
+   "name": "verse",
+   "follow": {
+    "expert": "Bass"
+   }
+  },
+  {
+   "beat": 144,
+   "name": "chorus",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 160,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 208,
+   "name": "chorus",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 224,
+   "name": "chorus",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 416,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 432,
+   "name": "break",
+   "follow": {
+    "expert": "Piano"
+   }
+  },
+  {
+   "beat": 448,
+   "name": "chorus",
+   "follow": {
+    "expert": "Piano"
+   }
+  },
+  {
+   "beat": 496,
+   "name": "outro",
+   "follow": {
+    "expert": "Piano"
+   }
+  }
+ ],
+ "chartsVersion": 5
+}

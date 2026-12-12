@@ -4,7 +4,7 @@ import { StemEngine, AUDIO } from './stems.js';
 import { Input, FM1Link, KEY_OF } from './input.js';
 import { Updater } from './vendor/fm1ota.js';
 import { productOf, logicalImage } from './vendor/fm1pkg.js';
-import { compile, BLACK_GROUP, STYLE, PRESETS, styleOf, bonusOf } from './song.js';
+import { compile, STYLE, PRESETS, styleOf, bonusOf } from './song.js';
 import { Game } from './game.js';
 import { Renderer, GFX } from './render.js';
 import { FM1_COLORS } from './fm1-colors.js';
@@ -321,17 +321,16 @@ function toFM1(g, now) {
     link.moment(g.failed ? 1 : { fc: 3, pfc: 4, mfc: 5 }[g.finishing.lamp] ?? 2);
   }
   if (sentMoment) return;
-  const want = new Array(27).fill(0), b = g.beatAt(now), zones = g.song.match === 'zones', anyBlack = g.song.black === 'bar';
+  const want = new Array(27).fill(0), b = g.beatAt(now), zones = g.song.match === 'zones';
   const lead = renderer.leadBeats(g.song.spbAt(b));   // (the same as the drawn keys: Setup's "Lights come on")
   for (const n of g.song.chart) {
     if (n.beat > b + lead) break;
     if (n.judged || n.kind !== 'tap' || n.beat < b - 0.25) continue;
     const lvl = n.beat - b < Math.max(0.5, lead * 0.3) ? 2 : 1;   // bright as it lands
     let keys;
-    if (n.row === 'black') keys = anyBlack ? KEY_OF.black : g.song.black === 'group' ? KEY_OF.black.filter((_, i) => BLACK_GROUP[i] === n.group) : [KEY_OF.black[n.key]];
+    if (n.row === 'black') keys = [KEY_OF.black[n.key]];
     else keys = zones ? [0, 1, 2, 3].map((i) => KEY_OF.white[n.zone * 4 + i]) : [KEY_OF.white[n.key]];
-    const l = n.row === 'black' && anyBlack ? 1 : lvl;     // (any black key: all of them, dim)
-    for (const k of keys) want[k] = Math.max(want[k], l);
+    for (const k of keys) want[k] = Math.max(want[k], lvl);
   }
   for (const h of g.holds) {                          // a key being held stays lit until its hold ends
     const k = h.row === 'black' ? KEY_OF.black[h.index] : KEY_OF.white[h.index];

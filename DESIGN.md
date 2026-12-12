@@ -60,10 +60,7 @@ game: the tracks, the visuals and the names are all its own.
   White-key notes are bright pills in their group's colour. Black-key notes are dark like the keys: ink
   gems with a white rim and a white halo, a little larger, with a minimum size so they read far up the
   highway. In exact mode each black key also has its own dark slot down the highway, so the floor looks like
-  the keyboard from above, and the black keys' stripes light white. In zone mode a black note is a dark bar
-  across, rimmed in white and dotted like a row of keys; on Hard a shorter bar over its group of black keys,
-  rimmed in the group's colour. Easy has no black notes. Each track picks its sky and corona hues
-  (`theme` in its song file).
+  the keyboard from above, and the black keys' stripes light white. A black note is a dark gem on its own key.
 
 ## Difficulty and lanes
 
@@ -91,11 +88,11 @@ the grade is worked out before it. One score board a level, each entry showing i
 song starts. A song whose charts are remade by new rules (`chartsVersion` in song.json) starts with empty boards.
 
 - **Black keys off**: a black note becomes a press on the white key to its left.
-- **Any black key**: the note is a dark bar across the whole highway.
-- **By group**: the black keys come in four groups matching the white zones and their colours, each black key in
-  the zone of the white key on its left: keys 1-3 (cyan), 4-6 (lime), 7-9 (gold), 10-11 (pink). The note is a dark
-  bar over its group's keys, rimmed in the group's colour, a dot a key.
-- **Exact**: a dark gem on its own lane.
+- **Any black key**, **by group** and **exact** differ only in what counts as a hit. The note is always a dark gem on
+  its own key's lane, and that key lights up (David, 2026-12-12: "always render the black notes as the exact note, and
+  just change the scoring behavior"; as bars they looked too much like chords). The four groups match the white
+  zones, each black key in the zone of the white key on its left: keys 1-3 (cyan), 4-6 (lime), 7-9 (gold), 10-11
+  (pink); by group, the black lanes are edged in their group's colour.
 - Two notes of a chord that a style makes one (the same zone, say) are one note.
 
 **The knobs.** Only "the named knob, the right way" shows arrows, so nothing asks for a way it won't judge:
@@ -283,7 +280,11 @@ interrupted to put a note on another instrument, which broke the flow. Now:
   happens at a rest, for a whole phrase. The vocals are never charted.
 - Knob turns go only between phrases, with a beat clear either side.
 - Easier levels are made from the one above. Within a phrase, whole positions in the bar are kept or dropped
-  together, so what is left keeps the part's rhythm; runs get a breath; chords stay on accents only.
+  together, so what is left keeps the part's rhythm; runs get a breath.
+- Chords go only on strings of repeated notes (David, 2026-12-12: "only group for repeated note strings where the
+  position doesn't change much"): three or more in a row on one key, with at most a third of the moves to the key
+  beside it, where the music really has chords. The whole string gets one shape; in a fast one, every other note or
+  so is a chord.
 
 **Getting the music back** (David, 2026-12-12: once the stems went, "it is near impossible to recover"). The tiers had
 been taking away the drums and the very instrument the notes follow. Now the tier with that instrument always

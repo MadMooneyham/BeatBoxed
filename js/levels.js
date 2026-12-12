@@ -9,7 +9,7 @@ import { RULES, lineOf, choosePhrases, placeTurns, layPhrases, findChords, simpl
 
 const HOLD_MIN = { expert: 1, hard: 1, normal: 1, easy: 1.5 };   // beats a note must last to be a hold
 /** The charts' generation: a song remade with other rules gets new score boards (records.js). */
-export const CHARTS = 4;
+export const CHARTS = 5;
 const r4 = (x) => Math.round(x * 10000) / 10000;
 
 /** Checks a chart for what the player would trip on: room around every turn, no key asked for twice at once. */
@@ -114,7 +114,7 @@ function planner(source, song) {
       const chosen = choosePhrases(lines, weights(source, song, spans, lines, level, byHand), { bpb, cuts });
       const placed = placeTurns(chosen, source.perBeat, total, { bpb });
       layPhrases(placed.phrases, key);
-      findChords(placed.phrases, lines, key, bpb);
+      findChords(placed.phrases, lines, key);
       cache.set(k, { ...placed, k });
     }
     return cache.get(k);
@@ -128,7 +128,7 @@ function phrasesOfFile(notes) {
   for (const f of taps) {
     const n = { beat: f.beat, pitch: f.p, row: f.b != null ? 'black' : 'white', key: (f.b ?? f.w ?? 1) - 1, held: f.end, stem: '' };
     const p = line[line.length - 1];
-    if (p && Math.abs(p.beat - n.beat) < 1e-4) { if (p.row === 'white' && n.row === 'white') { p.chord = { key: n.key, pitch: n.pitch }; p.accent = 3; } } else line.push(n);
+    if (p && Math.abs(p.beat - n.beat) < 1e-4) { if (p.row === 'white' && n.row === 'white') { p.chord = { key: n.key, pitch: n.pitch }; } } else line.push(n);
   }
   line.forEach((n, i) => { n.end = n.held ?? Math.min(n.beat + 0.5, line[i + 1]?.beat ?? Infinity); });
   return phrasesOf(line);
@@ -151,8 +151,8 @@ function levelNotes(level, P, { expert = null, turns = null } = {}) {
 
 /** Notes as chart file notes: long ones become holds (let go a little before the next note, and clear of a
  *  turn), chords a second note on the same beat. */
-function fileNotes(notes, level, turns) {
-  const chords = keepChords(notes, RULES[level]), out = [], clear = level === 'expert' || level === 'hard' ? 0.25 : 0.5;
+function fileNotes(notes, level, turns, { tm, bpb }) {
+  const chords = keepChords(notes, RULES[level], tm, bpb), out = [], clear = level === 'expert' || level === 'hard' ? 0.25 : 0.5;
   notes.forEach((n, i) => {
     const f = { beat: r4(n.beat) };
     if (n.row === 'black') f.b = n.key + 1; else f.w = n.key + 1;
@@ -161,7 +161,8 @@ function fileNotes(notes, level, turns) {
     if (end - n.beat >= HOLD_MIN[level]) f.end = r4(end);
     if (n.pitch != null) f.p = n.pitch;
     out.push(f);
-    if (chords.has(n)) out.push({ beat: f.beat, w: n.chord.key + 1, ...(n.chord.pitch != null ? { p: n.chord.pitch } : {}) });
+    const c = chords.get(n);
+    if (c) out.push({ beat: f.beat, w: c.key + 1, ...(c.pitch != null ? { p: c.pitch } : {}) });
   });
   return out;
 }
@@ -175,7 +176,7 @@ function flagsOf(notes) {
 function chartOf(level, P, { expert = null, keepTurns = null } = {}) {
   const turns = keepTurns ?? P.plan(level).turns;
   const from = levelNotes(level, P, { expert, turns });
-  const notes = [...fileNotes(from, level, turns), ...turns.map((t) => ({ ...t }))].sort((a, b) => a.beat - b.beat);
+  const notes = [...fileNotes(from, level, turns, P), ...turns.map((t) => ({ ...t }))].sort((a, b) => a.beat - b.beat);
   const leads = from.filter((n, i) => n.stem && n.stem !== from[i - 1]?.stem).map((n) => [r4(n.beat), n.stem]);
   return { format: 2, level, source: 'generated', edited: false, ...(leads.length ? { leads } : {}), notes, warnings: checkChart(notes), flags: flagsOf(from) };
 }

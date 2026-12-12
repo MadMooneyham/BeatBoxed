@@ -279,8 +279,7 @@ python3 -m venv .venv
 upward past the cursor line, with the waveform of the stem the chart follows there (at this level) and the whole
 song's beside it.
 
-- **Lanes**: zones (and one black lane, except on Easy) on Easy and Normal; the 16 white and 11 black keys on Hard
-  and Expert; K1-K4.
+- **Lanes**: the 16 white and 11 black keys, and K1-K4 for the turns, at every level.
 - **Placing**: click a lane to add or remove a note, drag down for a hold or a turn's length, and Shift-drag to
   select. The game's keys (Q-I, A-K, 1-0, -) or an FM-1 put a note at the cursor. Z X C V add a turn on K1-K4,
   and B flips a selected turn's direction. While playing, P records the keys you press at the moment you press
