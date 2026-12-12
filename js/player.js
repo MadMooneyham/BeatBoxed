@@ -80,7 +80,8 @@ export class StemPlayer {
       const src = ctx.createBufferSource(), g = ctx.createGain();
       src.buffer = s.buffer; g.gain.value = s.gain ?? 1;
       src.connect(g).connect(dest);
-      src.start(at, Math.max(0, pos));
+      const into = pos - (s.skip ?? 0);                 // (practice: the buffer holds only part of the song)
+      src.start(at + Math.max(0, -into), Math.max(0, into));
       this.sources.push(src);
     };
     for (const t of this.tiers) for (const s of t.stems) play(s, t.gate);

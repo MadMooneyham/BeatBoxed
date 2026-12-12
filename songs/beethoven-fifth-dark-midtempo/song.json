@@ -78,9 +78,7 @@
    "beat": 32,
    "name": "verse",
    "follow": {
-    "expert": "Bass",
-    "normal": "Synth",
-    "easy": "Bass"
+    "expert": "Bass"
    }
   },
   {
@@ -94,9 +92,7 @@
    "beat": 64,
    "name": "verse",
    "follow": {
-    "expert": "Bass",
-    "normal": "Brass and winds",
-    "easy": "Bass"
+    "expert": "Bass"
    }
   },
   {
@@ -110,31 +106,23 @@
    "beat": 192,
    "name": "break",
    "follow": {
-    "expert": "Synth",
-    "easy": "Bass"
+    "expert": "Synth"
    }
   },
   {
    "beat": 208,
    "name": "chorus",
    "follow": {
-    "expert": "Synth",
-    "easy": "Bass"
+    "expert": "Synth"
    }
   },
   {
    "beat": 224,
    "name": "outro",
    "follow": {
-    "expert": "Synth",
-    "easy": "Bass"
+    "expert": "Synth"
    }
   }
  ],
- "levelDensity": {
-  "normal": {
-   "beats": 1,
-   "secs": 0.4
-  }
- }
+ "chartsVersion": 4
 }

@@ -69,69 +69,51 @@
    "beat": 0,
    "name": "verse",
    "follow": {
-    "expert": "Guitar",
-    "easy": "Bass"
+    "expert": "Guitar"
    }
   },
   {
    "beat": 32,
    "name": "chorus",
    "follow": {
-    "expert": "Guitar",
-    "easy": "Bass"
+    "expert": "Guitar"
    }
   },
   {
    "beat": 160,
    "name": "break",
    "follow": {
-    "expert": "Piano",
-    "easy": "Guitar"
+    "expert": "Piano"
    }
   },
   {
    "beat": 192,
    "name": "verse",
    "follow": {
-    "expert": "Guitar",
-    "easy": "Bass"
+    "expert": "Guitar"
    }
   },
   {
    "beat": 224,
    "name": "chorus",
    "follow": {
-    "expert": "Piano",
-    "normal": "Guitar",
-    "easy": "Bass"
+    "expert": "Guitar"
    }
   },
   {
    "beat": 240,
    "name": "break",
    "follow": {
-    "expert": "Guitar",
-    "normal": "Piano",
-    "easy": "Bass"
+    "expert": "Guitar"
    }
   },
   {
    "beat": 256,
    "name": "outro",
    "follow": {
-    "expert": "Guitar",
-    "easy": "Bass"
+    "expert": "Guitar"
    }
   }
  ],
- "levelDensity": {
-  "hard": {
-   "beats": 0.5,
-   "secs": 0.2
-  },
-  "normal": {
-   "beats": 1,
-   "secs": 0.4
-  }
- }
+ "chartsVersion": 4
 }

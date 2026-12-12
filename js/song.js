@@ -109,21 +109,17 @@ export function noteOf(f) {
     return Object.assign(n, { row: 'black', key, group: BLACK_GROUP[key], zone: -1 });
   }
   const key = f.w != null ? clamp(f.w - 1, 0, 15) : clamp((f.z - 1) * 4 + 1, 0, 15);
-  return Object.assign(n, { row: 'white', key, zone: f.z != null ? clamp(f.z - 1, 0, 3) : key >> 2, ownZone: f.z != null });
+  return Object.assign(n, { row: 'white', key, zone: f.z != null ? clamp(f.z - 1, 0, 3) : key >> 2 });
 }
 
-/** Zones for a chart's notes: each key's by how often the chart plays up to it, so all four are used and a phrase
- *  that climbs still moves right. A note given a zone in its chart file keeps it. */
-function spreadZones(chart) {
-  const h = (n) => (n.row === 'black' ? BLACK_AFTER[n.key] + 0.5 : n.key), count = new Map(), zoneOf = new Map();
-  const taps = chart.filter((n) => n.kind === 'tap');
-  for (const n of taps) count.set(h(n), (count.get(h(n)) ?? 0) + 1);
-  let before = 0;
-  for (const p of [...count.keys()].sort((a, b) => a - b)) {
-    zoneOf.set(p, Math.min(3, Math.floor(((before + count.get(p) / 2) * 4) / taps.length)));
-    before += count.get(p);
+/** A chord in zones is always two zones side by side: its other note moves to the one next to it, the way it goes. */
+function zoneChords(chart) {
+  for (let i = 1; i < chart.length; i++) {
+    const a = chart[i - 1], b = chart[i];
+    if (a.kind !== 'tap' || b.kind !== 'tap' || a.row !== 'white' || b.row !== 'white' || Math.abs(a.beat - b.beat) > 1e-4) continue;
+    if (b.zone - a.zone > 1) b.zone = a.zone + 1;
+    else if (a.zone === b.zone) { if (b.zone < 3) b.zone++; else a.zone--; }
   }
-  for (const n of taps) if (!n.ownZone) n.zone = zoneOf.get(h(n));
 }
 
 /** The song's length in beats: up to the end of its audio. */
@@ -156,9 +152,9 @@ export function compile(def, { level = 'normal', style } = {}) {
   const total = totalBeats(def, tm);
   const file = def.charts?.[level] ?? { notes: [] };
   let chart = (file.notes ?? []).map(noteOf).sort((a, b) => a.beat - b.beat || (a.key ?? 0) - (b.key ?? 0));
-  if (L.match === 'zones') spreadZones(chart);
   // black keys off: a black note becomes the white key on its left
-  if (L.black === 'white') for (const n of chart) if (n.row === 'black') Object.assign(n, { row: 'white', key: BLACK_AFTER[n.key], zone: L.match === 'zones' ? n.zone : BLACK_AFTER[n.key] >> 2 });
+  if (L.black === 'white') for (const n of chart) if (n.row === 'black') Object.assign(n, { row: 'white', key: BLACK_AFTER[n.key], zone: BLACK_AFTER[n.key] >> 2 });
+  if (L.match === 'zones') zoneChords(chart);
   // two notes of a chord that this style makes one (the same zone, or the same key) are one note
   const same = (a, b) => a.kind === 'tap' && b.kind === 'tap' && a.row === b.row && Math.abs(a.beat - b.beat) < 1e-4
     && (a.row === 'white' ? (L.match === 'zones' ? a.zone === b.zone : a.key === b.key) : L.black === 'bar' || a.key === b.key || (L.black === 'group' && a.group === b.group));

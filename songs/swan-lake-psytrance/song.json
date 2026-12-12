@@ -98,26 +98,21 @@
    "beat": 64,
    "name": "chorus",
    "follow": {
-    "expert": "Bass",
-    "normal": "Synth",
-    "easy": "Bass"
+    "expert": "Bass"
    }
   },
   {
    "beat": 96,
    "name": "chorus",
    "follow": {
-    "expert": "Bass",
-    "normal": "Synth",
-    "easy": "Bass"
+    "expert": "Synth"
    }
   },
   {
    "beat": 128,
    "name": "verse",
    "follow": {
-    "expert": "Synth",
-    "easy": "Bass"
+    "expert": "Synth"
    }
   },
   {
@@ -131,57 +126,44 @@
    "beat": 336,
    "name": "chorus",
    "follow": {
-    "expert": "Bass",
-    "normal": "Synth",
-    "easy": "Bass"
+    "expert": "Bass"
    }
   },
   {
    "beat": 352,
    "name": "chorus",
    "follow": {
-    "expert": "Synth",
-    "easy": "Bass"
+    "expert": "Synth"
    }
   },
   {
    "beat": 400,
    "name": "verse",
    "follow": {
-    "expert": "Synth",
-    "easy": "Other"
+    "expert": "Synth"
    }
   },
   {
    "beat": 432,
    "name": "verse",
    "follow": {
-    "expert": "Bass",
-    "normal": "Synth",
-    "easy": "Bass"
+    "expert": "Bass"
    }
   },
   {
    "beat": 464,
    "name": "break",
    "follow": {
-    "expert": "Other",
-    "normal": "Synth"
+    "expert": "Synth"
    }
   },
   {
    "beat": 480,
    "name": "outro",
    "follow": {
-    "expert": "Other",
-    "easy": "Bass"
+    "expert": "Other"
    }
   }
  ],
- "levelDensity": {
-  "normal": {
-   "beats": 0.5,
-   "secs": 0.32
-  }
- }
+ "chartsVersion": 4
 }

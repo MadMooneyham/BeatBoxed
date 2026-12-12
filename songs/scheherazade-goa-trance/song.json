@@ -109,8 +109,7 @@
    "beat": 224,
    "name": "verse",
    "follow": {
-    "expert": "Synth",
-    "normal": "Flutes"
+    "expert": "Flutes"
    }
   },
   {
@@ -163,10 +162,5 @@
    }
   }
  ],
- "levelDensity": {
-  "normal": {
-   "beats": 0.5,
-   "secs": 0.32
-  }
- }
+ "chartsVersion": 4
 }

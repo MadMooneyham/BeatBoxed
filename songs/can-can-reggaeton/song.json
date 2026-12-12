@@ -132,10 +132,5 @@
    }
   }
  ],
- "levelDensity": {
-  "normal": {
-   "beats": 1,
-   "secs": 0.4
-  }
- }
+ "chartsVersion": 4
 }

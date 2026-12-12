@@ -73,8 +73,7 @@
    "beat": 0,
    "name": "intro",
    "follow": {
-    "expert": "Synth",
-    "easy": "Bass"
+    "expert": "Synth"
    }
   },
   {
@@ -95,34 +94,23 @@
    "beat": 128,
    "name": "verse",
    "follow": {
-    "expert": "Synth",
-    "hard": "Bass",
-    "normal": "Synth",
-    "easy": "Bass"
+    "expert": "Synth"
    }
   },
   {
    "beat": 224,
    "name": "chorus",
    "follow": {
-    "expert": "Bass"
+    "expert": "Synth"
    }
   },
   {
    "beat": 320,
    "name": "outro",
    "follow": {
-    "expert": "Synth",
-    "hard": "Bass",
-    "normal": "Synth",
-    "easy": "Bass"
+    "expert": "Synth"
    }
   }
  ],
- "levelDensity": {
-  "normal": {
-   "beats": 1,
-   "secs": 0.4
-  }
- }
+ "chartsVersion": 4
 }

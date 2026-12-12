@@ -131,6 +131,10 @@ export class Renderer {
     const dt = Math.max(0, Math.min(0.1, (perfNow - this.last) / 1000)); this.last = perfNow;   // (never backwards)
     const b = game.beatAt(perfNow), f = game.fullness;
     if (this.song !== song) this.barStarts = new Set(song.bars.map((x) => x.startBeat));   // (bars can be 5 beats: Mars)
+    if (this.song !== song) {                         // (chords: each note's partner on the same beat)
+      this.partner = new Map();
+      song.chart.forEach((n, i) => { const p = song.chart[i - 1]; if (p && n.kind === 'tap' && p.kind === 'tap' && Math.abs(p.beat - n.beat) < 1e-4) { this.partner.set(n, p); this.partner.set(p, n); } });
+    }
     this.song = song; this.sNow = song.secAt(b);      // (zOf: how far ahead a beat is, in seconds, through the tempo map)
     const pulse = b >= 0 ? Math.exp(-(b - Math.floor(b)) * 5) : 0;
     const th = themeOf(song.def, this.pick?.(song.def));   // (pick: the background the player chose for it, if any)
@@ -518,7 +522,8 @@ export class Renderer {
     const L = k.kbX + k.m, R = k.kbX + k.kbW - k.m, hy = n.row === 'black' ? k.byc : k.wyc;
     if (n.row === 'black' && this.groups) { const [a, z] = this.groupSpan(n.group); return { xb: (this.bx(a) + this.bx(z)) / 2, wb: this.bx(z) - this.bx(a) + k.kw * 1.2, hy }; }
     if (n.row === 'black') return this.anyBlack ? { xb: (L + R) / 2, wb: R - L, hy } : { xb: this.bx(n.key), wb: k.kw * 0.95, hy };
-    return this.zones ? { xb: this.zx(n.zone), wb: 4 * k.pitch * 0.9, hy } : { xb: this.wx(n.key), wb: k.kw * 0.95, hy };
+    // (the size setting: a note grows every way; a zone's fills its lane at most)
+    return this.zones ? { xb: this.zx(n.zone), wb: 4 * k.pitch * Math.min(0.98, 0.9 * this.noteScale), hy } : { xb: this.wx(n.key), wb: k.kw * 0.95 * this.noteScale, hy };
   }
 
   drawNotes(game, b, spb, now) {
@@ -536,17 +541,19 @@ export class Renderer {
     // Two passes: every note's light first, then every note's body, so no note's glow ever lands on another note.
     // (A glow is sized by the note's height, never by a wide bar: with any black key a black note is a bar across
     // the whole highway, and a glow as wide as that washed the lane white.)
-    for (const pass of ['light', 'body']) for (let i = list.length - 1; i >= 0; i--) {     // far to near
+    for (const pass of ['light', 'chord', 'body']) for (let i = list.length - 1; i >= 0; i--) {     // far to near
       const n = list[i], z = this.zOf(n.beat), missed = n.judged === 'miss';
       if (n.kind === 'turn') { if (pass === 'body') this.drawTurn(n, b, spb, now); continue; }
+      const mate = this.partner.get(n), chord = mate && !mate.judged && !n.judged;
+      if (pass === 'chord') { if (chord && mate.id < n.id) this.drawChord(n, mate, k, z, now); continue; }
       if (n.judged && !missed) continue;                // (a hold already hit: only its tail is left)
       const col = missed ? '#5a5a66' : this.noteColor(n);
       const { xb, wb, hy } = this.noteGeom(n, k);
       const p = this.P(xb, hy, z), black = n.row === 'black', bar = black && (this.anyBlack || this.groups), gem = black && !bar;
       // (a minimum size, so far notes still read; black gems a little larger than their key, and taller)
       const ns = this.noteScale;
-      const ww = Math.max(gem ? 12 : 8, (gem ? k.pitch * 0.62 * ns : wb) * p.f);
-      const hh = Math.max(black ? 9 : 6, (black ? (bar ? k.bh * 0.36 : k.pitch * 0.5) : k.kw * 0.42) * ns * p.f);
+      const ww = Math.max((gem ? 12 : 8) * ns, (gem ? k.pitch * 0.62 * ns : wb) * p.f);
+      const hh = Math.max((black ? 9 : 6) * ns, (black ? (bar ? k.bh * 0.36 : k.pitch * 0.5) : k.kw * 0.42) * ns * ns * p.f);
       const dots = this.groups && black ? this.groupSpan(n.group) : [0, 10];   // (a bar's dots: one per black key under it)
       const nd = dots[1] - dots[0] + 1;
       const a = missed ? Math.max(0, 0.6 + z * 2) : 1;
@@ -594,12 +601,22 @@ export class Renderer {
       } else {                                          // a bright pill in its group's colour
         roundRect(g, p.x - ww / 2, p.y - hh / 2, ww, hh, hh / 2);
         g.fillStyle = missed ? col : shade(col, 0.45); g.fill();
-        g.strokeStyle = col; g.lineWidth = rim; g.stroke();
+        g.strokeStyle = chord ? '#ffffff' : col; g.lineWidth = chord ? rim * 1.5 : rim; g.stroke();   // (a chord's notes are rimmed in white)
         roundRect(g, p.x - ww / 2 + hh * 0.3, p.y - hh / 2 + hh * 0.15, ww - hh * 0.6, hh * 0.28, hh * 0.14);
         g.fillStyle = 'rgba(255,255,255,0.85)'; g.fill();
       }
       g.globalAlpha = 1;
     }
+  }
+
+  /** A chord: a bright bar joining its two notes, so it reads as one thing to press from far up the highway. */
+  drawChord(a, b, k, z, now) {
+    const { g } = this, A = this.noteGeom(a, k), B = this.noteGeom(b, k), p = this.P(A.xb, A.hy, z), q = this.P(B.xb, B.hy, z);
+    const w = Math.max(4, k.kw * 0.26 * this.noteScale * p.f), line = (width, color) => { g.strokeStyle = color; g.lineWidth = width; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.stroke(); };
+    g.lineCap = 'round';
+    this.add(() => line(w * 3.4, `rgba(255, 214, 110, ${0.4 + 0.12 * Math.sin(now / 110)})`));
+    line(w + Math.max(3, 5 * p.f), 'rgba(6, 4, 16, 0.75)'); line(w, '#ffe9a8'); line(w * 0.4, '#ffffff');
+    g.lineCap = 'butt';
   }
 
   /** A hold's tail: a ribbon up the lane from the note to where the key can be let go. Held: it lights up, runs
@@ -610,7 +627,7 @@ export class Renderer {
     const z0 = Math.max(this.zNear ?? 0, held ? 0 : this.zOf(n.beat)), z1 = Math.min(this.zOf(n.end), this.lookSec);
     if (z1 <= z0) return;
     const col = dead ? '#5a5a66' : this.noteColor(n);
-    const w = (black && !this.anyBlack && !this.groups ? this.k.pitch * 0.34 : black ? wb * 0.6 : wb * 0.42) * this.noteScale;
+    const w = (black && !this.anyBlack && !this.groups ? this.k.pitch * 0.34 : black ? wb * 0.6 : wb * 0.42) * (black ? this.noteScale : 1);
     this.strip(xb - w / 2, xb + w / 2, hy, z0, z1);
     g.fillStyle = dead ? 'rgba(90,90,102,0.35)' : black ? hexA(INK, 0.85) : hexA(shade(col, 0.4), held ? 0.95 : 0.75); g.fill();
     g.strokeStyle = dead ? '#666' : black ? '#ffffff' : col; g.lineWidth = held ? 3 : 2; g.stroke();
@@ -806,6 +823,13 @@ export class Renderer {
     if (game.failMode !== 'off') this.drawLife(game, pulse);
     g.fillText(`${game.song.def.title} · ${game.song.level.toUpperCase()}${game.bonus ? ` · SCORE +${Math.round(game.bonus * 100)}%` : ''} · Esc to leave`, 24, 82);
     g.shadowBlur = 0; g.shadowColor = 'transparent';
+    if (game.practice) {                         // practice: the speed, the part, how the last pass went
+      const p = game.practice, N = game.song.bars.length, part = p.a === 0 && p.b === N ? 'whole song' : p.b - p.a === 1 ? `bar ${p.a + 1}` : `bars ${p.a + 1} to ${p.b}`;
+      const t = `PRACTICE  ${Math.round(p.rate * 100)}% speed  ·  ${part}  ·  pass ${p.pass}${p.last != null ? `  ·  last ${Math.round(p.last * 100)}%` : ''}`;
+      g.font = '800 14px system-ui'; const tw = g.measureText(t).width + 24;
+      roundRect(g, 12, 100, tw, 28, 14); g.fillStyle = 'rgba(8, 4, 20, 0.6)'; g.fill(); g.strokeStyle = '#9fffe0'; g.lineWidth = 1.5; g.stroke();
+      g.fillStyle = '#9fffe0'; g.fillText(t, 24, 119);
+    }
     const wn = game.warning, wAge = wn ? performance.now() - wn.at : 1e9;
     if (wAge < 6000) {                           // a warning for the player (Game.warn)
       g.font = '700 15px system-ui'; g.textAlign = 'center';

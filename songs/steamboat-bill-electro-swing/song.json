@@ -74,56 +74,49 @@
    "beat": 0,
    "name": "intro",
    "follow": {
-    "expert": "Brass and winds",
-    "easy": "Bass"
+    "expert": "Brass and winds"
    }
   },
   {
    "beat": 64,
    "name": "break",
    "follow": {
-    "expert": "Piano",
-    "easy": "Bass"
+    "expert": "Piano"
    }
   },
   {
    "beat": 96,
    "name": "verse",
    "follow": {
-    "expert": "Brass and winds",
-    "easy": "Bass"
+    "expert": "Brass and winds"
    }
   },
   {
    "beat": 160,
    "name": "chorus",
    "follow": {
-    "expert": "Brass and winds",
-    "easy": "Bass"
+    "expert": "Brass and winds"
    }
   },
   {
    "beat": 192,
    "name": "break",
    "follow": {
-    "expert": "Piano",
-    "easy": "Bass"
+    "expert": "Piano"
    }
   },
   {
    "beat": 208,
    "name": "verse",
    "follow": {
-    "expert": "Brass and winds",
-    "easy": "Bass"
+    "expert": "Brass and winds"
    }
   },
   {
    "beat": 288,
    "name": "chorus",
    "follow": {
-    "expert": "Brass and winds",
-    "easy": "Bass"
+    "expert": "Brass and winds"
    }
   },
   {
@@ -137,24 +130,16 @@
    "beat": 320,
    "name": "verse",
    "follow": {
-    "expert": "Piano",
-    "normal": "Synth",
-    "easy": "Bass"
+    "expert": "Synth"
    }
   },
   {
    "beat": 352,
    "name": "outro",
    "follow": {
-    "expert": "Brass and winds",
-    "easy": "Bass"
+    "expert": "Brass and winds"
    }
   }
  ],
- "levelDensity": {
-  "normal": {
-   "beats": 1,
-   "secs": 0.4
-  }
- }
+ "chartsVersion": 4
 }

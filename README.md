@@ -69,8 +69,12 @@ Strict (+50%); Setup has each setting:
 
 Without an FM-1 the knob turns play themselves and add nothing.
 
-Notes on the same beat are chords: press them together. A note with a tail is a hold: keep the key down to the
+Notes on the same beat are chords, joined by a bright bar and rimmed in white: press them together. A note with a tail is a hold: keep the key down to the
 end of the tail for bonus points (letting go early is never a miss).
+
+**Practice** (beside Play, and after a song for the bars that went worst) slows a song to 50-90% at the same pitch and
+loops any part of it: drag over the bars, or pick a section. It can speed up by itself after a good pass, ↑ and ↓
+change the speed while you play, and nothing is scored or thinned.
 
 **Setup → Notes** has the note speed, when the keys light up (on the FM-1 and on screen: as the note appears,
 halfway, or just before it lands), the note size, light trails, and Full or Calm effects.
@@ -88,7 +92,8 @@ you play from the keyboard.
 - `js/player.js`: plays a song's stems sample-locked on the audio clock: the tiers fading in and out on bar lines
   as the misses build up (a song starts full), the knob turns sweeping filters, the tape stop on a fail (a miss mutes nothing, as in DDR)
 - `js/song.js`: reads a song folder and turns a level's chart into notes; the levels, the playing styles and the tempo map
-- `js/phrases.js`: picks the phrases the charts follow and makes them simpler level by level
+- `js/practice.js`: the practice panel, its speeds and loops; `js/stretch.js`: slows the sound without changing its pitch
+- `js/phrases.js`: picks the phrases the charts follow, lays them on the keys and makes them simpler level by level
 - `js/levels.js`: makes the charts from the import's notes (shared by `tools/make-charts.mjs` and the editor);
   `js/theory.js`: scales
 - `editor.html`, `js/editor.js`, `css/editor.css`: the chart editor

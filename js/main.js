@@ -12,6 +12,7 @@ import { loadLibrary } from './library.js';
 import { Menu } from './menu.js';
 import { Records, LAMP_SHORT } from './records.js';
 import { SCENE_NAMES } from './scenes.js';
+import { practicePanel, practiceStems, hardestBars, nextRate, slowed, SPEEDS } from './practice.js';
 import { TIERS } from './game.js';
 
 const $ = (id) => document.getElementById(id);
@@ -65,7 +66,7 @@ const libBad = await loadLibrary();
 if (libBad.length) console.warn('Songs that did not load:', libBad);
 const menu = window.bbMenu = new Menu({
   store, records, getEngine, sceneRenderer: new Renderer($('menubg')),
-  onPlay: (def, level) => play(def, level),
+  onPlay: (def, level) => play(def, level), onPractice: (def, level) => practiceOpen(def, level),
   style: () => ({ ...styleNow(), bonus: bonusNow() }), setStyle: (s) => setStyle(s),
 });
 
@@ -279,7 +280,7 @@ function play(def, level = menu.level) {
   });
 }
 
-function begin(def, song, level, e, stems) {
+function begin(def, song, level, e, stems, pr = null) {
   $('menu').hidden = true; document.querySelector('header').hidden = true; $('menubg').hidden = true;
   $('stage').hidden = false;
   renderer.resize();
@@ -287,17 +288,19 @@ function begin(def, song, level, e, stems) {
   applyNoteSettings(renderer);
   input.wheelOn = true;
   // with no FM-1 connected, the knob turns play themselves (a keyboard has no K1-K4); the playing style decides otherwise
-  game = new Game(e, song, stems, { offsetMs: store.get('tapOffset', 0), onEnd: (r) => results(def, r), knobs: input.fm1 || FORCE_KNOBS ? undefined : 'auto',
-    fail: params.get('fail') ?? store.get('failmode', 'off') });
+  game = new Game(e, song, stems, { offsetMs: store.get('tapOffset', 0), practice: pr, onEnd: (r) => (pr ? practiceAgain(r) : results(def, r)), knobs: input.fm1 || FORCE_KNOBS ? undefined : 'auto',
+    fail: pr ? 'off' : params.get('fail') ?? store.get('failmode', 'off') });
   playStart = performance.now();
   window.bbGame = game;
-  game.start(+params.get('from') || 0);         // ?from=<bar>: start partway in
+  if (pr) game.start(pr.a, { toBar: pr.b, lead: 1, wait: pr.pass > 1 ? 0.35 : 1.5 });
+  else game.start(+params.get('from') || 0);    // ?from=<bar>: start partway in
   const due = GFX.limiter();
-  const frame = () => {
-    if (!game) return;
+  const mine = game, frame = () => {
+    if (game !== mine) return;
     const now = performance.now();
     if (AUTOPLAY) autoplay(game, now);
     game.update(now);
+    if (game !== mine) return;                  // (a practice pass just ended: the next one has its own frames)
     if (due(now, GFX.now().game)) { renderer.draw(game, now); toFM1(game, now); }
     raf = requestAnimationFrame(frame);
   };
@@ -365,7 +368,8 @@ function autoplay(g, now) {
 
 function quit() {
   ++playToken;                                   // (a song still loading its instruments does not start after all)
-  if (!game) return;
+  practice = null;
+  if (!game) { overlay(''); return; }
   game.stop(); game = null;
   cancelAnimationFrame(raf);
   input.wheelOn = false;
@@ -377,8 +381,64 @@ function quit() {
   menu.shown();
 }
 
+// ---- practice (practice.js): part of a song, slower, round and round; nothing is scored or kept
+let practice = null;                                // the part being practised: { def, level, rate, a, b, faster, pass, last }
+const practiceLast = new Map();                     // what was chosen last for each song and level
+function practiceOpen(def, level = menu.level, part = null) {
+  if (game) quit();
+  menu.stopPreview();
+  const key = `${def.id}|${level}`, p = practiceLast.get(key) ?? { def, level };
+  if (part) [p.a, p.b] = part;
+  practiceLast.set(key, p);
+  overlay('<div></div>');
+  practicePanel($('overlay-card'), p, { start: (q) => practiceStart({ ...q, pass: 1, last: null }), close: () => { overlay(''); menu.shown(); } });
+}
+let practiceSound = { key: null, stems: null };     // (kept from pass to pass)
+async function practiceStart(p) {
+  const e = getEngine(), token = ++playToken, key = [p.def.id, p.rate, p.a, p.b].join('|');
+  if (game) { game.stop(); game = null; cancelAnimationFrame(raf); }
+  practice = p;
+  if (practiceLast.has(`${p.def.id}|${p.level}`)) practiceLast.get(`${p.def.id}|${p.level}`).rate = p.rate;
+  try {
+    if (practiceSound.key !== key) {
+      let what = 'Loading the song', pct = 0;
+      const say = () => token === playToken && overlay(`<p>${what}… ${Math.round(pct * 100)}%</p>`), slow = setInterval(say, 200);
+      try {
+        e.pinned = p.def.id;
+        const stems = await e.load(p.def, (x) => { pct = x; });
+        what = `Getting it ready at ${Math.round(p.rate * 100)}%`; pct = 0;
+        practiceSound = { key: null, stems: null };
+        const made = await practiceStems(e, p.def, stems, p, (x) => { pct = x; });
+        if (token !== playToken) return;
+        practiceSound = { key, stems: made };
+      } finally { clearInterval(slow); }
+    }
+    if (token !== playToken) return;
+    overlay('');
+    const def = slowed(p.def, p.rate);
+    begin(p.def, compile(def, { level: p.level, style: styleNow() }), p.level, e, practiceSound.stems, p);
+  } catch (err) {
+    overlay(`<h3>The song didn't load</h3><p>${esc(err.message || err)}</p><button id="ok">OK</button>`);
+    $('ok').onclick = () => overlay('');
+  }
+}
+function practiceAgain(r) {
+  const acc = r.base / 1e6;
+  practiceStart({ ...practice, rate: nextRate(practice, acc), pass: practice.pass + 1, last: acc });
+}
+/** ↑ and ↓ while practising: the next speed up or down, from the top of the part. */
+function practiceSpeed(d) {
+  const i = SPEEDS.indexOf(practice.rate), rate = SPEEDS[Math.max(0, Math.min(SPEEDS.length - 1, i + d))];
+  if (rate !== practice.rate) practiceStart({ ...practice, rate, pass: 1, last: null });
+}
+/** Leaving a song: practice goes back to its panel, a song to the menu. */
+function leave() {
+  const p = practice; quit();
+  if (p) practiceOpen(p.def, p.level);
+}
+
 function results(def, r) {
-  const prev = records.best(def, playLevel);
+  const prev = records.best(def, playLevel), hard = hardestBars(game.song);
   const rank = records.add(def, playLevel, r, (performance.now() - playStart) / 1000);
   const board = records.board(def, playLevel).slice(0, 5);
   link.allOff();
@@ -399,8 +459,9 @@ function results(def, r) {
     <div class="jgrid">${counts}</div>
     <p class="dim">best combo ${r.maxCombo} · fullest ${Math.round(r.peak * 100)}%</p>
     ${boardHtml ? `<ol class="board">${boardHtml}</ol>` : ''}
-    <div class="row" style="justify-content:center"><button class="primary" id="again">Play again</button><button id="back">Songs</button></div></div>`);
+    <div class="row" style="justify-content:center"><button class="primary" id="again">Play again</button>${hard ? `<button id="drill">Practice bars ${hard[0] + 1} to ${hard[1]}</button>` : ''}<button id="back">Songs</button></div></div>`);
   $('again').onclick = () => { quit(); play(def, playLevel); };
+  if (hard) $('drill').onclick = () => practiceOpen(def, playLevel, hard);
   $('back').onclick = quit;
 }
 
@@ -413,7 +474,9 @@ input.on((ev) => {
   if (ev.kind === 'button' && ev.down) {
     if (ev.name === 'PLAY' && onResults) { quit(); play(lastPlayed, playLevel); }
     else if (ev.name === 'PLAY' && inMenu) { menu.tab('play'); menu.playSel(); }
-    else if (ev.name === 'HOME' && game) quit();
+    else if (ev.name === 'PLAY' && $('pgo')) $('pgo').click();
+    else if (ev.name === 'HOME' && $('pno')) $('pno').click();
+    else if (ev.name === 'HOME' && game) leave();
     else if (ev.name === 'HOME' && inMenu) menu.tab('play');
     return;
   }
@@ -430,7 +493,8 @@ input.on((ev) => {
   else if (ev.kind === 'turn') game.turn(ev.dir, ev.t, ev.knob ?? 0);
 });
 input.onOtherKey = (e) => {
-  if (e.code === 'Escape') { if (game) quit(); else overlay(''); return; }
+  if (e.code === 'Escape') { if (game || practice) leave(); else if ($('pno')) $('pno').click(); else overlay(''); return; }
+  if (practice && game && (e.code === 'ArrowUp' || e.code === 'ArrowDown')) { e.preventDefault(); practiceSpeed(e.code === 'ArrowUp' ? 1 : -1); return; }
   if (game || !$('overlay').hidden) return;
   if (e.code === 'ArrowDown') { e.preventDefault(); menu.move(1); }
   else if (e.code === 'ArrowUp') { e.preventDefault(); menu.move(-1); }

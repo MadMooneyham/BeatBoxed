@@ -164,3 +164,14 @@ ol.recent li { display: grid; grid-template-columns: 1fr 70px 40px 90px 90px; ga
 .board .bn { color: var(--mint); font-size: 11px; min-width: 34px; text-align: right; }
 .bgpick { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; font-size: 13px; color: var(--dim); }
 .bgpick select { flex: 1; min-width: 0; }
+
+/* practice: beside Play, and its panel */
+.playrow { display: flex; gap: 10px; align-items: stretch; }
+.playrow .play { flex: 1; } .playrow #practice-sel { flex: 0 0 auto; border-radius: 14px; padding: 0 18px; font: inherit; font-weight: 700; color: var(--mint); background: rgba(159, 255, 224, 0.08); border: 1px solid var(--mint); cursor: pointer; }
+.practice { width: min(680px, 84vw); text-align: left; } .practice h3 { margin-top: 0; }
+.practice .prow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0; } .practice .prow span { margin-right: 6px; }
+.practice .prow button { padding: 6px 12px; border-radius: 999px; font: inherit; font-size: 13px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); color: var(--fg); cursor: pointer; }
+.practice .prow button.on { border-color: var(--mint); box-shadow: 0 0 12px rgba(159, 255, 224, 0.3); }
+.practice canvas { display: block; width: 100%; height: 104px; border-radius: 10px; background: rgba(0, 0, 0, 0.35); cursor: ew-resize; touch-action: none; }
+.practice .prange { margin: 8px 0; font-weight: 600; color: var(--mint); } .practice .pfast { display: block; margin: 12px 0 4px; }
+#overlay-card:has(.practice) { max-width: none; width: auto; }

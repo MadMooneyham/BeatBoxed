@@ -115,9 +115,11 @@ song starts. A song whose charts are remade by new rules (`chartsVersion` in son
 - **Exact keys** come from the melody: one white key per scale step (as Penumbra's own white keys go), with the
   melody's range centred on the 16 keys, so a climbing phrase moves right. A black note (`*` in a chart) takes
   the black key nearest where its pitch would sit. The song's `key` (for example "A minor") sets the scale.
-- **Zones** are the white keys in fours (1-4, 5-8, 9-12, 13-16). Melodies sit mostly mid-keyboard, which would
-  leave the outer zones idle, so each pitch gets its zone by how often it's played,
-  keeping low-to-high order. That means a zone note doesn't always fall in the zone that holds its exact key.
+- **Phrases stay together** (David, 2026-12-12: "keep streams and phrases a bit closer together unless there is musically
+  a good reason to spread them"; js/phrases.js `layPhrases`). Within a phrase a pitch always has the same key and
+  higher is always further right, but leaps are drawn in: steps stay steps, anything wider is two keys. Higher
+  phrases sit further right, and one that follows straight on starts near where the last one ended.
+- **Zones** are the white keys in fours (1-4, 5-8, 9-12, 13-16), and a note is in the zone its key is in.
 
 ## Fullness
 
@@ -217,8 +219,9 @@ scores, and Play. From the FM-1: SELECT or K1-K4 scroll, ALGORITHM picks the lev
   song that speeds up thins out as it goes), and plays the turns itself. The notes it leaves
   out play by themselves, so the melody stays whole.
 - **Chords** (David, 2026-12-08: "We can have chords and holds"): notes on the same beat are pressed together,
-  each judged on its own key. On the zone levels, a chord's notes in the same zone (or two black notes, on Normal) are one
-  press, the top one; on Easy a chord is its top note. The notes taken out still sound, played for the player.
+  each judged on its own key. A chord is a shape for one hand (2026-12-12): a third is two white keys away, anything
+  wider three, only an octave four; with zones it is always two zones side by side. A bright bar joins its notes,
+  and they are rimmed in white, so it reads as one thing from far up the highway.
 - **Holds**: a note written with `=` has a tail up the lane to where it can be let go. The head is judged like
   any note; the hold's end is a second part of the score: kept to the end (a quarter second short still counts, and a key let go can be pressed again within a quarter second)
   it is OK!, let go early it is NG. NG never breaks the combo or counts as a miss
@@ -286,6 +289,12 @@ interrupted to put a note on another instrument, which broke the flow. Now:
 been taking away the drums and the very instrument the notes follow. Now the tier with that instrument always
 plays and the drums only get quieter; while anything is missing each hit in a row counts for more, so about seven
 bring everything back, on the next beat rather than the next bar; and the pressure drains a little by itself.
+
+**Practice** (David, 2026-12-12: "slow the songs down, and maybe loop segments"; js/practice.js, js/stretch.js). 50% to 100%
+speed at the same pitch, over any bars, round and round with a bar to lead in. The part is mixed and stretched
+before it plays (under a second or two), so nothing runs during play; the chart is the same one at a slower
+tempo. The timing windows stay the same in milliseconds. No score is kept, and the music never thins. After a pass at
+90% or better it can go up a speed by itself.
 
 ## Songs
 

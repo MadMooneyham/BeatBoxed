@@ -32,7 +32,7 @@ export { bpmText };
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 
 export class Menu {
-  /** opts: { store, records, getEngine, onPlay(def, level), style(), setStyle(style), sceneRenderer, onRemove(def) } */
+  /** opts: { store, records, getEngine, onPlay(def, level), onPractice(def, level), style(), setStyle(style), sceneRenderer, onRemove(def) } */
   constructor(opts) {
     Object.assign(this, opts);
     this.$ = (id) => document.getElementById(id);
@@ -160,7 +160,7 @@ export class Menu {
       <div class="stylebar"><div class="presets">${styles}</div><b>Score +${Math.round(st.bonus * 100)}%</b></div>
       <p class="dim stylenote">${shorts[0].toUpperCase() + shorts.slice(1)}. Each can be changed in Setup.</p>
       <h4 class="boardh">Top scores · ${esc(LEVELS[this.level]?.name ?? this.level)}</h4>${boardHtml}
-      <button class="play primary" id="play-sel">Play</button>
+      <div class="playrow"><button class="play primary" id="play-sel">Play</button><button id="practice-sel">Practice</button></div>
       <label class="bgpick">Background <select id="bg-sel"><option value="">${esc(`The song's own: ${SCENE_NAMES[themeOf(s).scene]}`)}</option>
         ${Object.entries(SCENE_NAMES).sort((a, b) => a[1].localeCompare(b[1])).map(([id, n]) => `<option value="${id}" ${this.store.get(`bg.${s.id}`, '') === id ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
       ${s.origin === 'user' ? '<button class="remove-level" id="remove-sel">Remove this level</button>' : ''}
@@ -169,6 +169,7 @@ export class Menu {
     box.querySelectorAll('.lvl').forEach((b) => { b.onclick = () => this.setLevel(b.dataset.lvl); });
     this.$('bg-sel').onchange = () => this.store.set(`bg.${s.id}`, this.$('bg-sel').value);
     box.querySelectorAll('[data-preset]').forEach((b) => { b.onclick = () => this.setStyle(PRESETS[b.dataset.preset]); });
+    this.$('practice-sel').onclick = () => this.onPractice(s, this.level);
     this.$('play-sel').onclick = () => this.playSel();
     if (this.$('remove-sel')) this.$('remove-sel').onclick = () => this.onRemove?.(s);
   }

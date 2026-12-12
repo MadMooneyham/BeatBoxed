@@ -124,6 +124,66 @@ export function placeKeys(notes, key) {
   });
 }
 
+/** The phrases laid on the keys so the hands stay together (David, 2026-12-12: "keep streams and phrases a bit closer
+ *  together unless there is musically a good reason to spread them"). Within a phrase a pitch always has the same key
+ *  and higher is always further right, but leaps are drawn in: steps stay steps, anything wider is two keys. Pitches
+ *  an octave off that only make the line jump about are folded back; a run that really climbs keeps its range. Higher
+ *  phrases sit further right, and one that follows straight on starts near where the last one ended. */
+export function layPhrases(phrases, key) {
+  const step = scaleSteps(key || 'C major'), inScale = (p) => step(p) !== step(p - 1);
+  const floor = (p) => (inScale(p) ? step(p) : step(p - 1));        // (a black note sits just above this scale tone)
+  const tunes = phrases.filter((p) => p.notes.length && !p.notes[0].drum);
+  const mids = tunes.map((p) => median(p.notes.map((n) => floor(n.pitch)))), lo = Math.min(...mids), hi = Math.max(...mids);
+  const homes = new Map();
+  let last = null;
+  tunes.forEach((ph, i) => {
+    const ns = ph.notes, at = new Map(ns.map((n) => [n.pitch, floor(n.pitch)]));
+    const cost = () => {                               // (how much the line jumps; a move turned into a repeat is bad too)
+      let c = 0;
+      for (let k = 1; k < ns.length; k++) { const d = Math.abs(at.get(ns[k].pitch) - at.get(ns[k - 1].pitch)); c += Math.max(0, d - 2) + (d === 0 && ns[k].pitch !== ns[k - 1].pitch ? 4 : 0); }
+      return c;
+    };
+    let now = cost();
+    for (let turn = 0; turn < 6; turn++) {
+      let moved = false;
+      for (const p of [...at.keys()].sort((a, b) => Math.abs(at.get(b) - mids[i]) - Math.abs(at.get(a) - mids[i]))) {
+        const was = at.get(p);
+        if (Math.abs(was - mids[i]) < 4) continue;
+        at.set(p, was + (was > mids[i] ? -7 : 7));
+        const c = cost();
+        if (c < now - 1) { now = c; moved = true; } else at.set(p, was);
+      }
+      if (!moved) break;
+    }
+    const steps = [...new Set(at.values())].sort((a, b) => a - b), pos = new Map();
+    let x = 0;
+    steps.forEach((s, k) => { if (k) x += Math.min(2, s - steps[k - 1]); pos.set(s, x); });
+    if (x > 10) { x = 0; steps.forEach((s, k) => { if (k) x++; pos.set(s, x); }); }
+    if (x > 15) { for (const s of steps) pos.set(s, Math.round((pos.get(s) * 15) / x)); x = 15; }
+    // where on the keyboard: by how high the phrase is, near the last one, and not all in one zone
+    const want = 4 + (hi > lo ? (7 * (mids[i] - lo)) / (hi - lo) : 3.5), line = ns.map((n) => pos.get(at.get(n.pitch))), mid = median(line);
+    const id = line.slice(0, 24).join(), gap = last ? ns[0].beat - last.beat : 99;
+    let best = null;
+    for (let o = 0; o + x <= 15; o++) {
+      let moves = 0, cross = 0;
+      for (let k = 1; k < line.length; k++) if (line[k] !== line[k - 1]) { moves++; if ((line[k] + o) >> 2 !== (line[k - 1] + o) >> 2) cross++; }
+      const c = 0.5 * Math.abs(o + mid - want) + (moves ? 5 * Math.max(0, 0.4 - cross / moves) : 0)
+        + (gap <= 2 ? Math.max(0, Math.abs(o + line[0] - last.key) - 2) : 0) - (homes.get(id) === o ? 1.5 : 0);
+      if (!best || c < best.c) best = { c, o };
+    }
+    homes.set(id, best.o);
+    ns.forEach((n, k) => {
+      const w = line[k] + best.o;
+      if (inScale(n.pitch)) { n.row = 'white'; n.key = w; return; }
+      let b = 0;
+      BLACK_AFTER.forEach((a, j) => { if (Math.abs(a - w) < Math.abs(BLACK_AFTER[b] - w)) b = j; });
+      n.row = 'black'; n.key = b;
+    });
+    last = { beat: ns[ns.length - 1].beat, key: line[line.length - 1] + best.o };
+  });
+  return phrases;
+}
+
 /** A line cut into phrases: at its rests, and a stream with none every four bars. `cuts`: beats where the music
  *  changes section (a phrase may end there too). */
 export function phrasesOf(line, { cuts = [] } = {}) {
@@ -215,7 +275,8 @@ export function placeTurns(phrases, per, total, { bpb = 4 } = {}) {
 }
 
 /** Where a second key could go: on accents, a note that really sounds there (in the same part, or another
- *  instrument's on the same beat), two to seven white keys away. Sets n.chord and n.accent. */
+ *  instrument's on the same beat), above or below as it sounds. A chord is a shape for one hand: a third is two
+ *  white keys away, anything wider three, and only a real octave four. Sets n.chord and n.accent. */
 export function findChords(phrases, lines, key, bpb) {
   const step = scaleSteps(key || 'C major'), inScale = (p) => step(p) !== step(p - 1);
   const at = new Map(), drum = new Set();
@@ -237,8 +298,9 @@ export function findChords(phrases, lines, key, bpb) {
         while (d > 7) d -= 7;
         while (d < -7) d += 7;
         if (Math.abs(d) < 2) continue;
-        if (n.key + d < 0) d += 7; else if (n.key + d > 15) d -= 7;
-        if (Math.abs(d) < 2 || n.key + d < 0 || n.key + d > 15) continue;
+        d = Math.sign(d) * (Math.abs(d) === 2 ? 2 : Math.abs(d) === 7 ? 4 : 3);
+        if (n.key + d < 0 || n.key + d > 15) d = -d;
+        if (n.key + d < 0 || n.key + d > 15) continue;
         n.chord = { key: n.key + d, pitch: p };
         break;
       }

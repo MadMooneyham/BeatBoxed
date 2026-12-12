@@ -5,11 +5,11 @@
 // Everything here is plain data in, plain data out: chart file notes as in SONGS.md.
 
 import { tempoMap } from './song.js';
-import { RULES, lineOf, choosePhrases, placeTurns, findChords, simplify, keepChords, phrasesOf } from './phrases.js';
+import { RULES, lineOf, choosePhrases, placeTurns, layPhrases, findChords, simplify, keepChords, phrasesOf } from './phrases.js';
 
 const HOLD_MIN = { expert: 1, hard: 1, normal: 1, easy: 1.5 };   // beats a note must last to be a hold
 /** The charts' generation: a song remade with other rules gets new score boards (records.js). */
-export const CHARTS = 3;
+export const CHARTS = 4;
 const r4 = (x) => Math.round(x * 10000) / 10000;
 
 /** Checks a chart for what the player would trip on: room around every turn, no key asked for twice at once. */
@@ -113,6 +113,7 @@ function planner(source, song) {
     if (!cache.has(k)) {
       const chosen = choosePhrases(lines, weights(source, song, spans, lines, level, byHand), { bpb, cuts });
       const placed = placeTurns(chosen, source.perBeat, total, { bpb });
+      layPhrases(placed.phrases, key);
       findChords(placed.phrases, lines, key, bpb);
       cache.set(k, { ...placed, k });
     }

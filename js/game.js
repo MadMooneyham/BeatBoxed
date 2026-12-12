@@ -43,7 +43,8 @@ const LEAD_IN = 2.0;          // seconds from START to the first beat played
 export class Game {
   /** stems: StemEngine.load's result. knobs: what a turn asks, if not the song's style; main passes 'auto' when no
    *  FM-1 is connected, so a keyboard player never meets a knob they can't turn. */
-  constructor(engine, song, stems, { offsetMs = 0, onEnd, knobs, fail = 'off' } = {}) {
+  constructor(engine, song, stems, { offsetMs = 0, onEnd, knobs, fail = 'off', practice = null } = {}) {
+    this.practice = practice;          // (practice.js: { rate, a, b, pass, last } for the picture; the end comes straight away)
     this.e = engine; this.song = song; this.offset = offsetMs / 1000; this.onEnd = onEnd;
     this.failMode = fail;              // 'off' | 'life' | 'sudden'
     this.life = fail === 'sudden' ? 1 : LIFE_START;
@@ -66,20 +67,23 @@ export class Game {
     this.seq = new StemPlayer(engine, song, stems, () => this.drop);   // (seq: the picture reads its states and changes)
   }
 
-  /** fromBar (debugging, chart writing): start partway in; the notes before it are left out. */
-  start(fromBar = 0) {
+  /** fromBar: start partway in; the notes before it are left out. toBar: end there (practice). lead: start the music
+   *  this many bars earlier; wait: seconds before it starts. */
+  start(fromBar = 0, { toBar = null, lead = 0, wait = LEAD_IN } = {}) {
     const ctx = this.e.ctx, song = this.song, from = song.bars[fromBar]?.startBeat ?? fromBar * 4;
+    this.toBeat = toBar == null ? song.totalBeats : song.bars[toBar]?.startBeat ?? song.totalBeats;
     let parts = 0;
     for (const n of song.chart) {
-      if (n.beat < from) n.judged = 'skip';
+      if (n.beat < from || n.beat >= this.toBeat - 1e-6) n.judged = 'skip';
       else if (n.kind === 'turn' && this.knobMode === 'auto') n.judged = 'auto';   // (plays itself: update)
       else parts += n.end && n.kind === 'tap' ? 2 : 1;   // (a hold is its hit and its end)
     }
     this.unit = MAX_SCORE / Math.max(1, parts);
-    // beat `from` heard LEAD_IN from now; from the top, the audio's own lead-in (before beat 0) plays whole
-    this.t0 = ctx.currentTime + LEAD_IN - song.secAt(from);
-    if (!fromBar) this.t0 = Math.max(this.t0, ctx.currentTime + 0.1 + song.offset);
-    this.seq.start(this.t0, fromBar ? from : 0);
+    // the first beat played is heard `wait` from now; from the top, the audio's own lead-in (before beat 0) plays whole
+    const first = song.bars[Math.max(0, fromBar - lead)]?.startBeat ?? from;
+    this.t0 = ctx.currentTime + wait - song.secAt(first);
+    if (first <= 0) this.t0 = Math.max(this.t0, ctx.currentTime + 0.1 + song.offset);
+    this.seq.start(this.t0, first);
     this.lastFrame = performance.now();
     this.ended = false;
   }
@@ -299,6 +303,10 @@ export class Game {
     const h = heatFor(this.combo);
     this.heat += (h - this.heat) * (1 - Math.exp(-dt / (h > this.heat ? 1.5 : 0.4)));
 
+    if (this.practice) {                           // a part: over as soon as its last note can't be hit any more
+      if (bs > this.song.secAt(this.toBeat) + (this.toBeat < this.song.totalBeats ? WINDOWS.good + 0.05 : 0)) { for (const h of [...this.holds]) this.endHold(h, b, true); this.stop(); this.onEnd?.(this.results()); }
+      return;
+    }
     if (b > this.song.totalBeats) this.finishing = { at: perfNow, lamp: this.lamp() };
   }
 

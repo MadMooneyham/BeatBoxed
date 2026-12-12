@@ -15,6 +15,8 @@ LEVELS = ('easy', 'normal', 'hard', 'expert')
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
+    protocol_version = 'HTTP/1.1'     # (connections stay open: a page asks for a hundred files)
+
     def __init__(self, *a, **k):
         super().__init__(*a, directory=ROOT, **k)
 
@@ -63,10 +65,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             f.write(text)
         os.replace(tmp, path)
         self.send_response(200)
+        self.send_header('Content-Length', '0')
         self.end_headers()
 
     def log_message(self, fmt, *a):
-        if 'PUT' in (a[0] if a else ''):
+        if a and 'PUT' in str(a[0]):
             super().log_message(fmt, *a)
 
 
