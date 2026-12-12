@@ -10,12 +10,7 @@
  "vibe": "",
  "key": "D major",
  "theme": {
-  "scene": "eclipse",
-  "hues": [
-   280,
-   190
-  ],
-  "corona": 300
+  "scene": "cabaret"
  },
  "length": 156.91,
  "timing": {

@@ -48,14 +48,26 @@ is in [firmware/PROTOCOL.md](firmware/PROTOCOL.md), and how to build it in
 
 The screen shows the whole FM-1, and the notes land on its keys: what you see is what you press.
 
-| Difficulty | Keys | Knob turns (the bands with ↻ / ↺) |
-| --- | --- | --- |
-| Easy | Zones (any white key in the lit group of four), only the main notes, no black keys (a black note comes as a white one). The rest play by themselves | They play themselves |
-| Normal | Zones, every note; any black key for a black note | Any knob, either way |
-| Hard | The real keys. A neighbouring key still counts (up to "good"); any black key in the note's group | The named knob (K1-K4, in its colour), either way |
-| Expert | The real keys, exactly, black ones too | The named knob (K1-K4, in its colour), the right way |
+The **level** says how close the chart is to the real part:
 
-Without an FM-1 the knob turns play themselves on every level.
+| Level | The chart | About |
+| --- | --- | --- |
+| Easy | The outline of the tune, in whole phrases | 1.5 notes a second |
+| Normal | The main line, without its fastest details, a few chords | 2.5 |
+| Hard | Nearly the whole part, with chords and fast runs | 3.5 |
+| Expert | The part as it is played | 5 |
+
+The **playing style** says how strict the keys and knobs are. It is the same choice at every level, and stricter
+adds to your score (grades count accuracy only). The menu has three presets, Relaxed (+0%), Standard (+30%) and
+Strict (+50%); Setup has each setting:
+
+| Setting | Choices, and what each adds to the score |
+| --- | --- |
+| White keys | Zones: any of the four keys in the colour (+0%) · Nearby: the key or the one next to it, a Great at most (+10%) · Exact (+20%) |
+| Black keys | Off: those notes move to white keys (+0%) · Any black key (+5%) · The right group (+10%) · Exact (+15%) |
+| Knob turns | They play themselves (+0%) · Any knob (+5%) · The named knob (+10%) · The named knob, the right way (+15%) |
+
+Without an FM-1 the knob turns play themselves and add nothing.
 
 Notes on the same beat are chords: press them together. A note with a tail is a hold: keep the key down to the
 end of the tail for bonus points (letting go early is never a miss).
@@ -75,7 +87,8 @@ you play from the keyboard.
 - `js/stems.js`: the audio engine (one AudioContext, a safety limiter) and the loading and decoding of a song's stems
 - `js/player.js`: plays a song's stems sample-locked on the audio clock: the tiers fading in and out on bar lines
   as the misses build up (a song starts full), the knob turns sweeping filters, the tape stop on a fail (a miss mutes nothing, as in DDR)
-- `js/song.js`: reads a song folder and turns a level's chart into notes; the levels and the tempo map
+- `js/song.js`: reads a song folder and turns a level's chart into notes; the levels, the playing styles and the tempo map
+- `js/phrases.js`: picks the phrases the charts follow and makes them simpler level by level
 - `js/levels.js`: makes the charts from the import's notes (shared by `tools/make-charts.mjs` and the editor);
   `js/theory.js`: scales
 - `editor.html`, `js/editor.js`, `css/editor.css`: the chart editor
@@ -88,7 +101,8 @@ you play from the keyboard.
 - `LICENSE`, `LICENSING.md`: GPL-3.0-only, and where the code comes from
 - `js/render.js`: the picture (the eclipse, the highway, the drawn FM-1, the sparkle)
 - `js/fm1-colors.js`: the FM-1's seven finishes; `js/color.js`: colour helpers
-- `js/scenes.js`: the backgrounds behind the highway (eclipse, aurora, tunnel, pixel, skyline), one per song
+- `js/scenes.js`: the backgrounds behind the highway (`js/scenes-themed.js`: the ones made for particular songs); each song has
+  its own, and the menu and Setup can pick another
 - `js/menu.js`, `js/preview.js`: the song menu (genres, sorting, difficulty) and the preview of the highlighted
   song, played from its own stems
 - `js/library.js`: loads the song folders listed in `songs/index.json`

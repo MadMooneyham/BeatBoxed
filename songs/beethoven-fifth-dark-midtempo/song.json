@@ -10,12 +10,7 @@
  "vibe": "",
  "key": "Eb major",
  "theme": {
-  "scene": "eclipse",
-  "hues": [
-   280,
-   190
-  ],
-  "corona": 300
+  "scene": "storm"
  },
  "length": 176.47,
  "timing": {

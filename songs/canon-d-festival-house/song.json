@@ -10,12 +10,7 @@
  "vibe": "",
  "key": "D major",
  "theme": {
-  "scene": "eclipse",
-  "hues": [
-   280,
-   190
-  ],
-  "corona": 300
+  "scene": "festival"
  },
  "length": 176.83,
  "timing": {

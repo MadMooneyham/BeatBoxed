@@ -73,6 +73,9 @@
 
     <section id="tab-setup" class="tab">
       <div class="panel wide">
+        <h2>Playing style</h2>
+        <p class="dim">What counts as the right key or knob, at every level. Stricter adds to your score.</p>
+        <div id="styles"></div>
         <h2>Challenge</h2>
         <div class="row"><label>Failing <select id="failmode">
           <option value="off">Off: the song always plays to the end</option>
@@ -96,6 +99,8 @@
           <option value="low">Low: lightest on the graphics card</option>
         </select></label>
           <span class="dim">Lower this if the sound crackles or the GPU runs hot. Timing is the same on every setting.</span></div>
+        <div class="row"><label>Background <select id="bgall"></select></label>
+          <span class="dim">For every song; one picked for a song in the menu wins.</span></div>
         <h2>Timing</h2>
         <div class="row">
           <button id="btn-calib">Latency tap test</button>

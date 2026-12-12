@@ -10,12 +10,7 @@
  "vibe": "",
  "key": "D major",
  "theme": {
-  "scene": "eclipse",
-  "hues": [
-   280,
-   190
-  ],
-  "corona": 300
+  "scene": "meadow"
  },
  "length": 188.75,
  "timing": {
@@ -84,59 +79,44 @@
    "beat": 16,
    "name": "break",
    "follow": {
-    "expert": "Synth",
-    "easy": "Bass"
+    "expert": "Synth"
    }
   },
   {
    "beat": 80,
    "name": "verse",
    "follow": {
-    "expert": "Synth",
-    "easy": "Bass"
+    "expert": "Synth"
    }
   },
   {
    "beat": 160,
    "name": "chorus",
    "follow": {
-    "expert": "Synth",
-    "easy": "Bass"
+    "expert": "Synth"
    }
   },
   {
    "beat": 176,
    "name": "verse",
    "follow": {
-    "expert": "Synth",
-    "easy": "Bass"
+    "expert": "Synth"
    }
   },
   {
    "beat": 224,
    "name": "chorus",
    "follow": {
-    "expert": "Synth",
-    "easy": "Bass"
+    "expert": "Synth"
    }
   },
   {
    "beat": 272,
    "name": "verse",
    "follow": {
-    "expert": "Synth",
-    "easy": "Bass"
+    "expert": "Synth"
    }
   }
  ],
- "levelDensity": {
-  "hard": {
-   "beats": 0.25,
-   "secs": 0.22
-  },
-  "normal": {
-   "beats": 1,
-   "secs": 0.4
-  }
- }
+ "chartsVersion": 3
 }

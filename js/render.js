@@ -13,7 +13,7 @@
 import { BLACK_AFTER, BLACK_GROUP } from './song.js';
 import { FM1_COLORS } from './fm1-colors.js';
 import { shade, isLight, hexA, hslToHex } from './color.js';
-import { SCENES } from './scenes.js';
+import { SCENES, themeOf } from './scenes.js';
 
 // Graphics (Setup): how sharp and how often the canvases are drawn. Everything is canvas 2D, which the browser
 // draws on its GPU; at a high refresh rate and 2x resolution that kept a GPU busy even on the menu (David,
@@ -133,13 +133,15 @@ export class Renderer {
     if (this.song !== song) this.barStarts = new Set(song.bars.map((x) => x.startBeat));   // (bars can be 5 beats: Mars)
     this.song = song; this.sNow = song.secAt(b);      // (zOf: how far ahead a beat is, in seconds, through the tempo map)
     const pulse = b >= 0 ? Math.exp(-(b - Math.floor(b)) * 5) : 0;
-    const th = song.def.theme ?? { hues: [260, 190], corona: 280 };
+    const th = themeOf(song.def, this.pick?.(song.def));   // (pick: the background the player chose for it, if any)
     // heat (Game.heat, the combo's tiers) turns everything up: the scene, the edges, the sparks, a glow round the
     // screen; 'fever' (all-out colour) comes with a full meter or a long run
     const heat = (game.heat ?? 0) * this.fx, fever = f >= 0.86 || heat >= 0.8;
     this.heat = heat;
     this.zones = song.match === 'zones';
-    this.groups = song.black === 'group';   // (Hard: a black note is a bar over its group of black keys)
+    this.groups = song.black === 'group';   // (a black note is a bar over its group of black keys)
+    this.anyBlack = song.black === 'bar';   // (or over the whole row; else a gem on its own key)
+    this.blackLanes = song.black === 'group' || song.black === 'exact';
     this.knobMode = game.knobMode;
     const an = game.e.analyser;
     if (an) { an.getByteFrequencyData(game.e.spectrum); this.spec = game.e.spectrum; }
@@ -193,7 +195,8 @@ export class Renderer {
     this.zNear = zNear;
     this.strip(L, R, k.wyc, zNear, look * 1.05);
     const fl = g.createLinearGradient(0, this.vy, 0, this.joinY);
-    fl.addColorStop(0, `hsla(${th.hues[0]}, 70%, 12%, 0.3)`); fl.addColorStop(1, `hsla(${th.hues[1]}, 70%, ${9 + 6 * f}%, 0.9)`);
+    fl.addColorStop(0, `hsla(${th.hues[0]}, 70%, 12%, ${this.scene?.veil ?? 0.3})`);   // (veil: a bright scene asks for more, so far notes read)
+    fl.addColorStop(1, `hsla(${th.hues[1]}, 70%, ${9 + 6 * f}%, 0.9)`);
     g.fillStyle = fl; g.fill();
 
     this.add(() => {
@@ -221,7 +224,8 @@ export class Renderer {
           g.fillStyle = hexA(ZONE[i >> 2], 0.05 + 0.03 * f + (since < 180 ? 0.3 * (1 - since / 180) : 0));
           g.fill();
         }
-        // the black keys' own lanes: dark slots with fine white edges, landing on the back row
+      }
+      if (this.blackLanes) {                     // the black keys' own lanes: dark slots with fine white edges, landing on the back row
         g.globalCompositeOperation = 'source-over';
         for (let i = 0; i < 11; i++) {
           const x0 = this.bx(i) - k.pitch * 0.3, x1 = this.bx(i) + k.pitch * 0.3;
@@ -229,7 +233,7 @@ export class Renderer {
           const sg = g.createLinearGradient(0, this.vy, 0, this.joinY);
           sg.addColorStop(0, 'rgba(6,4,12,0.15)'); sg.addColorStop(1, 'rgba(6,4,12,0.72)');
           g.fillStyle = sg; g.fill();
-          // (Hard: each slot edged in its group's colour, so the four black groups read down the highway)
+          // (by group: each slot edged in its group's colour, so the four black groups read down the highway)
           g.strokeStyle = this.groups ? hexA(ZONE[BLACK_GROUP[i]], 0.45) : 'rgba(255,255,255,0.22)'; g.lineWidth = this.groups ? 1.5 : 1; g.stroke();
         }
         g.globalCompositeOperation = 'lighter';
@@ -315,7 +319,7 @@ export class Renderer {
 
   /** Where the upcoming notes will land, lit before they get there. */
   upcoming(game, b) {
-    // (knobs: how strongly each of K1-K4 glows for a turn coming; any knob will do except on Expert)
+    // (knobs: how strongly each of K1-K4 glows for a turn coming; any knob will do unless the turns name theirs)
     const lit = { white: new Array(16).fill(0), black: new Array(11).fill(0), knobs: [0, 0, 0, 0] };
     const lead = this.leadBeats(game.song.spbAt(b));
     for (const n of game.song.chart) {
@@ -327,7 +331,7 @@ export class Renderer {
         continue;
       }
       if (n.row === 'black') {
-        if (this.zones) for (let i = 0; i < 11; i++) lit.black[i] = Math.max(lit.black[i], a * 0.6);
+        if (this.anyBlack) for (let i = 0; i < 11; i++) lit.black[i] = Math.max(lit.black[i], a * 0.6);
         else if (this.groups) for (let i = 0; i < 11; i++) { if (BLACK_GROUP[i] === n.group) lit.black[i] = Math.max(lit.black[i], a * 0.8); }
         else lit.black[n.key] = Math.max(lit.black[n.key], a);
       } else if (this.zones) for (let i = n.zone * 4; i < n.zone * 4 + 4; i++) lit.white[i] = Math.max(lit.white[i], a);
@@ -513,7 +517,7 @@ export class Renderer {
   noteGeom(n, k) {
     const L = k.kbX + k.m, R = k.kbX + k.kbW - k.m, hy = n.row === 'black' ? k.byc : k.wyc;
     if (n.row === 'black' && this.groups) { const [a, z] = this.groupSpan(n.group); return { xb: (this.bx(a) + this.bx(z)) / 2, wb: this.bx(z) - this.bx(a) + k.kw * 1.2, hy }; }
-    if (n.row === 'black') return this.zones ? { xb: (L + R) / 2, wb: R - L, hy } : { xb: this.bx(n.key), wb: k.kw * 0.95, hy };
+    if (n.row === 'black') return this.anyBlack ? { xb: (L + R) / 2, wb: R - L, hy } : { xb: this.bx(n.key), wb: k.kw * 0.95, hy };
     return this.zones ? { xb: this.zx(n.zone), wb: 4 * k.pitch * 0.9, hy } : { xb: this.wx(n.key), wb: k.kw * 0.95, hy };
   }
 
@@ -530,7 +534,7 @@ export class Renderer {
     }
     for (let i = list.length - 1; i >= 0; i--) if (list[i].kind === 'tap' && list[i].end) this.drawTail(list[i], k, now);   // tails under everything
     // Two passes: every note's light first, then every note's body, so no note's glow ever lands on another note.
-    // (A glow is sized by the note's height, never by a wide bar: on Easy and Normal a black note is a bar across
+    // (A glow is sized by the note's height, never by a wide bar: with any black key a black note is a bar across
     // the whole highway, and a glow as wide as that washed the lane white.)
     for (const pass of ['light', 'body']) for (let i = list.length - 1; i >= 0; i--) {     // far to near
       const n = list[i], z = this.zOf(n.beat), missed = n.judged === 'miss';
@@ -538,7 +542,7 @@ export class Renderer {
       if (n.judged && !missed) continue;                // (a hold already hit: only its tail is left)
       const col = missed ? '#5a5a66' : this.noteColor(n);
       const { xb, wb, hy } = this.noteGeom(n, k);
-      const p = this.P(xb, hy, z), black = n.row === 'black', bar = black && (this.zones || this.groups), gem = black && !bar;
+      const p = this.P(xb, hy, z), black = n.row === 'black', bar = black && (this.anyBlack || this.groups), gem = black && !bar;
       // (a minimum size, so far notes still read; black gems a little larger than their key, and taller)
       const ns = this.noteScale;
       const ww = Math.max(gem ? 12 : 8, (gem ? k.pitch * 0.62 * ns : wb) * p.f);
@@ -577,8 +581,8 @@ export class Renderer {
         g.strokeStyle = missed ? '#777' : '#ffffff'; g.lineWidth = rim; g.stroke();
         g.fillStyle = 'rgba(255,255,255,0.85)'; g.beginPath();
         g.arc(p.x, p.y, Math.max(1.5, hh * 0.22), 0, Math.PI * 2); g.fill();
-      } else if (n.row === 'black') {                   // zones: a dark bar across, rimmed in white, dotted like a key row
-        // (Hard: a shorter bar over its group's black keys, rimmed in the group's colour, a dot a key)
+      } else if (n.row === 'black') {                   // any or by group: a dark bar across, rimmed in white, dotted like a key row
+        // (by group: a shorter bar over its group's black keys, rimmed in the group's colour, a dot a key)
         roundRect(g, p.x - ww / 2, p.y - hh / 2, ww, hh, hh / 2);
         g.fillStyle = missed ? '#3a3a44' : INK; g.fill();
         g.strokeStyle = missed ? '#777' : this.groups ? ZONE[n.group] : '#ffffff'; g.lineWidth = rim * (this.groups ? 1.2 : 1); g.stroke();
@@ -606,7 +610,7 @@ export class Renderer {
     const z0 = Math.max(this.zNear ?? 0, held ? 0 : this.zOf(n.beat)), z1 = Math.min(this.zOf(n.end), this.lookSec);
     if (z1 <= z0) return;
     const col = dead ? '#5a5a66' : this.noteColor(n);
-    const w = (black && !this.zones && !this.groups ? this.k.pitch * 0.34 : black ? wb * 0.6 : wb * 0.42) * this.noteScale;
+    const w = (black && !this.anyBlack && !this.groups ? this.k.pitch * 0.34 : black ? wb * 0.6 : wb * 0.42) * this.noteScale;
     this.strip(xb - w / 2, xb + w / 2, hy, z0, z1);
     g.fillStyle = dead ? 'rgba(90,90,102,0.35)' : black ? hexA(INK, 0.85) : hexA(shade(col, 0.4), held ? 0.95 : 0.75); g.fill();
     g.strokeStyle = dead ? '#666' : black ? '#ffffff' : col; g.lineWidth = held ? 3 : 2; g.stroke();
@@ -616,18 +620,17 @@ export class Renderer {
         this.strip(xb - w * 0.18, xb + w * 0.18, hy, z0, z1);
         g.fillStyle = hexA(black ? '#ffffff' : col, 0.55 * pulse); g.fill();
         const p = this.P(xb, hy, z0);
-        this.glow(p.x, p.y, 34 * p.f * (black && this.zones ? 1 : 1), col, 0.7 * pulse);
+        this.glow(p.x, p.y, 34 * p.f, col, 0.7 * pulse);
       });
     }
   }
 
-  /** A turn: a band across the highway with arrows the way to turn. Normal and Hard: amber, any knob (Hard
-   *  says "this way"). Expert: in its knob's colour, labelled K1-K4. Auto (Easy, or no FM-1): a faint shimmer
-   *  that plays itself. */
+  /** A turn: a band across the highway. Any knob: amber. Named: its knob's quarter and colour, labelled K1-K4, with
+   *  arrows when the way to turn counts. Auto (or no FM-1): a faint shimmer that plays itself. */
   drawTurn(n, b, spb, now) {
     const { g, k } = this, mode = this.knobMode;
     let L = k.kbX + k.m, R = k.kbX + k.kbW - k.m;
-    if (PER_KNOB.has(mode)) { const q = (R - L) / 4; L += n.knob * q + 3; R = L + q - 6; }   // (Hard, Expert: its own quarter)
+    if (PER_KNOB.has(mode)) { const q = (R - L) / 4; L += n.knob * q + 3; R = L + q - 6; }   // (its own quarter)
     const z0 = Math.max(this.zNear ?? 0, this.zOf(n.beat)), z1 = this.zOf(n.end);
     if (z1 <= z0) return;
     const active = b >= n.beat && b <= n.end, missed = n.judged === 'miss', auto = n.judged === 'auto';
@@ -644,7 +647,7 @@ export class Renderer {
       if (auto) { this.add(() => this.glow(p.x, p.y, 50 * p.f, col, 0.25)); continue; }
       const sweep = (((now / 300) * n.dir + s) % 3 + 3) % 3;
       g.fillStyle = on ? '#ffffff' : hexA(PER_KNOB.has(mode) ? shade(col, 0.5) : '#ffe0b8', 0.55 + 0.3 * (sweep < 1 ? 1 : 0));
-      // Expert: the knob's name, then big arrows the way to turn; Hard: its name (either way counts); Normal: any knob
+      // named: the knob's name, then big arrows the way to turn; knob: its name (either way counts); any: any knob
       const arrow = n.dir > 0 ? '↻' : '↺';
       const marks = mode === 'named' ? [[0, s === 0 ? `K${n.knob + 1}` : arrow]] : mode === 'knob' ? [[0, `K${n.knob + 1}`]]
         : [[-0.3, '◎'], [0, '◎'], [0.3, '◎']];
@@ -669,10 +672,10 @@ export class Renderer {
     if (fl.row === 'knob') {
       if (!PER_KNOB.has(this.knobMode)) return { x: this.w / 2, y: k.wyc - 30 };
       const L = k.kbX + k.m, q = (k.kbW - 2 * k.m) / 4;
-      return { x: L + ((fl.knob ?? 0) + 0.5) * q, y: k.wyc - 30 };   // (Expert: the knob's quarter)
+      return { x: L + ((fl.knob ?? 0) + 0.5) * q, y: k.wyc - 30 };   // (the knob's quarter)
     }
     if (fl.row === 'black' && this.groups && fl.group != null) { const [a, z] = this.groupSpan(fl.group); return { x: (this.bx(a) + this.bx(z)) / 2, y: k.byc }; }
-    if (fl.row === 'black') return { x: this.zones ? this.w / 2 : this.bx(fl.key), y: k.byc };
+    if (fl.row === 'black') return { x: this.anyBlack ? this.w / 2 : this.bx(fl.key), y: k.byc };
     return { x: this.zones ? this.zx(fl.zone) : this.wx(fl.key), y: k.wyc };
   }
   flashColor(fl) {
@@ -778,9 +781,21 @@ export class Renderer {
     });
   }
 
+  /** A title in chrome, as on the box of an old tape: blue sky over a hard horizon, neon behind it. */
+  chrome(text, x, y) {
+    const { g } = this, t = text.toUpperCase();
+    g.save(); g.translate(x, y); g.transform(1, 0, -0.16, 1, 0, 0); g.font = 'italic 900 64px system-ui';
+    g.shadowColor = '#ff2fc0'; g.shadowBlur = 26; g.lineWidth = 8; g.strokeStyle = '#3a0668'; g.strokeText(t, 0, 0); g.shadowBlur = 0;
+    const c = g.createLinearGradient(0, -48, 0, 4);
+    [[0, '#1a6bff'], [0.35, '#bff4ff'], [0.52, '#ffffff'], [0.54, '#4a1030'], [0.75, '#ff6ab8'], [1, '#ffe9a0']].forEach(([p, k]) => c.addColorStop(p, k));
+    g.fillStyle = c; g.fillText(t, 0, 0); g.lineWidth = 1.2; g.strokeStyle = '#ffffff'; g.strokeText(t, 0, 0); g.restore();
+  }
+
   drawHud(game, b, pulse, th) {
     const { g, w: W, h: H } = this;
     g.textAlign = 'left';
+    roundRect(g, 12, 12, 372, 80, 14); g.fillStyle = 'rgba(8, 4, 20, 0.42)'; g.fill();
+    g.shadowColor = 'rgba(0, 0, 0, 0.8)'; g.shadowBlur = 5;          // (readable on a bright sky too)
     this.shownScore = (this.shownScore ?? 0) + (game.score - (this.shownScore ?? 0)) * 0.25;   // (the score rolls up)
     if (game.score < 1) this.shownScore = 0;
     g.font = '900 30px system-ui'; g.fillStyle = '#fff';
@@ -789,7 +804,8 @@ export class Renderer {
     const c = game.counts;
     g.fillText(`MARVELOUS ${c.marvelous}   PERFECT ${c.perfect}   GREAT ${c.great}   GOOD ${c.good}   MISS ${c.miss}`, 24, 64);
     if (game.failMode !== 'off') this.drawLife(game, pulse);
-    g.fillText(`${game.song.def.title} · ${game.song.level.toUpperCase()} · Esc to leave`, 24, 82);
+    g.fillText(`${game.song.def.title} · ${game.song.level.toUpperCase()}${game.bonus ? ` · SCORE +${Math.round(game.bonus * 100)}%` : ''} · Esc to leave`, 24, 82);
+    g.shadowBlur = 0; g.shadowColor = 'transparent';
     const wn = game.warning, wAge = wn ? performance.now() - wn.at : 1e9;
     if (wAge < 6000) {                           // a warning for the player (Game.warn)
       g.font = '700 15px system-ui'; g.textAlign = 'center';
@@ -817,7 +833,8 @@ export class Renderer {
     }
     if (b < 0) {
       g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = '900 40px system-ui';
-      g.fillText(game.song.def.title, W / 2, H * 0.36);
+      if (th.scene === 'synthwave') this.chrome(game.song.def.title, W / 2, H * 0.36);
+      else g.fillText(game.song.def.title, W / 2, H * 0.36);
       g.font = '600 16px system-ui'; g.fillStyle = 'rgba(255,255,255,0.75)';
       g.fillText(`${game.song.def.genre} · ${game.song.bpm} BPM · ${game.song.level}`, W / 2, H * 0.36 + 28);
       const n = Math.ceil(-b);

@@ -1,6 +1,8 @@
 // Plays a song's stems together on the audio clock, and shapes them from the playing:
 //   the tiers (core, tier 2, tier 3, full) all play from the first sample, so a song starts as it was recorded;
-//             only a real run of misses takes them away, the top one first, on bar lines (the core never goes)
+//             only a real run of misses takes them away, the top one first, on bar lines (the core never goes), and
+//             they come back on the next beat. Two things stay, so there is always something to play along to: the
+//             tier with the instrument the notes follow just then, and the drums, only quieter
 //   the knobs filter the music (native BiquadFilters): a turn sweeps them with the player's hand
 // As in DDR, a miss never mutes the music: the chart follows whichever stem leads a section, and every stem
 // (the vocals too) plays in its tier.
@@ -8,7 +10,8 @@
 
 import { TIERS, TIER_ENTER, TIER_NAMES } from './song.js';
 
-const LOOKAHEAD = 0.15;   // seconds of bar lines decided ahead
+const LOOKAHEAD = 0.15;   // seconds of beats decided ahead
+const DRUMS_DOWN = 0.45;  // how loud the drums stay when the misses have taken their tier
 
 // The knobs' sounds. Each turn starts from the music as it is and sweeps one way, then the filters glide back
 // once the turn is over. ↻ (dir 1) lifts, ↺ (dir -1) sinks. Each knob its own, so learning the knobs is also
@@ -48,7 +51,7 @@ export class StemPlayer {
       gate.gain.value = 1; swell.gain.value = 1;          // (every tier from the start: the song as recorded)
       gate.connect(swell).connect(this.backing);
       const names = stems[t].flatMap((s) => s.from ?? []);
-      return { tier: t, name: names.length ? names.join(' & ') : TIER_NAMES[t], core, enter: core ? 0 : enter[t], gate, swell, on: true, stems: stems[t] };
+      return { tier: t, name: names.length ? names.join(' & ') : TIER_NAMES[t], core, enter: core ? 0 : enter[t], gate, swell, on: true, level: 1, names, drums: names.some((n) => /drum|perc/i.test(n)), stems: stems[t] };
     });
     // which tier goes first: the top (full), then tier 3, then tier 2
     this.tiers.filter((t) => !t.core).reverse().forEach((t, i) => { t.rank = i + 1; });
@@ -56,7 +59,7 @@ export class StemPlayer {
     this.leadStems = stems.lead ?? [];                 // (BeatBoxed Next's first format had a lead stem: it always plays)
     this.sources = [];
     this.changes = [];                                 // tier changes, for the picture's banners: { name, on, t }
-    this.nextBar = 0;
+    this.nextBeat = 0;
     this.turn = null;                                  // the turn sounding now: { n, knob, up }
   }
 
@@ -82,7 +85,8 @@ export class StemPlayer {
     };
     for (const t of this.tiers) for (const s of t.stems) play(s, t.gate);
     for (const s of this.leadStems) play(s, this.mix);
-    this.nextBar = Math.max(0, song.bars.findIndex((b) => b.startBeat >= fromBeat - 1e-6));
+    this.barStarts = new Set(song.bars.map((b) => b.startBeat));
+    this.nextBeat = Math.max(0, Math.ceil(fromBeat));
     this.timer = setInterval(() => this.tick(), 25);
     this.tick();
   }
@@ -113,17 +117,18 @@ export class StemPlayer {
 
   tick() {
     const ctx = this.e.ctx, song = this.song, horizon = ctx.currentTime + LOOKAHEAD;
-    while (this.nextBar < song.bars.length && this.time(song.bars[this.nextBar].startBeat) < horizon) {
-      const bar = song.bars[this.nextBar++], t = Math.max(ctx.currentTime, this.time(bar.startBeat)), drop = this.getDrop();
+    while (this.nextBeat < song.totalBeats && this.time(this.nextBeat) < horizon) {
+      const beat = this.nextBeat++, bar = this.barStarts.has(beat), t = Math.max(ctx.currentTime, this.time(beat)), drop = this.getDrop();
+      const leads = song.leadsAt(beat);
       for (const l of this.tiers) {
         if (l.core) continue;
-        const want = l.rank > drop;
-        if (want === l.on) continue;
-        l.on = want;
+        const want = l.rank > drop || l.names.some((n) => leads.has(n)) ? 1 : l.drums ? DRUMS_DOWN : 0;
+        if (want === l.level || (want < l.level && !bar)) continue;   // (away on a bar line, back on the beat)
         const g = l.gate.gain;
-        if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(t); else { g.cancelScheduledValues(t); g.setValueAtTime(want ? 0 : 1, t); }
-        g.linearRampToValueAtTime(want ? 1 : 0, t + song.spbAt(bar.startBeat));   // (a gentle fade over a beat)
-        this.changes.push({ name: l.name, on: want, t, beat: bar.startBeat });
+        if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(t); else { g.cancelScheduledValues(t); g.setValueAtTime(l.level, t); }
+        g.linearRampToValueAtTime(want, t + song.spbAt(beat) * (want > l.level ? 0.25 : 1));   // (gently away, promptly back)
+        l.level = want;
+        if ((want === 1) !== l.on) { l.on = want === 1; this.changes.push({ name: l.name, on: l.on, t, beat }); }
       }
     }
   }

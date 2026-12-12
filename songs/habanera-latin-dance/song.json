@@ -10,12 +10,7 @@
  "vibe": "",
  "key": "D minor",
  "theme": {
-  "scene": "eclipse",
-  "hues": [
-   280,
-   190
-  ],
-  "corona": 300
+  "scene": "beach"
  },
  "length": 185.75,
  "timing": {
@@ -77,50 +72,42 @@
    "beat": 0,
    "name": "intro",
    "follow": {
-    "expert": "Guitar",
-    "easy": "Bass"
+    "expert": "Guitar"
    }
   },
   {
    "beat": 16,
    "name": "break",
    "follow": {
-    "expert": "Brass and winds",
-    "easy": "Bass"
+    "expert": "Brass and winds"
    }
   },
   {
    "beat": 32,
    "name": "verse",
    "follow": {
-    "expert": "Bass",
-    "normal": "Guitar",
-    "easy": "Bass"
+    "expert": "Guitar"
    }
   },
   {
    "beat": 64,
    "name": "chorus",
    "follow": {
-    "expert": "Bass",
-    "normal": "Guitar",
-    "easy": "Bass"
+    "expert": "Guitar"
    }
   },
   {
    "beat": 192,
    "name": "verse",
    "follow": {
-    "expert": "Guitar",
-    "easy": "Bass"
+    "expert": "Guitar"
    }
   },
   {
    "beat": 224,
    "name": "verse",
    "follow": {
-    "expert": "Guitar",
-    "easy": "Bass"
+    "expert": "Guitar"
    }
   },
   {
@@ -134,19 +121,9 @@
    "beat": 288,
    "name": "verse",
    "follow": {
-    "expert": "Guitar",
-    "easy": "Bass"
+    "expert": "Guitar"
    }
   }
  ],
- "levelDensity": {
-  "hard": {
-   "beats": 0.25,
-   "secs": 0.22
-  },
-  "normal": {
-   "beats": 1,
-   "secs": 0.4
-  }
- }
+ "chartsVersion": 3
 }

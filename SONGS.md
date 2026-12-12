@@ -7,7 +7,7 @@ of misses takes tiers away (the top one first; the core never goes), bringing th
 (DESIGN.md, "Fullness"). A single miss never mutes anything.
 
 The chart follows the music the way a DDR chart does: section by section, it follows whichever instrument leads
-there, and each level can follow its own (Easy the bass, Normal the hook, Expert the busiest part). The vocal
+there. The vocal
 line is never charted.
 
 David makes the songs: his own originals with Suno, and versions of public-domain classics with Mureka (Suno at
@@ -70,7 +70,6 @@ Every audio file starts at the same moment, so they play sample-locked from one 
     { "beat": 64, "name": "chorus", "follow": { "expert": "Keyboard", "normal": "Synth" } }
   ],
   "sectionsLocked": true,
-  "levelDensity": { "hard": { "beats": 0.25, "secs": 0.22 } },
   "preview": { "start": 45.2, "length": 24 }
 }
 ```
@@ -85,14 +84,13 @@ Every audio file starts at the same moment, so they play sample-locked from one 
   each tier into one file, which keeps downloads and decoding small. `from` only records which Suno stems went in.
   (A song from the first BeatBoxed Next format may still have a `lead` stem: it simply always plays.)
 - **fullness** (optional) is from the first format and no longer used: every tier plays from the start.
-- **sections** split the song into parts, each starting on a bar. `follow` says which stem each level's notes
-  come from there. A level without an entry follows the same stem as the level above it (Expert, then Hard,
+- **sections** split the song into parts, each starting on a bar. `follow` says which stem leads there: the notes
+  stay with it and go to another only for a whole phrase, where it rests. A level without an entry follows the same stem as the level above it (Expert, then Hard,
   Normal, Easy), so a stem is written only where a level differs. The menu's preview starts at the first section
   called chorus or drop.
 - **sectionsLocked** means the sections were set by hand in the editor, and a new import keeps them. Without it,
   the import suggests them again.
-- **levelDensity** (written by the import) lets a level thin further than usual where an even spread of
-  difficulties needs it (at a slow tempo, Hard's quarter beats would keep nearly every note).
+- **chartsVersion** (written with the charts): the rules they were made by. New ones start new score boards.
 - **preview** (optional): where in the audio the menu's preview starts, in seconds, and how long it loops.
 - **key** is the scale the notes are laid on the white keys by. The importer picks the major, minor or harmonic
   minor scale that fits the harmony and puts most of the melody's notes on white keys (the melody: a stem named
@@ -121,21 +119,14 @@ Every audio file starts at the same moment, so they play sample-locked from one 
 ```
 
 One note per line. `beat` is where it lands (fractions for off-beats, e.g. 0.75 or 1/3 steps for triplets).
-A key note has `w` (white key 1-16) or `b` (black key 1-11). `z` (zone 1-4) is allowed on Easy and Normal,
-which only ask for the zone. `end` makes it a hold. A knob turn has `turn` (K1-K4), `dir` (`cw` or `ccw`) and
-`end`. `p` is the MIDI pitch the note came from, which the game does not use. `edited: true` means the chart was
+A key note has `w` (white key 1-16) or `b` (black key 1-11). `z` (zone 1-4) is
+optional: which zone the note is in for a player using zones, if not worked out from its key. `end` makes it a hold. A knob turn has `turn` (K1-K4), `dir` (`cw` or `ccw`) and
+`end`. `p` is the MIDI pitch the note came from, which the game does not use yet. `leads` says which stem the notes follow from each beat on: the
+game never mutes that one. `edited: true` means the chart was
 changed by hand, and a new import keeps it unless told otherwise. `flags` mark notes where the audio and Suno's
 MIDI disagreed (see below), for the editor; the game ignores them.
 
-What each level asks of the player stays as in BeatBoxed 1.x (DESIGN.md, "Difficulty and lanes"), whatever stem
-it follows:
-
-| Level | Keys | Knobs |
-| --- | --- | --- |
-| Easy | the zone; no black keys (a black note in an Easy chart is played as the white key beside it) | play themselves |
-| Normal | the zone; any black key | any knob, either way |
-| Hard | the key or its neighbour; a black key of the right group | the named knob, either way |
-| Expert | the exact key | the named knob, the right way |
+How strict the keys and knobs are is the player's own setting (DESIGN.md, "Difficulty and lanes"), not the chart's.
 
 ## Importing a Suno song
 
@@ -221,19 +212,10 @@ What the importer does:
   works without MIDI.
 - **Sections**: the song is split on 4-bar lines where its sound changes (at least 4 bars a section), and each
   part is named chorus, verse, break, intro or outro by how loud it is.
-- **Which stem each level follows**: for each section there are three candidates: the *hook* (the most prominent
-  instrument, by loudness and note count), the *busiest* part, and a *sparse* part (the bass, or a pad's chord
-  changes). Expert and Hard lean to the busiest, Normal to the hook, Easy to the sparse; of the ways to choose
-  them, the one whose difficulties (the menu's rating) are most evenly spread from Easy to Expert wins, and a
-  level may thin further (levelDensity) where that evens the spread.
-- **Charts**: `tools/make-charts.mjs`, with the same code the editor uses (`js/levels.js`). Each level takes the
-  notes of the stem its section follows, snapped to sixteenths or triplets, keeps those with a clear attack, lays
-  them on the keys by scale step (a phrase that climbs moves right), and puts black keys where the music leaves
-  the scale. Long notes become holds. Drum hits go to fixed keys (kick, tom, snare, hat, cymbal). Knob turns go
-  where the music sweeps or brightens, where the stem Expert follows rests or a turn costs at most two notes,
-  about one every 48 beats, the same turns on every level. Hard keeps quarter-beat notes 0.16 s apart, Normal
-  half beats 0.22 s apart, and Easy notes on the beat a beat and 0.7 s apart (unless levelDensity says thinner).
-  Where a level follows the same stem as Expert, it is thinned from Expert's chart, so hand edits to Expert carry
+- **Charts**: `tools/make-charts.mjs`, with the same code the editor uses (`js/phrases.js`, `js/levels.js`): whole
+  phrases from the stem that leads, simpler level by level (DESIGN.md, "How charts are made"). Notes are laid on the
+  keys by scale step (a phrase that climbs moves right), black keys where the music leaves the scale. Drum hits go
+  to fixed keys (kick, tom, snare, hat, cymbal). The easier levels are made from Expert, so hand edits to Expert carry
   down. Each chart is checked and its warnings saved with it.
 
 Running it again re-analyses and re-encodes. Charts edited by hand, timing locked in the editor and sections set
@@ -326,4 +308,4 @@ Notes can't go before beat 0, which is the lead-in.
 
 `?mute` on the game or the editor runs everything (the meters move, the stems play) and nothing reaches the
 speakers. With `?autoplay` the chart plays itself; `?autoplay=0.7` hits about 70% of the notes, so you can watch
-the tiers go and come back; `?knobs` keeps the level's knob turns without an FM-1; `?from=40` starts at bar 40.
+the tiers go and come back; `?knobs` keeps the playing style's knob turns without an FM-1; `?from=40` starts at bar 40.

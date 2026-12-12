@@ -10,12 +10,12 @@
  "vibe": "",
  "key": "B harmonic minor",
  "theme": {
-  "scene": "eclipse",
+  "scene": "aurora",
   "hues": [
-   280,
-   190
+   265,
+   150
   ],
-  "corona": 300
+  "corona": 165
  },
  "length": 209.31,
  "timing": {

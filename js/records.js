@@ -9,25 +9,27 @@ export class Records {
   get name() { return this.store.get('name', 'PLAYER'); }
   set name(v) { this.store.set('name', String(v || 'PLAYER').slice(0, 12)); }
 
-  board(id, level) { return this.store.get(`board.${id}.${level}`, []); }
-  best(id, level) { return this.board(id, level)[0] ?? null; }
+  /** A song's board at a level. A song whose charts were remade by other rules (song.json chartsVersion) has new ones. */
+  key(def, level) { return `board.${def.id}${def.chartsVersion ? `@${def.chartsVersion}` : ''}.${level}`; }
+  board(def, level) { return this.store.get(this.key(def, level), []); }
+  best(def, level) { return this.board(def, level)[0] ?? null; }
   plays() { return this.store.get('plays', []); }
 
   /** One finished play. Returns its place on the song's board (1-10), or 0 (failed, or not high enough). */
   add(def, level, r, secs) {
     const at = Date.now();
     const plays = this.plays();
-    plays.push({ id: def.id, title: def.title, level, score: r.score, grade: r.grade, lamp: r.lamp, failed: r.failed,
+    plays.push({ id: def.id, title: def.title, level, score: r.score, bonus: r.bonus, grade: r.grade, lamp: r.lamp, failed: r.failed,
       fail: r.failMode, combo: r.maxCombo, counts: r.counts, secs: Math.round(secs), at });
     if (plays.length > PLAYS_KEPT) plays.splice(0, plays.length - PLAYS_KEPT);
     this.store.set('plays', plays);
     if (r.failed) return 0;
-    const board = this.board(def.id, level);
-    const entry = { name: this.name, score: r.score, grade: r.grade, lamp: r.lamp, combo: r.maxCombo, fail: r.failMode, at };
+    const board = this.board(def, level);
+    const entry = { name: this.name, score: r.score, bonus: r.bonus, grade: r.grade, lamp: r.lamp, combo: r.maxCombo, fail: r.failMode, at };
     board.push(entry);
     board.sort((a, b) => b.score - a.score || a.at - b.at);
     board.length = Math.min(board.length, BOARD_SIZE);
-    this.store.set(`board.${def.id}.${level}`, board);
+    this.store.set(this.key(def, level), board);
     return board.indexOf(entry) + 1;
   }
 

@@ -10,12 +10,7 @@
  "vibe": "",
  "key": "C major",
  "theme": {
-  "scene": "eclipse",
-  "hues": [
-   280,
-   190
-  ],
-  "corona": 300
+  "scene": "pianola"
  },
  "length": 173.11,
  "timing": {

@@ -64,20 +64,14 @@ function retime() {
 }
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const notes = () => S.charts[S.level].notes;
-const zonesLevel = (lv = S.level) => LEVELS[lv].match === 'zones';
 
 // ------------------------------------------------------------------------------------------------ the lanes ---
-/** The lanes for a level: zones (and a black bar, but for Easy) on the zone levels, else every key; the knobs. */
-function lanes(lv = S.level) {
+/** The lanes: every key, then the knobs. (Zones are the player's setting: the game works them out from the keys.) */
+function lanes() {
   const out = [];
-  if (zonesLevel(lv)) {
-    for (let z = 1; z <= 4; z++) out.push({ id: `z${z}`, label: `Z${z}`, w: 46, color: ZONE[z - 1] });
-    if (lv !== 'easy') out.push({ id: 'blk', label: 'BLK', w: 46, color: '#f2eeff', dark: true });
-  } else {
-    for (let k = 1; k <= 16; k++) out.push({ id: `w${k}`, label: String(k), w: 25, color: ZONE[(k - 1) >> 2] });
-    out.push({ gap: 10 });
-    for (let k = 1; k <= 11; k++) out.push({ id: `b${k}`, label: String(k), w: 22, color: '#f2eeff', dark: true, group: BLACK_GROUP[k - 1] });
-  }
+  for (let k = 1; k <= 16; k++) out.push({ id: `w${k}`, label: String(k), w: 25, color: ZONE[(k - 1) >> 2] });
+  out.push({ gap: 10 });
+  for (let k = 1; k <= 11; k++) out.push({ id: `b${k}`, label: String(k), w: 22, color: '#f2eeff', dark: true, group: BLACK_GROUP[k - 1] });
   out.push({ gap: 10 });
   for (let k = 1; k <= 4; k++) out.push({ id: `k${k}`, label: `K${k}`, w: 32, color: KNOB_C[k - 1], knob: true });
   // fitted to the window: the waveforms narrow first (to 36 px), then the lanes
@@ -88,16 +82,13 @@ function lanes(lv = S.level) {
   for (const l of out) { if (l.w) l.w *= k; if (l.gap) l.gap *= k; l.x = x; x += l.gap ?? l.w; }
   return out.filter((l) => !l.gap);
 }
-function laneOf(f, lv = S.level) {
+function laneOf(f) {
   if (f.turn != null) return `k${f.turn}`;
-  if (zonesLevel(lv)) return f.b != null ? 'blk' : `z${f.z ?? (((f.w ?? 1) - 1) >> 2) + 1}`;
   return f.b != null ? `b${f.b}` : `w${f.w ?? ((f.z ?? 1) - 1) * 4 + 2}`;
 }
 function noteFor(lane, beat) {
   const n = +lane.slice(1);
   if (lane[0] === 'k') return { beat, end: beat + 2, turn: n, dir: 'cw' };
-  if (lane === 'blk') return { beat, b: 6 };
-  if (lane[0] === 'z') return { beat, w: (n - 1) * 4 + 2, z: n };
   if (lane[0] === 'b') return { beat, b: n };
   return { beat, w: n };
 }
@@ -384,8 +375,7 @@ function moveSel(dBeat, dKey) {
       if (dKey) {
         if (f.turn != null) f.turn = Math.max(1, Math.min(4, f.turn + dKey));
         else if (f.b != null) f.b = Math.max(1, Math.min(11, f.b + dKey));
-        else if (zonesLevel() && f.z != null) { f.z = Math.max(1, Math.min(4, f.z + dKey)); f.w = (f.z - 1) * 4 + 2; }
-        else if (f.w != null) f.w = Math.max(1, Math.min(16, f.w + dKey));
+        else if (f.w != null) { f.w = Math.max(1, Math.min(16, f.w + dKey)); delete f.z; }
       }
     }
   });
@@ -409,8 +399,7 @@ input.connectMidi();
 input.on((ev) => {
   if (!S.def) return;
   if (ev.kind === 'key') {
-    const lane = zonesLevel() ? (ev.row === 'black' ? 'blk' : `z${(ev.index >> 2) + 1}`) : `${ev.row === 'black' ? 'b' : 'w'}${ev.index + 1}`;
-    if (S.level === 'easy' && ev.row === 'black') return;
+    const lane = `${ev.row === 'black' ? 'b' : 'w'}${ev.index + 1}`;
     const beat = S.play ? (S.recording() ? snapBeat(playBeat()) : null) : S.cur;
     if (beat == null || beat < 0) return;      // (before beat 0 is the lead-in: no notes there)
     if (S.play) {                               // recording: put it in (never take one away while playing)
@@ -584,7 +573,7 @@ function drawSide() {
     ${taps.length} notes (${taps.filter((f) => f.b != null).length} black, ${taps.filter((f) => f.end != null).length} holds), ${turns} turns<br>
     ${(taps.length / Math.max(1, secs)).toFixed(2)} notes a second, ${(busiest / 4).toFixed(1)} at the busiest<br>
     <span class="dim">${S.charts[S.level].edited ? 'Edited by hand' : 'As generated'}${S.dirty.has(S.level) ? ' · not saved' : ''}${S.sel.size ? ` · ${S.sel.size} selected` : ''}</span>`;
-  const w = checkChart(ns, S.level);
+  const w = checkChart(ns);
   $('warnings').innerHTML = w.slice(0, 12).map((s) => `<div>${s}</div>`).join('') + (w.length > 12 ? `<div>and ${w.length - 12} more</div>` : '');
 }
 
@@ -627,7 +616,7 @@ $('derive').onclick = () => {
   if (!confirm('Make Hard, Normal and Easy again from Expert and the sections\' stems? Their charts here are replaced (you can undo on each level, and nothing is saved until you save).')) return;
   for (const lv of ['hard', 'normal', 'easy']) {
     const c = remade(lv);
-    change(() => { S.charts[lv].notes = c.notes; S.charts[lv].flags = c.flags; }, lv);
+    change(() => { S.charts[lv].notes = c.notes; S.charts[lv].flags = c.flags; S.charts[lv].leads = c.leads; }, lv);
   }
   toast('Hard, Normal and Easy made again');
 };
@@ -635,7 +624,7 @@ $('regen').onclick = () => {
   if (!needSource()) return;
   if (!confirm(`Make ${LEVELS[S.level].name} again from scratch? Its chart here is replaced (undo brings it back).`)) return;
   const c = remade(S.level);
-  change(() => { S.charts[S.level].notes = c.notes; S.charts[S.level].flags = c.flags; });
+  change(() => { S.charts[S.level].notes = c.notes; S.charts[S.level].flags = c.flags; S.charts[S.level].leads = c.leads; });
 };
 
 // ------------------------------------------------------------------------------------ which stem it follows ---
@@ -672,6 +661,7 @@ function setFollow(i, lv, stem) {
     const c = remade(l), inSec = (f) => f.turn == null && f.beat >= sp.beat - 1e-6 && f.beat < sp.end - 1e-6;
     change(() => {
       S.charts[l].notes = [...S.charts[l].notes.filter((f) => !inSec(f)), ...c.notes.filter(inSec)].sort((a, b) => a.beat - b.beat);
+      delete S.charts[l].leads;                // (which instrument leads where: from the sections again)
       S.charts[l].flags = [...(S.charts[l].flags ?? []).filter((f) => f.beat < sp.beat || f.beat >= sp.end), ...c.flags.filter((f) => f.beat >= sp.beat && f.beat < sp.end)];
     }, l);
   }

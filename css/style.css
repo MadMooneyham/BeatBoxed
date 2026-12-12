@@ -119,10 +119,10 @@ details b { color: var(--fg); }
 .song .bs .gr { margin-right: 4px; }
 .boardh { font-size: 11px; text-transform: uppercase; letter-spacing: 0.14em; color: var(--dim); margin: 14px 0 6px; }
 ol.board { list-style: none; margin: 0 0 10px; padding: 0; font-size: 13px; font-variant-numeric: tabular-nums; }
-ol.board li { display: grid; grid-template-columns: auto 1fr auto auto auto; gap: 10px; padding: 3px 8px; border-radius: 8px; counter-increment: b; }
+ol.board li { display: grid; grid-template-columns: auto 1fr auto auto auto auto; gap: 10px; padding: 3px 8px; border-radius: 8px; counter-increment: b; }
 ol.board li::before { content: counter(b); color: var(--dim); width: 1.2em; }
 ol.board li .sc { text-align: right; } ol.board li .lp { color: var(--dim); font-size: 11px; min-width: 2.4em; }
-.results ol.board li { grid-template-columns: 1.2em 1fr auto auto; } .results ol.board li::before { content: none; }
+.results ol.board li { grid-template-columns: 1.2em 1fr auto auto auto; } .results ol.board li::before { content: none; }
 ol.board li.me { background: rgba(255, 243, 160, 0.14); }
 .board-none { font-size: 13px; }
 .results .grade { font-size: 96px; font-weight: 900; line-height: 1; margin: 6px 0 2px; animation: gradein 0.5s cubic-bezier(.2, 1.6, .4, 1); }
@@ -152,3 +152,15 @@ table.songstats th { text-align: left; color: var(--dim); font-weight: 600; font
 table.songstats td { padding: 4px 6px; border-top: 1px solid var(--line); } table.songstats i { color: #7ff0ff; font-style: normal; font-size: 11px; }
 ol.recent { list-style: none; padding: 0; margin: 0; font-size: 13px; }
 ol.recent li { display: grid; grid-template-columns: 1fr 70px 40px 90px 90px; gap: 8px; padding: 3px 0; }
+
+/* the playing style: presets in the menu and Setup, the score they add */
+.stylebar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.stylebar > b { color: var(--mint); white-space: nowrap; }
+.presets { display: flex; gap: 6px; }
+.presets button { padding: 6px 12px; border-radius: 999px; font: inherit; font-size: 13px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); color: var(--fg); cursor: pointer; }
+.presets button.on { border-color: var(--mint); box-shadow: 0 0 12px rgba(159, 255, 224, 0.25); }
+.presets i { font-style: normal; color: var(--dim); margin-left: 4px; }
+.stylenote { margin: 8px 0 16px; font-size: 12px; }
+.board .bn { color: var(--mint); font-size: 11px; min-width: 34px; text-align: right; }
+.bgpick { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; font-size: 13px; color: var(--dim); }
+.bgpick select { flex: 1; min-width: 0; }

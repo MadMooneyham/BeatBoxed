@@ -4,13 +4,14 @@ import { StemEngine, AUDIO } from './stems.js';
 import { Input, FM1Link, KEY_OF } from './input.js';
 import { Updater } from './vendor/fm1ota.js';
 import { productOf, logicalImage } from './vendor/fm1pkg.js';
-import { compile, BLACK_GROUP } from './song.js';
+import { compile, BLACK_GROUP, STYLE, PRESETS, styleOf, bonusOf } from './song.js';
 import { Game } from './game.js';
 import { Renderer, GFX } from './render.js';
 import { FM1_COLORS } from './fm1-colors.js';
 import { loadLibrary } from './library.js';
 import { Menu } from './menu.js';
 import { Records, LAMP_SHORT } from './records.js';
+import { SCENE_NAMES } from './scenes.js';
 import { TIERS } from './game.js';
 
 const $ = (id) => document.getElementById(id);
@@ -45,12 +46,27 @@ function overlay(html) {
   $('overlay').hidden = !html;
 }
 
+// The playing style (song.js STYLE): what counts as the right key or knob, and what that adds to the score. The
+// menu has the three presets, Setup each setting. With no FM-1 the knobs play themselves, so they add nothing.
+const styleNow = () => styleOf(store.get('style', null));
+const bonusNow = () => bonusOf({ ...styleNow(), ...(input.fm1 || params.has('knobs') ? {} : { knobs: 'auto' }) });
+function setStyle(s) { store.set('style', styleOf({ ...styleNow(), ...s })); drawStyle(); menu.refresh(); }
+function drawStyle() {
+  const now = styleNow(), pct = (b) => `+${Math.round(b * 100)}%`;
+  $('styles').innerHTML = `<div class="row presets">${Object.entries(PRESETS).map(([id, p]) => `<button data-preset="${id}" class="${Object.keys(STYLE).every((k) => p[k] === now[k]) ? 'on' : ''}">${p.name} <i>${pct(bonusOf(p))}</i></button>`).join('')}</div>`
+    + Object.entries(STYLE).map(([k, g]) => `<div class="row"><label>${g.name} <select data-style="${k}">${Object.entries(g.options).map(([id, o]) => `<option value="${id}" ${id === now[k] ? 'selected' : ''}>${o.name} (${pct(o.bonus)})</option>`).join('')}</select></label></div>`).join('')
+    + `<p class="dim">Score ${pct(bonusNow())}${bonusNow() !== bonusOf(now) ? ' (without an FM-1 the knobs play themselves and add nothing)' : ''}. Grades count accuracy only.</p>`;
+  $('styles').querySelectorAll('[data-preset]').forEach((b) => { b.onclick = () => setStyle(PRESETS[b.dataset.preset]); });
+  $('styles').querySelectorAll('[data-style]').forEach((el) => { el.onchange = () => setStyle({ [el.dataset.style]: el.value }); });
+}
+
 // The songs: every folder in songs/index.json (song.json and its charts; the audio loads when a song is chosen)
 const libBad = await loadLibrary();
 if (libBad.length) console.warn('Songs that did not load:', libBad);
 const menu = window.bbMenu = new Menu({
   store, records, getEngine, sceneRenderer: new Renderer($('menubg')),
   onPlay: (def, level) => play(def, level),
+  style: () => ({ ...styleNow(), bonus: bonusNow() }), setStyle: (s) => setStyle(s),
 });
 
 // ------------------------------------------------------------------ setup ---
@@ -76,6 +92,11 @@ setInterval(() => {
   if (!st || !el.offsetParent) return;
   el.textContent = `Dropouts so far: ${st.underrunEvents} (buffer ${Math.round((engine.ctx.baseLatency || 0) * 1000)} ms)`;
 }, 1000);
+// Backgrounds: each song has its own; the menu can pick another for one song, Setup for all of them.
+$('bgall').innerHTML = '<option value="">Each song\'s own</option>' + Object.entries(SCENE_NAMES).sort((a, b) => a[1].localeCompare(b[1])).map(([id, n]) => `<option value="${id}">${n}</option>`).join('');
+$('bgall').value = store.get('bgall', '');
+$('bgall').onchange = () => store.set('bgall', $('bgall').value);
+renderer.pick = (def) => menu.background(def);
 // Graphics (Setup): resolution and frame rate (render.js GFX)
 GFX.level = store.get('gfx', 'balanced');
 $('gfx').value = GFX.level;
@@ -105,7 +126,11 @@ function drawFinishes() {
 }
 drawFinishes();
 
+drawStyle();
+
+let hadFm1 = false;
 function showStatus() {
+  if (!!input.fm1 !== hadFm1) { hadFm1 = !!input.fm1; drawStyle(); menu.refresh(); }   // (the knobs' bonus comes and goes with it)
   const pill = $('midi-status'), fw = $('fw-status');
   if (input.fm1) {
     pill.textContent = 'FM-1: BeatBoxed controller'; pill.classList.add('ok');
@@ -235,7 +260,7 @@ function play(def, level = menu.level) {
   menu.stopPreview();
   lastPlayed = def; playLevel = level;
   overlay('');
-  const song = compile(def, { level });
+  const song = compile(def, { level, style: styleNow() });   // (fixed from here: a change in Setup is for the next song)
   // its stems first: usually decoded already by the menu's preview; a note on screen only if it takes a moment
   const token = ++playToken;
   let pct = 0;
@@ -261,7 +286,7 @@ function begin(def, song, level, e, stems) {
   renderer.lookSec = 2.5 / (+$('speed').value || 1.4);
   applyNoteSettings(renderer);
   input.wheelOn = true;
-  // with no FM-1 connected, the knob turns play themselves (a keyboard has no K1-K4); the level decides otherwise
+  // with no FM-1 connected, the knob turns play themselves (a keyboard has no K1-K4); the playing style decides otherwise
   game = new Game(e, song, stems, { offsetMs: store.get('tapOffset', 0), onEnd: (r) => results(def, r), knobs: input.fm1 || FORCE_KNOBS ? undefined : 'auto',
     fail: params.get('fail') ?? store.get('failmode', 'off') });
   playStart = performance.now();
@@ -293,16 +318,16 @@ function toFM1(g, now) {
     link.moment(g.failed ? 1 : { fc: 3, pfc: 4, mfc: 5 }[g.finishing.lamp] ?? 2);
   }
   if (sentMoment) return;
-  const want = new Array(27).fill(0), b = g.beatAt(now), zones = g.song.match === 'zones';
+  const want = new Array(27).fill(0), b = g.beatAt(now), zones = g.song.match === 'zones', anyBlack = g.song.black === 'bar';
   const lead = renderer.leadBeats(g.song.spbAt(b));   // (the same as the drawn keys: Setup's "Lights come on")
   for (const n of g.song.chart) {
     if (n.beat > b + lead) break;
     if (n.judged || n.kind !== 'tap' || n.beat < b - 0.25) continue;
     const lvl = n.beat - b < Math.max(0.5, lead * 0.3) ? 2 : 1;   // bright as it lands
     let keys;
-    if (n.row === 'black') keys = zones ? KEY_OF.black : g.song.black === 'group' ? KEY_OF.black.filter((_, i) => BLACK_GROUP[i] === n.group) : [KEY_OF.black[n.key]];
+    if (n.row === 'black') keys = anyBlack ? KEY_OF.black : g.song.black === 'group' ? KEY_OF.black.filter((_, i) => BLACK_GROUP[i] === n.group) : [KEY_OF.black[n.key]];
     else keys = zones ? [0, 1, 2, 3].map((i) => KEY_OF.white[n.zone * 4 + i]) : [KEY_OF.white[n.key]];
-    const l = n.row === 'black' && zones ? 1 : lvl;     // (a zone's black note: every black key, dim)
+    const l = n.row === 'black' && anyBlack ? 1 : lvl;     // (any black key: all of them, dim)
     for (const k of keys) want[k] = Math.max(want[k], l);
   }
   for (const h of g.holds) {                          // a key being held stays lit until its hold ends
@@ -316,7 +341,7 @@ function toFM1(g, now) {
 }
 
 // Debug: ?autoplay plays the chart by itself (?autoplay=0.6 hits only 60% of the notes, to hear the tiers go).
-// ?from=<bar> starts a song partway in. ?knobs keeps the level's knob turns without an FM-1.
+// ?from=<bar> starts a song partway in. ?knobs keeps the playing style's knob turns without an FM-1.
 const AUTOPLAY = params.has('autoplay') ? params.get('autoplay') || '1' : null;   // (a bare ?autoplay: every note)
 const FORCE_KNOBS = params.has('knobs');
 function autoplay(g, now) {
@@ -353,9 +378,9 @@ function quit() {
 }
 
 function results(def, r) {
-  const prev = records.best(def.id, playLevel);
+  const prev = records.best(def, playLevel);
   const rank = records.add(def, playLevel, r, (performance.now() - playStart) / 1000);
-  const board = records.board(def.id, playLevel).slice(0, 5);
+  const board = records.board(def, playLevel).slice(0, 5);
   link.allOff();
   link.results(r);
   lightButtons();
@@ -364,12 +389,13 @@ function results(def, r) {
   const counts = TIERS.map((k) => `<div class="j-${k}"><span>${k.toUpperCase()}</span><b>${r.counts[k]}</b></div>`).join('')
     + (r.counts.ok + r.counts.ng ? `<div class="j-ok"><span>HOLDS</span><b>${r.counts.ok}/${r.counts.ok + r.counts.ng}</b></div>` : '');
   const boardHtml = board.map((e, i) => `<li class="${i + 1 === rank ? 'me' : ''}"><span>${i + 1}</span><span class="nm">${esc(e.name)}</span>
-    <b class="gr g-${e.grade}">${e.grade}</b><span class="sc">${e.score.toLocaleString()}</span></li>`).join('');
+    <b class="gr g-${e.grade}">${e.grade}</b><span class="sc">${e.score.toLocaleString()}</span><span class="bn">${e.bonus ? `+${Math.round(e.bonus * 100)}%` : ''}</span></li>`).join('');
   overlay(`<div class="results ${r.failed ? 'failed' : ''}">
     <h3>${esc(def.title)} <span class="dim">· ${esc(playLevel)}${r.failMode !== 'off' ? ` · ${r.failMode === 'sudden' ? 'sudden death' : 'life gauge'}` : ''}</span></h3>
     <div class="grade g-${r.grade}">${r.grade}</div>
     ${r.failed ? '<div class="lamp failed">FAILED</div>' : r.lamp ? `<div class="lamp l-${r.lamp}">${LAMP_SHORT[r.lamp]} · ${{ mfc: 'Marvelous full combo', pfc: 'Perfect full combo', fc: 'Full combo' }[r.lamp]}</div>` : '<div class="lamp">CLEAR</div>'}
-    <div class="score">${r.score.toLocaleString()}</div>${news}
+    <div class="score">${r.score.toLocaleString()}</div>
+    ${r.bonus ? `<p class="dim">${r.base.toLocaleString()} and the playing style's ${Math.round(r.bonus * 100)}%</p>` : ''}${news}
     <div class="jgrid">${counts}</div>
     <p class="dim">best combo ${r.maxCombo} · fullest ${Math.round(r.peak * 100)}%</p>
     ${boardHtml ? `<ol class="board">${boardHtml}</ol>` : ''}

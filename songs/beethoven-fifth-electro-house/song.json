@@ -10,12 +10,7 @@
  "vibe": "",
  "key": "C minor",
  "theme": {
-  "scene": "eclipse",
-  "hues": [
-   280,
-   190
-  ],
-  "corona": 300
+  "scene": "tunnel"
  },
  "length": 202.99,
  "timing": {

@@ -1,7 +1,7 @@
 // Scenes: everything behind the highway and the FM-1. A song picks one in its theme (theme.scene, default
 // 'eclipse') and colours it with theme.hues and theme.corona. The game draws the highway and the FM-1 on top,
-// so a scene is free to be anything, and the creator (later) can add scenes and custom animated backgrounds
-// here without touching the rest.
+// so a scene is free to be anything. The ones made for particular songs are in scenes-themed.js; the player can
+// choose another for any song (themeOf, below).
 //
 // A scene is a class: new Scene(renderer), then draw(s) every frame with
 //   s = { th: the theme, f: fullness 0..1, pulse: the beat (1 on it, falling), dt: seconds since the last
@@ -11,6 +11,7 @@
 // Every scene puts its bright thing (an eclipse, a moon) at (r.vx, r.vy): the highway pours out of it.
 
 import { hexA } from './color.js';
+import { THEMED } from './scenes-themed.js';
 
 const ZONE = ['#2ee6ff', '#6bff5e', '#ffd23f', '#ff4fb0'];
 
@@ -311,4 +312,21 @@ function spectrumRays(g, x, y, R, hue, f, spec, now) {
   }
 }
 
-export const SCENES = { eclipse: Eclipse, aurora: Aurora, tunnel: Tunnel, pixel: Pixel, skyline: Skyline };
+/** id: [the scene, its name in the menu, the highway's hues, its accent] */
+const PLAIN = {
+  eclipse: [Eclipse, 'Eclipse', [280, 190], 300],
+  aurora: [Aurora, 'Northern lights', [200, 160], 175],
+  tunnel: [Tunnel, 'Light tunnel', [250, 190], 290],
+  pixel: [Pixel, '8-bit sunset', [250, 320], 20],
+  skyline: [Skyline, 'City at night', [235, 280], 45],
+};
+const ALL = { ...THEMED, ...PLAIN };
+export const SCENES = Object.fromEntries(Object.entries(ALL).map(([id, [S]]) => [id, S]));
+export const SCENE_NAMES = Object.fromEntries(Object.entries(ALL).map(([id, [, name]]) => [id, name]));
+
+/** A song's theme { scene, hues, corona }: its own, or with the background `pick` (a scene's id) in its colours. */
+export function themeOf(def, pick) {
+  const own = def?.theme ?? {}, id = SCENES[pick] ? pick : SCENES[own.scene] ? own.scene : 'eclipse';
+  const [, , hues, corona] = ALL[id];
+  return id === own.scene ? { ...own, hues: own.hues ?? hues, corona: own.corona ?? corona } : { scene: id, hues, corona };
+}

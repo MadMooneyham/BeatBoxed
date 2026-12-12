@@ -67,54 +67,46 @@ game: the tracks, the visuals and the names are all its own.
 
 ## Difficulty and lanes
 
-| Level | Chart | A press counts when it is | A knob turn asks for |
-| --- | --- | --- | --- |
-| Easy | The notes on the beat, about a beat apart; the rest play by themselves | any white key in the note's zone; no black keys (a black note comes as a white one) | nothing: the turns play themselves |
-| Normal | Most notes (half beats, 0.22 s apart) | any white key in the note's zone; any black key for a black note | any knob, either way |
-| Hard | Nearly every note (quarter beats, 0.16 s apart) | the exact white key, or its neighbour (capped at "good"); any black key in the note's group | the named knob, K1-K4, either way |
-| Expert | Every clear note of the stem the section follows | the exact key, white or black | the named knob, K1-K4, the right way |
+**The level is the chart; the playing style is the player's** (David, 2026-12-12: the difficulty settings "could be moved
+into settings, and the difficulties could be defined by how accurate the notes are to actually playing", and
+"percentage score modifiers"). Before, each level also fixed how strict the keys and knobs were.
 
-**The black keys step up one level at a time** (David, 2026-12-10: "No black, full bar, zones, individual
-keys"; before, a black note on Easy already needed the back row):
+| Level | The chart | About |
+| --- | --- | --- |
+| Easy | The outline of the tune, in whole phrases | 1.5 notes a second |
+| Normal | The main line, without its fastest details, a few chords | 2.5 |
+| Hard | Nearly the whole part, with chords and fast runs | 3.5 |
+| Expert | The part as it is played | 5 |
 
-- **Easy: no black keys.** A black note becomes a white-key press in the zone of the nearest white pitch (the
-  lower one on a tie), drawn as a white note there. It still sounds its own pitch.
-- **Normal: the full bar.** Any black key counts; the note is a dark bar across the whole highway.
-- **Hard: black zones.** The black keys come in four groups matching the white zones and their colours, each
-  black key in the zone of the white key on its left: keys 1-3 (cyan), 4-6 (lime), 7-9 (gold), 10-11 (pink).
-  Any key in the note's group counts. The note is a dark bar over its group's keys, rimmed in the group's
-  colour, a dot a key, and the black lanes are edged in their group's colour.
-- **Expert: the exact black key**, a dark gem on its own lane.
+The style has three settings, the same choices at every level (js/song.js `STYLE`), each adding to the score:
 
-**First appearances** (Guitar Hero's way of teaching, David agreed 2026-12-10): a mechanic comes alone, in a
-calm spot, before it is asked for fast. The song checker (`compile` in js/song.js, a console warning like the
-turns' "a beat clear" one) warns when:
+| Setting | Choices, and what each adds to the score |
+| --- | --- |
+| White keys | Zones: any of the four keys in the colour (+0%) · Nearby: the key or the one next to it, a Great at most (+10%) · Exact (+20%) |
+| Black keys | Off: those notes move to white keys (+0%) · Any black key (+5%) · The right group (+10%) · Exact (+15%) |
+| Knob turns | They play themselves (+0%) · Any knob (+5%) · The named knob (+10%) · The named knob, the right way (+15%) |
 
-- the song's **first black note** (it first counts at Normal) is off the beat, or has another key note within a
-  beat either side (a chord counts as busy);
-- on Expert, the **first turn of each knob** is off the beat, or the four beats before it or after it hold more
-  than four key notes (more than one a beat).
+Relaxed, Standard and Strict set all three. A perfect song scores 1,000,000, and up to 1,500,000 with the bonus;
+the grade is worked out before it. One score board a level, each entry showing its bonus. The style is fixed when a
+song starts. A song whose charts are remade by new rules (`chartsVersion` in song.json) starts with empty boards.
 
-It only warns: whether to rewrite a flagged passage is David's call (no notes added without his go-ahead). The
-fixes so far (David, 2026-12-10, song by song) never change the melody that sounds: a few notes beside the
-first black note play themselves (`^`), a hold just before it only rings, a busy turn plays itself, or two
-turns swap knob names. A song keeps one on purpose with `deliberate: { black: 'why', K3: 'why' }`: the
-checker then notes it (console.info) instead of warning. The Entertainer's and the Habanera's black notes are
-the tune itself (the off-beat pickup, the chromatic descent); the Toccata's opening and turns, and the
-Bacchanale's K3 turn, are kept as they are.
+- **Black keys off**: a black note becomes a press on the white key to its left.
+- **Any black key**: the note is a dark bar across the whole highway.
+- **By group**: the black keys come in four groups matching the white zones and their colours, each black key in
+  the zone of the white key on its left: keys 1-3 (cyan), 4-6 (lime), 7-9 (gold), 10-11 (pink). The note is a dark
+  bar over its group's keys, rimmed in the group's colour, a dot a key.
+- **Exact**: a dark gem on its own lane.
+- Two notes of a chord that a style makes one (the same zone, say) are one note.
 
-**The knobs grow with the levels** (David's idea, 2026-12-08), as the keys go from zones to exact. The knob's name
-comes at Hard and the direction only at Expert (David, 2026-12-10, evening out the steps: Hard had asked for the
-direction and Expert for the name and direction at once). Below Expert a turn shows no arrows, so nothing asks for
-a way it won't judge; on Expert the arrows are big, the first slice naming the knob:
+**The knobs.** Only "the named knob, the right way" shows arrows, so nothing asks for a way it won't judge:
 
-- **With no FM-1 connected, the turns play themselves** on every level, as on Easy: the computer keyboard has no
+- **With no FM-1 connected, the turns play themselves** whatever the style, and add nothing: the computer keyboard has no
   K1-K4. They aren't judged and don't count in the results; their sound sweeps along with the music. (`?knobs`
-  keeps the level's turns without an FM-1, for testing.)
-- **Expert's knobs wear the four key colours**: K1 cyan, K2 lime, K3 gold, K4 pink. A turn comes as a band in
+  keeps the style's turns without an FM-1, for testing.)
+- **Named knobs wear the four key colours**: K1 cyan, K2 lime, K3 gold, K4 pink. A turn comes as a band in
   its knob's colour marked "K2", "TURN K2" when it arrives, and that knob glows (and wears its colour as a ring
   all along) on the drawn FM-1. A wrong knob, or the wrong way, costs nothing; it just doesn't count.
-- **Each knob sounds its own on Expert**: K1 a noise sweep (everyone's turn sound), K2 a resonant saw zap, K3 a
+- **Each knob sounds its own when it is named**: K1 a noise sweep (everyone's turn sound), K2 a resonant saw zap, K3 a
   chord of fifths opening up, K4 a rising tone. Learning the knobs is also learning what they do.
 - **Which knob**: the chart can name it (`~2>` is K2 clockwise, `~4<` K4 back); otherwise K1, K2, K3, K4 in
   turn through the song. (Taking the group of the notes nearby was tried first: melodies sit mid-keyboard, so it
@@ -124,7 +116,7 @@ a way it won't judge; on Expert the arrows are big, the first slice naming the k
   melody's range centred on the 16 keys, so a climbing phrase moves right. A black note (`*` in a chart) takes
   the black key nearest where its pitch would sit. The song's `key` (for example "A minor") sets the scale.
 - **Zones** are the white keys in fours (1-4, 5-8, 9-12, 13-16). Melodies sit mostly mid-keyboard, which would
-  leave the outer zones idle, so on the zone levels each pitch gets its zone by how often it's played,
+  leave the outer zones idle, so each pitch gets its zone by how often it's played,
   keeping low-to-high order. That means a zone note doesn't always fall in the zone that holds its exact key.
 
 ## Fullness
@@ -136,9 +128,10 @@ before beat 0 included, and nothing filters the stems.
 - A song's stems are grouped into four tiers: **core** (bass, keys, strings: always playing, so the song keeps
   its harmony however badly it goes), **tier 2** (drums and percussion), **tier 3** (synths, guitars, brass,
   woodwinds, vocals) and **full** (backing vocals and effects).
-- **The miss pressure** decides when one goes: a miss adds 1, any hit takes 0.6 away (never below 0; at most 14).
+- **The miss pressure** decides when one goes: a miss adds 1, any hit takes 0.6 away (never below 0; at most 13), more
+  when something is missing (below, "Getting the music back").
   Stray presses and holds don't count. At 8 the full tier goes, at 10 tier 3, at 12 tier 2; each comes back
-  once the pressure falls 3 below where it left. Changes happen on bar lines, fading over a beat.
+  once the pressure falls 3 below where it left. They go on bar lines, fading over a beat, and come back on the next beat.
 - **Tuned so a decent player never loses anything**: in a simulation of AuDHD's charts, a player hitting 80% on
   Normal lost a tier in 0.4% of plays (for a moment), and a muted autoplay at 80% never did; one hitting half
   the notes hears the song thinned most of the time, and hits bring the tiers back.
@@ -277,15 +270,22 @@ finds the beat grid and the key, turns every instrument stem into notes with Bas
 is one, as a second opinion), suggests the sections and their stems, and writes the four charts; the editor
 tidies them and can change any section's stem at any level.
 
-**How charts are made** (js/levels.js). As in DDR, the chart follows the music: each section names the stem each
-level follows (Easy a sparse part such as the bass, Normal the hook, Hard and Expert the busiest; the import picks
-the mix that spreads the difficulties most evenly). The vocals are never charted. A level takes its stem's notes
-with a clear attack, snapped to sixteenths or triplets, one at a time; lays them on the white keys by scale step, the melody's range centred on the sixteen
-keys and folded where it's wider; puts notes outside the scale on the black keys; and turns long notes into holds.
-Knob turns go where the music sweeps or brightens, where Expert's stem rests or a turn costs at most two notes,
-about one every 48 beats, never with a key note within a beat. Hard, Normal and Easy are thinned by weight (the beat's position in the bar,
-loudness, attack, length): Hard to quarter beats 0.16 s apart, Normal to half beats 0.22 s apart, Easy to notes on
-the beat a beat and 0.7 s apart. Notes on Easy and Normal sit in zones that split the notes into four, low to high.
+**How charts are made** (js/phrases.js, js/levels.js; reworked 2026-12-12). Charts had too few notes, and phrases were
+interrupted to put a note on another instrument, which broke the flow. Now:
+
+- Every stem becomes one line of clear notes on the grid. A lone note an octave or so from both its neighbours is
+  brought back to the line, or dropped if weak, unless the MIDI heard it too or the part does it again bars away.
+- Lines are cut into phrases at their rests (a stream with none, every four bars). The phrases the chart follows are
+  chosen over the whole song at once: the strongest part leads, and a change of instrument costs, so it only
+  happens at a rest, for a whole phrase. The vocals are never charted.
+- Knob turns go only between phrases, with a beat clear either side.
+- Easier levels are made from the one above. Within a phrase, whole positions in the bar are kept or dropped
+  together, so what is left keeps the part's rhythm; runs get a breath; chords stay on accents only.
+
+**Getting the music back** (David, 2026-12-12: once the stems went, "it is near impossible to recover"). The tiers had
+been taking away the drums and the very instrument the notes follow. Now the tier with that instrument always
+plays and the drums only get quieter; while anything is missing each hit in a row counts for more, so about seven
+bring everything back, on the next beat rather than the next bar; and the pressure drains a little by itself.
 
 ## Songs
 

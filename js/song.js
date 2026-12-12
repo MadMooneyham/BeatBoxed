@@ -9,22 +9,46 @@ export const BLACK_AFTER = [0, 1, 2, 4, 5, 7, 8, 9, 11, 12, 14];
 // the white key on its left. Keys 0-2, 3-5, 6-8 and 9-10.
 export const BLACK_GROUP = BLACK_AFTER.map((a) => a >> 2);
 
-// Difficulty: what a press has to match, and what a knob turn asks (each level has its own chart file, so which
-// notes are in it is the chart's business, not the level's).
-//   match  zones: any white key in the note's group of four
-//          near:  the exact key, or its neighbour in the same row (capped at "great")
-//          exact: the exact key only
-//   black  white: no black keys (the chart has none); bar: any black key; group: any black key in the note's
-//          group (BLACK_GROUP); exact: the exact black key
-//   knobs  auto: the turns play themselves (also on every level when no FM-1 is connected); any: any knob, either
-//          way; knob: the named knob (K1-K4), either way; named: the named knob, the right way
+// The levels: how close the chart is to the part as it is really played. Nothing else depends on them.
 export const LEVELS = {
-  easy: { name: 'Easy', match: 'zones', black: 'white', knobs: 'auto', about: 'Zones, the main notes, no black keys; the knobs play themselves' },
-  normal: { name: 'Normal', match: 'zones', black: 'bar', knobs: 'any', about: 'Zones, every note, any black key; any knob, either way' },
-  hard: { name: 'Hard', match: 'near', black: 'group', knobs: 'knob', about: 'The real keys (a neighbour still counts), black keys by group; K1-K4, either way' },
-  expert: { name: 'Expert', match: 'exact', black: 'exact', knobs: 'named', about: 'The real keys, exactly, black ones too; K1-K4, the right way' },
+  easy: { name: 'Easy', about: 'The outline of the tune, in whole phrases' },
+  normal: { name: 'Normal', about: 'The main line, without its fastest details' },
+  hard: { name: 'Hard', about: 'Nearly the whole part, with chords and fast runs' },
+  expert: { name: 'Expert', about: 'The part as it is played' },
 };
 export const LEVEL_IDS = Object.keys(LEVELS);
+
+// The playing style: what a press has to match and what a knob turn asks. The player's own choice, the same three
+// settings at every level; the stricter ones add to the score (bonusOf).
+export const STYLE = {
+  match: { name: 'White keys', options: {
+    zones: { name: 'Zones: any of the four keys in the colour', short: 'key zones', bonus: 0 },
+    near: { name: 'Nearby: the key, or the one next to it (a Great at most)', short: 'nearby keys', bonus: 0.1 },
+    exact: { name: 'Exact: the key itself', short: 'exact keys', bonus: 0.2 } } },
+  black: { name: 'Black keys', options: {
+    white: { name: 'Off: those notes move to white keys', short: 'no black keys', bonus: 0 },
+    bar: { name: 'Any black key', short: 'any black key', bonus: 0.05 },
+    group: { name: 'The right group of black keys', short: 'black keys by group', bonus: 0.1 },
+    exact: { name: 'Exact: the key itself', short: 'exact black keys', bonus: 0.15 } } },
+  knobs: { name: 'Knob turns', options: {
+    auto: { name: 'They play themselves', short: 'automatic knobs', bonus: 0 },
+    any: { name: 'Any knob, either way', short: 'any knob', bonus: 0.05 },
+    knob: { name: 'The named knob, either way', short: 'the named knob', bonus: 0.1 },
+    named: { name: 'The named knob, the right way', short: 'the named knob, the right way', bonus: 0.15 } } },
+};
+export const PRESETS = {
+  relaxed: { name: 'Relaxed', match: 'zones', black: 'white', knobs: 'auto' },
+  standard: { name: 'Standard', match: 'near', black: 'group', knobs: 'knob' },
+  strict: { name: 'Strict', match: 'exact', black: 'exact', knobs: 'named' },
+};
+/** A playing style as kept in the browser, made whole (anything unknown: Relaxed's). */
+export function styleOf(s) {
+  return Object.fromEntries(Object.entries(STYLE).map(([k, g]) => [k, g.options[s?.[k]] ? s[k] : PRESETS.relaxed[k]]));
+}
+/** What a style adds to the score: 0 to 0.5. */
+export function bonusOf(style) {
+  return Math.round(100 * Object.entries(STYLE).reduce((a, [k, g]) => a + (g.options[style[k]]?.bonus ?? 0), 0)) / 100;
+}
 
 /** The song folder format's version (song.json "format"). Bump it when the format changes, and keep reading the
  *  older ones. (The synthesized songs of BeatBoxed 1.x were format 1.) */
@@ -85,20 +109,21 @@ export function noteOf(f) {
     return Object.assign(n, { row: 'black', key, group: BLACK_GROUP[key], zone: -1 });
   }
   const key = f.w != null ? clamp(f.w - 1, 0, 15) : clamp((f.z - 1) * 4 + 1, 0, 15);
-  return Object.assign(n, { row: 'white', key, zone: f.z != null ? clamp(f.z - 1, 0, 3) : key >> 2 });
+  return Object.assign(n, { row: 'white', key, zone: f.z != null ? clamp(f.z - 1, 0, 3) : key >> 2, ownZone: f.z != null });
 }
 
-/** The game's note -> a chart file's note (the editor saves with this). `zones`: the level plays zones, so a white
- *  note keeps its zone (and its key, for the picture). */
-export function fileNoteOf(n, zones) {
-  const r = (x) => Math.round(x * 10000) / 10000;
-  if (n.kind === 'turn') return { beat: r(n.beat), end: r(n.end), turn: n.knob + 1, dir: n.dir < 0 ? 'ccw' : 'cw' };
-  const f = { beat: r(n.beat) };
-  if (n.row === 'black') f.b = n.key + 1;
-  else { f.w = n.key + 1; if (zones) f.z = n.zone + 1; }
-  if (n.end != null) f.end = r(n.end);
-  if (n.pitch != null) f.p = n.pitch;
-  return f;
+/** Zones for a chart's notes: each key's by how often the chart plays up to it, so all four are used and a phrase
+ *  that climbs still moves right. A note given a zone in its chart file keeps it. */
+function spreadZones(chart) {
+  const h = (n) => (n.row === 'black' ? BLACK_AFTER[n.key] + 0.5 : n.key), count = new Map(), zoneOf = new Map();
+  const taps = chart.filter((n) => n.kind === 'tap');
+  for (const n of taps) count.set(h(n), (count.get(h(n)) ?? 0) + 1);
+  let before = 0;
+  for (const p of [...count.keys()].sort((a, b) => a - b)) {
+    zoneOf.set(p, Math.min(3, Math.floor(((before + count.get(p) / 2) * 4) / taps.length)));
+    before += count.get(p);
+  }
+  for (const n of taps) if (!n.ownZone) n.zone = zoneOf.get(h(n));
 }
 
 /** The song's length in beats: up to the end of its audio. */
@@ -106,21 +131,44 @@ export function totalBeats(def, tm = tempoMap(def.timing?.bpms)) {
   return tm.beatAt((def.length ?? 120) - (def.timing?.offset ?? 0));
 }
 
-/** A song (song.json, with its charts read in: def.charts[level]) at a level: everything the game plays from.
+/** Which instruments the notes follow, by beat: from the chart (its `leads`: [beat, stem] where it changes), else from
+ *  the sections. A few beats ahead count too, so a part is there when its phrase starts. */
+function leadsOf(def, file, level) {
+  const order = ['expert', 'hard', 'normal', 'easy'];
+  const list = file.leads ?? (def.sections ?? []).map((s) => {
+    let stem = null;
+    for (const l of order) { stem = s.follow?.[l] ?? stem; if (l === level) break; }
+    return [s.beat, stem];
+  });
+  return (beat) => {
+    const out = new Set();
+    list.forEach(([from, stem], i) => { if (stem && from <= beat + 4 && (list[i + 1]?.[0] ?? Infinity) > beat) out.add(stem); });
+    return out;
+  };
+}
+
+/** A song (song.json, with its charts read in: def.charts[level]) at a level, in a playing style (STYLE, above;
+ *  Relaxed when not given): everything the game plays from.
  *  Shaped like BeatBoxed 1.x's compiled song, so the picture and the judging carry over. */
-export function compile(def, { level = 'normal' } = {}) {
-  const L = LEVELS[level] ?? LEVELS.normal, t = def.timing ?? {};
+export function compile(def, { level = 'normal', style } = {}) {
+  const L = styleOf(style), t = def.timing ?? {};
   const tm = tempoMap(t.bpms);
   const total = totalBeats(def, tm);
   const file = def.charts?.[level] ?? { notes: [] };
-  const chart = (file.notes ?? []).map(noteOf).sort((a, b) => a.beat - b.beat || (a.key ?? 0) - (b.key ?? 0));
-  // (Easy has no black keys: a black note left in its chart by hand becomes the white key on its left)
-  if (L.black === 'white') for (const n of chart) if (n.row === 'black') Object.assign(n, { row: 'white', key: BLACK_AFTER[n.key], zone: BLACK_AFTER[n.key] >> 2 });
+  let chart = (file.notes ?? []).map(noteOf).sort((a, b) => a.beat - b.beat || (a.key ?? 0) - (b.key ?? 0));
+  if (L.match === 'zones') spreadZones(chart);
+  // black keys off: a black note becomes the white key on its left
+  if (L.black === 'white') for (const n of chart) if (n.row === 'black') Object.assign(n, { row: 'white', key: BLACK_AFTER[n.key], zone: L.match === 'zones' ? n.zone : BLACK_AFTER[n.key] >> 2 });
+  // two notes of a chord that this style makes one (the same zone, or the same key) are one note
+  const same = (a, b) => a.kind === 'tap' && b.kind === 'tap' && a.row === b.row && Math.abs(a.beat - b.beat) < 1e-4
+    && (a.row === 'white' ? (L.match === 'zones' ? a.zone === b.zone : a.key === b.key) : L.black === 'bar' || a.key === b.key || (L.black === 'group' && a.group === b.group));
+  chart = chart.filter((n, i) => { for (let j = i - 1; j >= 0 && n.beat - chart[j].beat < 1e-4; j--) if (same(chart[j], n)) return false; return true; });
   const bpm = Math.round(tm.bpms[0].bpm * 100) / 100;
   return {
     def, level, match: L.match, black: L.black, knobs: L.knobs,
     bpm, spb: 60 / bpm, ...tm, secs: tm.secAt(total), totalBeats: total, offset: t.offset ?? 0,
     bars: barsOf(t.meter, total, def.sections), layers: [], fx: [],
+    leadsAt: leadsOf(def, file, level),
     chart: chart.map((n, i) => ({ ...n, id: i, judged: null })), auto: [],
   };
 }

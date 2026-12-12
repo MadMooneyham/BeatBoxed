@@ -10,12 +10,7 @@
  "vibe": "",
  "key": "B harmonic minor",
  "theme": {
-  "scene": "eclipse",
-  "hues": [
-   280,
-   190
-  ],
-  "corona": 300
+  "scene": "cavern"
  },
  "length": 197.03,
  "timing": {
@@ -102,8 +97,7 @@
    "beat": 96,
    "name": "chorus",
    "follow": {
-    "expert": "Strings",
-    "normal": "Synth"
+    "expert": "Synth"
    }
   },
   {
@@ -138,8 +132,7 @@
    "beat": 368,
    "name": "chorus",
    "follow": {
-    "expert": "Bass",
-    "normal": "Strings"
+    "expert": "Strings"
    }
   },
   {
@@ -150,10 +143,5 @@
    }
   }
  ],
- "levelDensity": {
-  "normal": {
-   "beats": 1,
-   "secs": 0.4
-  }
- }
+ "chartsVersion": 3
 }

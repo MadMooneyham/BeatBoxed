@@ -10,12 +10,7 @@
  "vibe": "",
  "key": "D harmonic minor",
  "theme": {
-  "scene": "eclipse",
-  "hues": [
-   280,
-   190
-  ],
-  "corona": 300
+  "scene": "synthwave"
  },
  "length": 177.79,
  "timing": {
@@ -77,65 +72,51 @@
    "beat": 0,
    "name": "intro",
    "follow": {
-    "expert": "Strings",
-    "easy": "Brass and winds"
+    "expert": "Strings"
    }
   },
   {
    "beat": 32,
    "name": "verse",
    "follow": {
-    "expert": "Synth",
-    "easy": "Bass"
+    "expert": "Synth"
    }
   },
   {
    "beat": 96,
    "name": "chorus",
    "follow": {
-    "expert": "Synth",
-    "easy": "Bass"
+    "expert": "Synth"
    }
   },
   {
    "beat": 192,
    "name": "verse",
    "follow": {
-    "expert": "Strings",
-    "easy": "Bass"
+    "expert": "Strings"
    }
   },
   {
    "beat": 224,
    "name": "verse",
    "follow": {
-    "expert": "Synth",
-    "easy": "Bass"
+    "expert": "Strings"
    }
   },
   {
    "beat": 240,
    "name": "chorus",
    "follow": {
-    "expert": "Bass",
-    "normal": "Synth",
-    "easy": "Bass"
+    "expert": "Synth"
    }
   },
   {
    "beat": 288,
    "name": "outro",
    "follow": {
-    "expert": "Strings",
-    "normal": "Synth",
-    "easy": "Bass"
+    "expert": "Synth"
    }
   }
  ],
- "levelDensity": {
-  "normal": {
-   "beats": 1,
-   "secs": 0.4
-  }
- }
+ "chartsVersion": 3
 }

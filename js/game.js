@@ -3,7 +3,7 @@
 // pressure below); a turn sweeps the knobs' filters.
 
 import { StemPlayer } from './player.js';
-import { BLACK_GROUP } from './song.js';
+import { BLACK_GROUP, bonusOf } from './song.js';
 
 const MILESTONES = [10, 25, 50, 75, 100, 150, 200];
 
@@ -11,19 +11,21 @@ const MILESTONES = [10, 25, 50, 75, 100, 150, 200];
 export const WINDOWS = { marvelous: 0.025, perfect: 0.05, great: 0.1, good: 0.15 };
 export const TIERS = ['marvelous', 'perfect', 'great', 'good', 'miss'];
 // The score: 1,000,000 shared out evenly over everything judged (each tap, each turn, each hold's end), each
-// worth this much of its share. The combo doesn't multiply anything: the score is how well, not how long.
+// worth this much of its share. The combo doesn't multiply anything: the score is how well, not how long. The
+// playing style's bonus (song.js STYLE) is added on top, up to half as much again; the grade is worked out without it.
 const VALUE = { marvelous: 1, perfect: 0.98, great: 0.6, good: 0.2, miss: 0, ok: 1, ng: 0 };
 export const MAX_SCORE = 1000000;
-/** The grade for a final score (E: the song was failed). */
+/** The grade for a final score before the bonus (E: the song was failed). */
 export function gradeFor(score, failed) {
   if (failed) return 'E';
   return score >= 990000 ? 'AAA' : score >= 950000 ? 'AA' : score >= 900000 ? 'A' : score >= 800000 ? 'B' : score >= 700000 ? 'C' : 'D';
 }
-// The miss pressure: a miss adds 1, a hit drains 0.6 (stray presses and holds cost nothing). It takes the top tier
-// away at 8, tier 3 at 10 and tier 2 at 12, and each comes back 3 below where it left; the core always plays.
-// Tuned (a simulation of AuDHD's charts) so that a player hitting 80% on Normal almost never loses anything
-// (0.4% of plays, for a moment), while one hitting half the notes hears the song thinned most of the time.
-const MISS_ADD = 1, HIT_DRAIN = 0.6, PRESSURE_MAX = 14, DROP_AT = [8, 10, 12], DROP_BACK = 3;
+// The miss pressure: a miss adds 1, a hit drains 0.6 (stray presses and holds cost nothing), and it drains a little
+// by itself. It takes the top tier away at 8, the next at 10 and the last at 12, and each comes back 3 below where it
+// left; the core always plays, and so does the part being played (player.js). Getting back is meant to be quick: while
+// anything is missing, each hit in a row drains more than the one before, so about seven bring everything back.
+const MISS_ADD = 1, HIT_DRAIN = 0.6, PRESSURE_MAX = 13, DROP_AT = [8, 10, 12], DROP_BACK = 3;
+const COMEBACK = 0.2, COMEBACK_MAX = 2, REST_DRAIN = 0.3;   // (more for each hit in a row, at most this much a hit; a second)
 // A hold: held to its end it is OK (its share of the score, and a little fullness); let go early it is NG, which
 // scores nothing for the hold but never breaks the combo (fun first).
 // Letting go isn't timed (as in StepMania): a key let go within HOLD_GRACE of the end counts as held to it, and
@@ -39,8 +41,8 @@ const heatFor = (c) => (c >= 100 ? 1 : c >= 50 ? 0.8 : c >= 25 ? 0.6 : c >= 10 ?
 const LEAD_IN = 2.0;          // seconds from START to the first beat played
 
 export class Game {
-  /** stems: StemEngine.load's result. knobs: what a turn asks (song.js LEVELS); main passes 'auto' when no FM-1
-   *  is connected, so a keyboard player never meets a knob they can't turn. */
+  /** stems: StemEngine.load's result. knobs: what a turn asks, if not the song's style; main passes 'auto' when no
+   *  FM-1 is connected, so a keyboard player never meets a knob they can't turn. */
   constructor(engine, song, stems, { offsetMs = 0, onEnd, knobs, fail = 'off' } = {}) {
     this.e = engine; this.song = song; this.offset = offsetMs / 1000; this.onEnd = onEnd;
     this.failMode = fail;              // 'off' | 'life' | 'sudden'
@@ -52,7 +54,8 @@ export class Game {
     this.target = 1;                   // where the picture's fullness meter is heading (it follows the pressure)
     this.fullness = 1;                 // the slow-moving meter itself
     this.peak = 1;
-    this.score = 0; this.combo = 0; this.maxCombo = 0;
+    this.base = 0; this.combo = 0;        // (base: the score before the bonus)
+    this.bonus = bonusOf({ match: song.match, black: song.black, knobs: this.knobMode }); this.maxCombo = 0;
     this.counts = { marvelous: 0, perfect: 0, great: 0, good: 0, miss: 0, ok: 0, ng: 0 };
     this.flashes = [];                 // recent judgements, for the screen
     this.keyHits = { white: new Array(16).fill(-1e9), black: new Array(11).fill(-1e9) };   // when each key went down
@@ -88,10 +91,12 @@ export class Game {
     return this.song.beatAt(this.heardAt(perfMs) - this.t0 - (input ? this.offset : 0));   // (through the tempo map)
   }
 
+  get score() { return this.base * (1 + this.bonus); }
+
   /** The score and the life gauge for one judgement (taps, turns, and holds' ends: 'ok' or 'ng'). */
   account(j) {
     this.counts[j]++;
-    this.score += this.unit * VALUE[j];
+    this.base += this.unit * VALUE[j];
     if (this.failMode === 'off' || this.failed) return;
     if (this.failMode === 'sudden') { if (j === 'miss' || j === 'ng') this.life = 0; }
     else this.life = Math.min(1, Math.max(0, this.life + LIFE[j]));
@@ -109,9 +114,9 @@ export class Game {
   judge(note, j, dtSec) {
     note.judged = j;
     this.account(j);
-    this.pressure = j === 'miss' ? Math.min(PRESSURE_MAX, this.pressure + MISS_ADD) : Math.max(0, this.pressure - HIT_DRAIN);
+    if (j === 'miss') this.pressure = Math.min(PRESSURE_MAX, this.pressure + MISS_ADD);
+    else this.relieve(this.drop ? Math.min(COMEBACK_MAX, HIT_DRAIN + COMEBACK * (this.combo + 1)) : HIT_DRAIN);
     while (this.drop < DROP_AT.length && this.pressure >= DROP_AT[this.drop]) this.drop++;
-    while (this.drop > 0 && this.pressure < DROP_AT[this.drop - 1] - DROP_BACK) this.drop--;
     this.target = 1 - this.pressure / PRESSURE_MAX;
     const now = performance.now();
     if (j === 'miss') {
@@ -124,6 +129,13 @@ export class Game {
     if (this.flashes.length > 16) this.flashes.shift();
   }
 
+  /** The miss pressure going down: tiers come back, the meter climbs. */
+  relieve(x) {
+    this.pressure = Math.max(0, this.pressure - x);
+    while (this.drop > 0 && this.pressure < DROP_AT[this.drop - 1] - DROP_BACK) this.drop--;
+    this.target = 1 - this.pressure / PRESSURE_MAX;
+  }
+
   /** A message for the player, shown on screen for a few seconds (the same one isn't repeated meanwhile). */
   warn(text) {
     const now = performance.now();
@@ -131,10 +143,10 @@ export class Game {
     this.warning = { text, at: now };
   }
 
-  /** Does a press of (row, index) play note n at this difficulty? 0: no, 1: yes, 2: yes but capped at great. */
+  /** Does a press of (row, index) play note n in this style? 0: no, 1: yes, 2: yes but capped at great. */
   matches(n, row, index) {
     if (n.row !== row) return 0;
-    if (row === 'black') {             // (black keys by level: any (Normal), the note's group (Hard), exact (Expert))
+    if (row === 'black') {             // (black keys by style: any, the note's group, exact)
       const bm = this.song.black;
       return bm === 'bar' || (bm === 'group' && BLACK_GROUP[index] === n.group) || n.key === index ? 1 : 0;
     }
@@ -228,7 +240,7 @@ export class Game {
     }
   }
 
-  /** A turn's sound at progress 0..1 (the hand's, or on 'auto' the music's own). On Hard and Expert each knob has
+  /** A turn's sound at progress 0..1 (the hand's, or on 'auto' the music's own). When turns name their knob each has
    *  its own (player.js KNOB_SOUNDS); elsewhere K1's. */
   sweep(n, prog) {
     if (n.released) return;
@@ -278,6 +290,7 @@ export class Game {
       }
     }
 
+    this.relieve(REST_DRAIN * dt);
     // The meter moves slowly toward where the playing has put it (time constant ~1.2 s).
     this.fullness += (this.target - this.fullness) * (1 - Math.exp(-dt / 1.2));
     this.peak = Math.max(this.peak, this.fullness);
@@ -299,8 +312,8 @@ export class Game {
   }
 
   results() {
-    const score = this.failed ? Math.round(this.score) : Math.min(MAX_SCORE, Math.round(this.score));
-    return { score, grade: gradeFor(score, this.failed), lamp: this.failed ? null : this.lamp(), failed: this.failed,
+    const base = Math.min(MAX_SCORE, Math.round(this.base));
+    return { score: Math.round(base * (1 + this.bonus)), base, bonus: this.bonus, grade: gradeFor(base, this.failed), lamp: this.failed ? null : this.lamp(), failed: this.failed,
       failMode: this.failMode, maxCombo: this.maxCombo, counts: this.counts, peak: this.peak };
   }
 }
