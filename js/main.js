@@ -120,7 +120,7 @@ function showStatus() {
     pill.textContent = input.midiError || 'No FM-1 (keyboard play)'; pill.classList.remove('ok');
     fw.textContent = 'No FM-1 found. Plug it in over USB, or play with the computer keyboard.';
   }
-  const off = store.get('offset', null);
+  const off = store.get('tapOffset', null);
   $('calib-status').textContent = off == null ? 'Not tested yet (0 ms assumed).' : `Latency offset: ${off} ms.`;
 }
 
@@ -179,8 +179,9 @@ $('btn-install').onclick = async () => {
   };
 };
 
-// The tap test: clicks at 100 BPM; tap along on any key or knob. The median of how far the taps land from the
-// clicks (as heard) is the offset taken off every hit in the game.
+// The tap test: clicks at 100 BPM; tap along on any key. The median of how far the taps land from the
+// clicks (as heard) is the offset taken off every hit in the game. (Kept as 'tapOffset': the test up to 2.0 took
+// letting go for a tap too, so what it saved, as 'offset', is wrong and isn't read any more.)
 $('btn-calib').onclick = () => {
   menu.stopPreview();
   const e = getEngine(), bpm = 100, spb = 60 / bpm, count = 4, taps = 16;
@@ -203,6 +204,7 @@ $('btn-calib').onclick = () => {
     if (now > clicks.at(-1) + 1 && !done) finish();
   }, 16);
   const off = input.on((ev) => {
+    if (ev.kind !== 'key') return;                  // presses only: letting go of a key is an event too, and not a tap
     const h = e.heardAt(ev.t);
     let best = 1e9;
     for (const c of clicks) if (Math.abs(h - c) < Math.abs(best)) best = h - c;
@@ -217,7 +219,7 @@ $('btn-calib').onclick = () => {
     else {
       offs.sort((a, b) => a - b);
       const ms = Math.round(offs[Math.floor(offs.length / 2)] * 1000);
-      store.set('offset', ms);
+      store.set('tapOffset', ms);
       overlay(`<h3>Done</h3><div class="big">${ms > 0 ? '+' : ''}${ms} ms</div>
         <p class="dim">Your taps land this far after the clicks you hear; the game allows for it.</p><button id="ok">OK</button>`);
     }
@@ -260,7 +262,7 @@ function begin(def, song, level, e, stems) {
   applyNoteSettings(renderer);
   input.wheelOn = true;
   // with no FM-1 connected, the knob turns play themselves (a keyboard has no K1-K4); the level decides otherwise
-  game = new Game(e, song, stems, { offsetMs: store.get('offset', 0), onEnd: (r) => results(def, r), knobs: input.fm1 || FORCE_KNOBS ? undefined : 'auto',
+  game = new Game(e, song, stems, { offsetMs: store.get('tapOffset', 0), onEnd: (r) => results(def, r), knobs: input.fm1 || FORCE_KNOBS ? undefined : 'auto',
     fail: params.get('fail') ?? store.get('failmode', 'off') });
   playStart = performance.now();
   window.bbGame = game;
