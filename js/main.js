@@ -465,7 +465,7 @@ function results(def, r) {
 }
 
 // ------------------------------------------------------------------ the hands ---
-// In the menu: SELECT or K1-K4 scroll, ALGORITHM picks the level, PRESETS the genre, PLAY plays; the arrows and
+// In the menu: SELECT or K1-K4 scroll, ALGORITHM picks the level, PLAY plays; the arrows and
 // Enter do the same from the keyboard. In a song: keys and knobs play, HOME (or Esc) leaves. MASTER: the volume.
 input.on((ev) => {
   if (ev.kind === 'master') { masterVol = ev.value; engine?.setVolume(masterVol); return; }
@@ -481,7 +481,6 @@ input.on((ev) => {
   }
   if (inMenu && ev.kind === 'turn') {
     if (ev.knob === 5) menu.stepLevel(ev.dir);
-    else if (ev.knob === 6) menu.stepGenre(ev.dir);
     else menu.move(ev.dir);
     return;
   }

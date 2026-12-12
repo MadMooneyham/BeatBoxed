@@ -108,7 +108,7 @@ you play from the keyboard.
 - `js/fm1-colors.js`: the FM-1's seven finishes; `js/color.js`: colour helpers
 - `js/scenes.js`: the backgrounds behind the highway (`js/scenes-themed.js`: the ones made for particular songs); each song has
   its own, and the menu and Setup can pick another
-- `js/menu.js`, `js/preview.js`: the song menu (genres, sorting, difficulty) and the preview of the highlighted
+- `js/menu.js`, `js/preview.js`: the song menu (sorting, difficulty) and the preview of the highlighted
   song, played from its own stems
 - `js/library.js`: loads the song folders listed in `songs/index.json`
 - `songs/`: the song folders (SONGS.md)

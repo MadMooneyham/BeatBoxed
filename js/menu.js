@@ -1,6 +1,6 @@
-// The song menu: every song, filtered by genre and sorted by difficulty, BPM or title; the highlighted one
+// The song menu: every song, sorted by difficulty, BPM or title; the highlighted one
 // previewed (its chorus playing, its scene animating behind the menu); played from the mouse, the keyboard
-// (up / down, enter) or the FM-1 (SELECT or K1-K4 scroll, ALGORITHM picks the level, PRESETS the genre, PLAY plays).
+// (up / down, enter) or the FM-1 (SELECT or K1-K4 scroll, ALGORITHM picks the level, PLAY plays).
 
 import { compile, LEVELS, STYLE, PRESETS, bpmText } from './song.js';
 import { rateChart } from './levels.js';
@@ -36,8 +36,8 @@ export class Menu {
   constructor(opts) {
     Object.assign(this, opts);
     this.$ = (id) => document.getElementById(id);
-    this.genre = this.store.get('genre', 'All');
     this.sort = this.store.get('sort', 'difficulty');
+    if (this.sort === 'genre') this.sort = 'difficulty';   // (the menu had genres until 2026-12-12)
     this.level = this.store.get('level', 'normal');
     this.selId = this.store.get('selected', null);
     this.armed = false;                              // (audio previews start after the first touch: browsers ask)
@@ -61,40 +61,25 @@ export class Menu {
   }
 
   songs() {
-    const all = allSongs().filter((s) => this.genre === 'All' || (s.genre || 'Other') === this.genre);
     const by = {
       difficulty: (a, b) => rate(a, this.level).value - rate(b, this.level).value,
       bpm: (a, b) => a.bpm - b.bpm,
       title: (a, b) => a.title.localeCompare(b.title),
-      genre: (a, b) => (a.genre || '').localeCompare(b.genre || '') || rate(a, this.level).value - rate(b, this.level).value,
-    }[this.sort];
-    return all.sort(by);
+    };
+    return [...allSongs()].sort(by[this.sort] ?? by.difficulty);
   }
-
-  genres() { return ['All', ...[...new Set(allSongs().map((s) => s.genre || 'Other'))].sort()]; }
 
   refresh() {
     const list = this.songs();
-    if (!list.length && this.genre !== 'All') { this.genre = 'All'; return this.refresh(); }
     if (!list.some((s) => s.id === this.selId)) this.selId = list[0]?.id ?? null;
     this.list = list;
-    // genres
-    const chips = this.$('genres');
-    chips.innerHTML = '';
-    for (const g of this.genres()) {
-      const b = document.createElement('button');
-      b.className = 'chip' + (g === this.genre ? ' on' : '');
-      b.textContent = g;
-      b.onclick = () => { this.genre = g; this.store.set('genre', g); this.refresh(); };
-      chips.append(b);
-    }
     // the list
     const ol = this.$('songlist');
     ol.innerHTML = '';
     for (const s of list) {
       const r = rate(s, this.level), best = this.records.best(s, this.level), li = document.createElement('li');
       li.className = 'song' + (s.id === this.selId ? ' sel' : '') + (s.origin === 'user' ? ' user' : '');
-      li.innerHTML = `<span class="t">${esc(s.title)}${s.after ? '<i class="classic">classic</i>' : ''}</span><span class="g">${esc(s.genre || 'Other')}</span>
+      li.innerHTML = `<span class="t">${esc(s.title)}${s.after ? '<i class="classic">classic</i>' : ''}</span>
         <span class="bpm">${esc(bpmText(s))}</span><span class="st">${badge(r.level, LEVELS[this.level]?.name ?? this.level)}</span>
         <span class="bs">${best ? `<b class="gr g-${best.grade}">${best.grade}</b> ${best.score.toLocaleString()}` : ''}</span>`;
       li.onclick = () => this.select(s.id);
@@ -118,11 +103,6 @@ export class Menu {
     const i = this.list.findIndex((s) => s.id === this.selId);
     const j = Math.max(0, Math.min(this.list.length - 1, i + d));
     if (this.list[j]) this.select(this.list[j].id);
-  }
-  stepGenre(d) {
-    const gs = this.genres(), i = gs.indexOf(this.genre);
-    this.genre = gs[(i + d + gs.length) % gs.length]; this.store.set('genre', this.genre);
-    this.refresh(); this.previewSoon();
   }
   setLevel(id) { this.level = id; this.store.set('level', id); this.refresh(); }
   stepLevel(d) {
@@ -148,7 +128,7 @@ export class Menu {
       : '<p class="dim board-none">No scores at this level yet.</p>';
     const st = this.style(), shorts = Object.entries(STYLE).map(([k, g]) => g.options[st[k]].short).join(', ');
     const styles = Object.entries(PRESETS).map(([id, p]) => `<button data-preset="${id}" class="${Object.keys(STYLE).every((k) => p[k] === st[k]) ? 'on' : ''}">${p.name}</button>`).join('');
-    box.innerHTML = `<div class="pgenre">${esc(s.genre || 'Other')}${s.origin === 'user' ? ' · your level' : ''}</div>
+    box.innerHTML = `<div class="pgenre">${[s.genre, s.origin === 'user' ? 'your level' : ''].filter(Boolean).map(esc).join(' · ')}</div>
       <h2 class="ptitle">${esc(s.title)}</h2>
       ${s.artwork ? `<img class="part" src="${esc(s.base + s.artwork)}" alt="">` : ''}
       ${s.artist || s.credit ? `<p class="pafter">${[s.artist, s.credit].filter(Boolean).map(esc).join(' · ')}</p>` : s.after ? `<p class="pafter">after ${esc(s.after)}</p>` : ''}
@@ -165,7 +145,7 @@ export class Menu {
         ${Object.entries(SCENE_NAMES).sort((a, b) => a[1].localeCompare(b[1])).map(([id, n]) => `<option value="${id}" ${this.store.get(`bg.${s.id}`, '') === id ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
       ${s.origin === 'user' ? '<button class="remove-level" id="remove-sel">Remove this level</button>' : ''}
       <p class="hint">${this.armed ? 'Playing a preview' : 'Click anywhere to hear previews'} · FM-1: SELECT or K1-K4 scroll, ALGORITHM level,
-        PRESETS genre, PLAY plays · keyboard: ↑ ↓, Enter</p>`;
+        PLAY plays · keyboard: ↑ ↓, Enter</p>`;
     box.querySelectorAll('.lvl').forEach((b) => { b.onclick = () => this.setLevel(b.dataset.lvl); });
     this.$('bg-sel').onchange = () => this.store.set(`bg.${s.id}`, this.$('bg-sel').value);
     box.querySelectorAll('[data-preset]').forEach((b) => { b.onclick = () => this.setStyle(PRESETS[b.dataset.preset]); });

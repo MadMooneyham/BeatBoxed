@@ -174,7 +174,7 @@ Full or Calm (fewer sparks, a gentler heat and miss flash).
 
 ## The menu
 
-Songs in a list, filtered by genre (chips) and sorted by difficulty, tempo, title or genre. Difficulty is 1-10 at
+Songs in a list, sorted by difficulty, tempo or title. A song's genre shows on its own panel only (David, 2026-12-12). Difficulty is 1-10 at
 the chosen level, worked out from each chart: its notes a second on average and in its busiest four seconds, a
 little for a fast tempo, and at Hard and Expert more for playing the real keys (more for black ones: a little at
 Hard, which asks for a black key's group, more at Expert, which asks for the key; Easy has none). On a fixed
@@ -182,7 +182,7 @@ log scale (one more is about a third more demanding), so a new song never moves 
 1-5 stars on 2026-12-09, when half the songs had five (David: "they all have the same ratings").
 The highlighted song previews from its own stems, every tier playing: from song.json's `preview`, else its first
 chorus or drop, else a third of the way in, looping after 24 s; its scene animates behind the menu. The panel beside the list shows its tempo, key, length, difficulty, the four levels with your best
-scores, and Play. From the FM-1: SELECT or K1-K4 scroll, ALGORITHM picks the level, PRESETS the genre, PLAY plays.
+scores, and Play. From the FM-1: SELECT or K1-K4 scroll, ALGORITHM picks the level, PLAY plays.
 
 ## Hitting
 

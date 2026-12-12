@@ -838,7 +838,7 @@ export class Renderer {
       if (th.scene === 'synthwave') this.chrome(game.song.def.title, W / 2, H * 0.36);
       else g.fillText(game.song.def.title, W / 2, H * 0.36);
       g.font = '600 16px system-ui'; g.fillStyle = 'rgba(255,255,255,0.75)';
-      g.fillText(`${game.song.def.genre} · ${game.song.bpm} BPM · ${game.song.level}`, W / 2, H * 0.36 + 28);
+      g.fillText([game.song.def.genre, `${game.song.bpm} BPM`, game.song.level].filter(Boolean).join(' · '), W / 2, H * 0.36 + 28);
       const n = Math.ceil(-b);
       if (n <= 4) { g.font = '900 64px system-ui'; g.fillStyle = `hsl(${th.corona}, 100%, 75%)`; g.fillText(n, W / 2, H * 0.52); }
     }
