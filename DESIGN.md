@@ -307,7 +307,7 @@ BeatBoxed 1.x that tested the path before them are gone.
 AuDHD left the menu on 2026-12-14, at David's wish: its folder stays, but `songs/index.json` no longer lists it.
 
 Two versions came with a stray burst of sound after their real ending: Eine kleine Nachtmusik is cut at 143.5 s and
-Sakura (No rhythm) at 191.9 s, in the audio, the charts and `analysis/source.json`. Their source stems still have it,
+Sakura no Rhythm at 191.9 s, in the audio, the charts and `analysis/source.json`. Their source stems still have it,
 so a new import brings it back.
 
 ## Later
