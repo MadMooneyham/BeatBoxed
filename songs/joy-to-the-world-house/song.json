@@ -1,0 +1,147 @@
+{
+ "format": 2,
+ "id": "joy-to-the-world-house",
+ "kind": "classic",
+ "title": "Joy to the World",
+ "artist": "Lowell Mason",
+ "credit": "",
+ "after": "Lowell Mason, Joy to the World (1839)",
+ "genre": "House",
+ "vibe": "",
+ "key": "D major",
+ "theme": {
+  "scene": "festival"
+ },
+ "length": 208.11,
+ "timing": {
+  "offset": 0.0019,
+  "bpms": [
+   {
+    "beat": 0,
+    "bpm": 129.5
+   }
+  ],
+  "meter": [
+   {
+    "beat": 0,
+    "beats": 4
+   }
+  ]
+ },
+ "stems": {
+  "core": [
+   {
+    "file": "audio/core.ogg",
+    "from": [
+     "Bass"
+    ]
+   }
+  ],
+  "tier2": [
+   {
+    "file": "audio/tier2.ogg",
+    "from": [
+     "Drums"
+    ]
+   }
+  ],
+  "tier3": [
+   {
+    "file": "audio/tier3.ogg",
+    "from": [
+     "Brass and winds",
+     "Other",
+     "Synth"
+    ]
+   }
+  ],
+  "full": [
+   {
+    "file": "audio/full.ogg",
+    "from": [
+     "Sound effects"
+    ]
+   }
+  ]
+ },
+ "sections": [
+  {
+   "beat": 0,
+   "name": "intro",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 48,
+   "name": "break",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 64,
+   "name": "chorus",
+   "follow": {
+    "expert": "Bass"
+   }
+  },
+  {
+   "beat": 96,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 112,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 128,
+   "name": "chorus",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 240,
+   "name": "break",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 288,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 320,
+   "name": "chorus",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 352,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 368,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth"
+   }
+  }
+ ],
+ "chartsVersion": 5
+}

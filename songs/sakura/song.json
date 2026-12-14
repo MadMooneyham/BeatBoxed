@@ -1,0 +1,135 @@
+{
+ "format": 2,
+ "id": "sakura",
+ "kind": "classic",
+ "title": "Sakura",
+ "artist": "Traditional",
+ "credit": "",
+ "after": "Traditional, Sakura Sakura (Japan)",
+ "genre": "",
+ "vibe": "",
+ "key": "A minor",
+ "theme": {
+  "scene": "lake"
+ },
+ "length": 181.27,
+ "timing": {
+  "offset": 0.9081,
+  "bpms": [
+   {
+    "beat": 0,
+    "bpm": 132
+   }
+  ],
+  "meter": [
+   {
+    "beat": 0,
+    "beats": 4
+   }
+  ]
+ },
+ "stems": {
+  "core": [
+   {
+    "file": "audio/core.ogg",
+    "from": [
+     "Bass",
+     "Piano"
+    ]
+   }
+  ],
+  "tier2": [
+   {
+    "file": "audio/tier2.ogg",
+    "from": [
+     "Drums"
+    ]
+   }
+  ],
+  "tier3": [
+   {
+    "file": "audio/tier3.ogg",
+    "from": [
+     "Flutes",
+     "Guitar",
+     "Other",
+     "Synth"
+    ]
+   }
+  ],
+  "full": [
+   {
+    "file": "audio/full.ogg",
+    "from": [
+     "Sound effects"
+    ]
+   }
+  ]
+ },
+ "sections": [
+  {
+   "beat": 0,
+   "name": "intro",
+   "follow": {
+    "expert": "Other"
+   }
+  },
+  {
+   "beat": 32,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 48,
+   "name": "verse",
+   "follow": {
+    "expert": "Flutes"
+   }
+  },
+  {
+   "beat": 128,
+   "name": "chorus",
+   "follow": {
+    "expert": "Flutes"
+   }
+  },
+  {
+   "beat": 256,
+   "name": "chorus",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 288,
+   "name": "break",
+   "follow": {
+    "expert": "Other"
+   }
+  },
+  {
+   "beat": 320,
+   "name": "chorus",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 352,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 368,
+   "name": "outro",
+   "follow": {
+    "expert": "Other"
+   }
+  }
+ ],
+ "chartsVersion": 5
+}

@@ -1,0 +1,145 @@
+{
+ "format": 2,
+ "id": "dies-irae-swing",
+ "kind": "classic",
+ "title": "Dies Irae (Swing)",
+ "artist": "Traditional",
+ "credit": "",
+ "after": "Traditional, Dies irae (13th-century chant)",
+ "genre": "Swing",
+ "vibe": "",
+ "key": "D harmonic minor",
+ "theme": {
+  "scene": "cabaret"
+ },
+ "length": 185.47,
+ "timing": {
+  "offset": 0.6225,
+  "bpms": [
+   {
+    "beat": 0,
+    "bpm": 133
+   }
+  ],
+  "meter": [
+   {
+    "beat": 0,
+    "beats": 4
+   }
+  ]
+ },
+ "stems": {
+  "core": [
+   {
+    "file": "audio/core.ogg",
+    "from": [
+     "Bass",
+     "Piano",
+     "Strings"
+    ]
+   }
+  ],
+  "tier2": [
+   {
+    "file": "audio/tier2.ogg",
+    "from": [
+     "Drums"
+    ]
+   }
+  ],
+  "tier3": [
+   {
+    "file": "audio/tier3.ogg",
+    "from": [
+     "Brass and winds",
+     "Guitar",
+     "Lead",
+     "Other",
+     "Synth",
+     "Vocal"
+    ]
+   }
+  ],
+  "full": [
+   {
+    "file": "audio/full.ogg",
+    "from": [
+     "Backing vocal"
+    ]
+   }
+  ]
+ },
+ "sections": [
+  {
+   "beat": 0,
+   "name": "intro",
+   "follow": {
+    "expert": "Brass and winds"
+   }
+  },
+  {
+   "beat": 32,
+   "name": "verse",
+   "follow": {
+    "expert": "Brass and winds"
+   }
+  },
+  {
+   "beat": 96,
+   "name": "chorus",
+   "follow": {
+    "expert": "Brass and winds"
+   }
+  },
+  {
+   "beat": 192,
+   "name": "break",
+   "follow": {
+    "expert": "Brass and winds"
+   }
+  },
+  {
+   "beat": 224,
+   "name": "verse",
+   "follow": {
+    "expert": "Brass and winds"
+   }
+  },
+  {
+   "beat": 256,
+   "name": "verse",
+   "follow": {
+    "expert": "Brass and winds"
+   }
+  },
+  {
+   "beat": 288,
+   "name": "chorus",
+   "follow": {
+    "expert": "Bass"
+   }
+  },
+  {
+   "beat": 320,
+   "name": "verse",
+   "follow": {
+    "expert": "Brass and winds"
+   }
+  },
+  {
+   "beat": 336,
+   "name": "chorus",
+   "follow": {
+    "expert": "Brass and winds"
+   }
+  },
+  {
+   "beat": 384,
+   "name": "outro",
+   "follow": {
+    "expert": "Brass and winds"
+   }
+  }
+ ],
+ "chartsVersion": 5
+}

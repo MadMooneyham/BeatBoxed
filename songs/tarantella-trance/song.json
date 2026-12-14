@@ -1,0 +1,148 @@
+{
+ "format": 2,
+ "id": "tarantella-trance",
+ "kind": "classic",
+ "title": "Tarantella Napoletana",
+ "artist": "Traditional",
+ "credit": "",
+ "after": "Traditional, Tarantella Napoletana (Italy)",
+ "genre": "Trance",
+ "vibe": "",
+ "key": "A minor",
+ "theme": {
+  "scene": "tunnel"
+ },
+ "length": 214.83,
+ "timing": {
+  "offset": 0.3987,
+  "bpms": [
+   {
+    "beat": 0,
+    "bpm": 135.88
+   }
+  ],
+  "meter": [
+   {
+    "beat": 0,
+    "beats": 4
+   }
+  ]
+ },
+ "stems": {
+  "core": [
+   {
+    "file": "audio/core.ogg",
+    "from": [
+     "Bass",
+     "Piano"
+    ]
+   }
+  ],
+  "tier2": [
+   {
+    "file": "audio/tier2.ogg",
+    "from": [
+     "Drums"
+    ]
+   }
+  ],
+  "tier3": [
+   {
+    "file": "audio/tier3.ogg",
+    "from": [
+     "Brass and winds",
+     "Other",
+     "Synth"
+    ]
+   }
+  ],
+  "full": [
+   {
+    "file": "audio/full.ogg",
+    "from": [
+     "Sound effects"
+    ]
+   }
+  ]
+ },
+ "sections": [
+  {
+   "beat": 0,
+   "name": "intro",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 32,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 96,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 192,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 208,
+   "name": "chorus",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 224,
+   "name": "chorus",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 304,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 320,
+   "name": "chorus",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 384,
+   "name": "break",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 400,
+   "name": "break",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 416,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth"
+   }
+  }
+ ],
+ "chartsVersion": 5
+}

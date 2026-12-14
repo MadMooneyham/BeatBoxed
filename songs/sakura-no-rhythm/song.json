@@ -1,0 +1,130 @@
+{
+ "format": 2,
+ "id": "sakura-no-rhythm",
+ "kind": "classic",
+ "title": "Sakura (No rhythm)",
+ "artist": "Traditional",
+ "credit": "",
+ "after": "Traditional, Sakura Sakura (Japan)",
+ "genre": "",
+ "vibe": "",
+ "key": "A minor",
+ "theme": {
+  "scene": "aurora"
+ },
+ "length": 191.9,
+ "timing": {
+  "offset": 0.114,
+  "bpms": [
+   {
+    "beat": 0,
+    "bpm": 90
+   }
+  ],
+  "meter": [
+   {
+    "beat": 0,
+    "beats": 4
+   }
+  ]
+ },
+ "stems": {
+  "core": [
+   {
+    "file": "audio/core.ogg",
+    "from": [
+     "Bass",
+     "Piano",
+     "Strings"
+    ]
+   }
+  ],
+  "tier2": [
+   {
+    "file": "audio/tier2.ogg",
+    "from": [
+     "Drums"
+    ]
+   }
+  ],
+  "tier3": [
+   {
+    "file": "audio/tier3.ogg",
+    "from": [
+     "Guitar",
+     "Lead",
+     "Synth",
+     "Vocal"
+    ]
+   }
+  ],
+  "full": [
+   {
+    "file": "audio/full.ogg",
+    "from": [
+     "Backing vocal",
+     "Sound effects"
+    ]
+   }
+  ]
+ },
+ "sections": [
+  {
+   "beat": 0,
+   "name": "intro",
+   "follow": {
+    "expert": "Guitar"
+   }
+  },
+  {
+   "beat": 16,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 32,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 96,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 112,
+   "name": "chorus",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 208,
+   "name": "break",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 224,
+   "name": "chorus",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 256,
+   "name": "outro",
+   "follow": {
+    "expert": "Synth"
+   }
+  }
+ ],
+ "chartsVersion": 5
+}

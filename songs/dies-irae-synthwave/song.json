@@ -1,0 +1,139 @@
+{
+ "format": 2,
+ "id": "dies-irae-synthwave",
+ "kind": "classic",
+ "title": "Dies Irae (Synthwave)",
+ "artist": "Traditional",
+ "credit": "",
+ "after": "Traditional, Dies irae (13th-century chant)",
+ "genre": "Synthwave",
+ "vibe": "",
+ "key": "D minor",
+ "theme": {
+  "scene": "synthwave"
+ },
+ "length": 176.19,
+ "timing": {
+  "offset": 1.2398,
+  "bpms": [
+   {
+    "beat": 0,
+    "bpm": 133.6
+   }
+  ],
+  "meter": [
+   {
+    "beat": 0,
+    "beats": 4
+   }
+  ]
+ },
+ "stems": {
+  "core": [
+   {
+    "file": "audio/core.ogg",
+    "from": [
+     "Bass",
+     "Piano",
+     "Strings"
+    ]
+   }
+  ],
+  "tier2": [
+   {
+    "file": "audio/tier2.ogg",
+    "from": [
+     "Drums"
+    ]
+   }
+  ],
+  "tier3": [
+   {
+    "file": "audio/tier3.ogg",
+    "from": [
+     "Brass and winds",
+     "Guitar",
+     "Lead",
+     "Other",
+     "Synth",
+     "Vocal"
+    ]
+   }
+  ],
+  "full": [
+   {
+    "file": "audio/full.ogg",
+    "from": [
+     "Backing vocal",
+     "Sound effects"
+    ]
+   }
+  ]
+ },
+ "sections": [
+  {
+   "beat": 0,
+   "name": "intro",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 16,
+   "name": "break",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 64,
+   "name": "verse",
+   "follow": {
+    "expert": "Bass"
+   }
+  },
+  {
+   "beat": 144,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 192,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 240,
+   "name": "chorus",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 288,
+   "name": "break",
+   "follow": {
+    "expert": "Piano"
+   }
+  },
+  {
+   "beat": 304,
+   "name": "chorus",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 352,
+   "name": "chorus",
+   "follow": {
+    "expert": "Synth"
+   }
+  }
+ ],
+ "chartsVersion": 5
+}

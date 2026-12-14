@@ -304,6 +304,12 @@ AuDHD, David's own song (credited to no one, as he asked), is the first real one
 sixteen more in one batch (Mureka's `stems.zip` and its MIDI zip, a folder each). The stand-ins rendered from
 BeatBoxed 1.x that tested the path before them are gone.
 
+AuDHD left the menu on 2026-12-14, at David's wish: its folder stays, but `songs/index.json` no longer lists it.
+
+Two versions came with a stray burst of sound after their real ending: Eine kleine Nachtmusik is cut at 143.5 s and
+Sakura (No rhythm) at 191.9 s, in the audio, the charts and `analysis/source.json`. Their source stems still have it,
+so a new import brings it back.
+
 ## Later
 
 - David's Suno pilots imported, tidied and played end to end at all four levels; then more songs.

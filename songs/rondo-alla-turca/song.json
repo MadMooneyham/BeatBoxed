@@ -1,0 +1,166 @@
+{
+ "format": 2,
+ "id": "rondo-alla-turca",
+ "kind": "classic",
+ "title": "Rondo alla Turca",
+ "artist": "Wolfgang Amadeus Mozart",
+ "credit": "",
+ "after": "Wolfgang Amadeus Mozart, Piano Sonata No. 11, K. 331 (1783)",
+ "genre": "",
+ "vibe": "",
+ "key": "A minor",
+ "theme": {
+  "scene": "mandala"
+ },
+ "length": 189.95,
+ "timing": {
+  "offset": 0.0658,
+  "bpms": [
+   {
+    "beat": 0,
+    "bpm": 140
+   }
+  ],
+  "meter": [
+   {
+    "beat": 0,
+    "beats": 4
+   }
+  ]
+ },
+ "stems": {
+  "core": [
+   {
+    "file": "audio/core.ogg",
+    "from": [
+     "Bass",
+     "Piano"
+    ]
+   }
+  ],
+  "tier2": [
+   {
+    "file": "audio/tier2.ogg",
+    "from": [
+     "Drums"
+    ]
+   }
+  ],
+  "tier3": [
+   {
+    "file": "audio/tier3.ogg",
+    "from": [
+     "Brass and winds",
+     "Flutes",
+     "Guitar",
+     "Other",
+     "Synth",
+     "Vocal"
+    ]
+   }
+  ],
+  "full": [
+   {
+    "file": "audio/full.ogg",
+    "from": [
+     "Backing vocal",
+     "Sound effects"
+    ]
+   }
+  ]
+ },
+ "sections": [
+  {
+   "beat": 0,
+   "name": "intro",
+   "follow": {
+    "expert": "Guitar"
+   }
+  },
+  {
+   "beat": 32,
+   "name": "break",
+   "follow": {
+    "expert": "Guitar"
+   }
+  },
+  {
+   "beat": 80,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 144,
+   "name": "chorus",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 192,
+   "name": "verse",
+   "follow": {
+    "expert": "Guitar"
+   }
+  },
+  {
+   "beat": 208,
+   "name": "chorus",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 256,
+   "name": "break",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 304,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 336,
+   "name": "chorus",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 352,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 368,
+   "name": "chorus",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 384,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 400,
+   "name": "outro",
+   "follow": {
+    "expert": "Guitar"
+   }
+  }
+ ],
+ "chartsVersion": 5
+}

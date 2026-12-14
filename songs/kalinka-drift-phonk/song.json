@@ -1,0 +1,138 @@
+{
+ "format": 2,
+ "id": "kalinka-drift-phonk",
+ "kind": "classic",
+ "title": "Kalinka (Drift phonk)",
+ "artist": "Ivan Larionov",
+ "credit": "",
+ "after": "Ivan Larionov, Kalinka (1860)",
+ "genre": "Drift phonk",
+ "vibe": "",
+ "key": "D minor",
+ "theme": {
+  "scene": "skyline"
+ },
+ "length": 153.19,
+ "timing": {
+  "offset": 0.4614,
+  "bpms": [
+   {
+    "beat": 0,
+    "bpm": 150
+   }
+  ],
+  "meter": [
+   {
+    "beat": 0,
+    "beats": 4
+   }
+  ]
+ },
+ "stems": {
+  "core": [
+   {
+    "file": "audio/core.ogg",
+    "from": [
+     "Bass",
+     "Piano",
+     "Strings"
+    ]
+   }
+  ],
+  "tier2": [
+   {
+    "file": "audio/tier2.ogg",
+    "from": [
+     "Drums"
+    ]
+   }
+  ],
+  "tier3": [
+   {
+    "file": "audio/tier3.ogg",
+    "from": [
+     "Brass and winds",
+     "Guitar",
+     "Lead",
+     "Synth",
+     "Vocal"
+    ]
+   }
+  ],
+  "full": [
+   {
+    "file": "audio/full.ogg",
+    "from": [
+     "Backing vocal",
+     "Sound effects"
+    ]
+   }
+  ]
+ },
+ "sections": [
+  {
+   "beat": 0,
+   "name": "intro",
+   "follow": {
+    "expert": "Guitar"
+   }
+  },
+  {
+   "beat": 32,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 64,
+   "name": "chorus",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 128,
+   "name": "break",
+   "follow": {
+    "expert": "Bass"
+   }
+  },
+  {
+   "beat": 160,
+   "name": "chorus",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 192,
+   "name": "verse",
+   "follow": {
+    "expert": "Bass"
+   }
+  },
+  {
+   "beat": 224,
+   "name": "chorus",
+   "follow": {
+    "expert": "Guitar"
+   }
+  },
+  {
+   "beat": 256,
+   "name": "verse",
+   "follow": {
+    "expert": "Synth"
+   }
+  },
+  {
+   "beat": 352,
+   "name": "outro",
+   "follow": {
+    "expert": "Bass"
+   }
+  }
+ ],
+ "chartsVersion": 5
+}

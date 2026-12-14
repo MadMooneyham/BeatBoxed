@@ -1,0 +1,157 @@
+{
+ "format": 2,
+ "id": "itsy-bitsy-spider-doom-metal",
+ "kind": "classic",
+ "title": "The Itsy Bitsy Spider",
+ "artist": "Traditional",
+ "credit": "",
+ "after": "Traditional, The Itsy Bitsy Spider",
+ "genre": "Doom metal",
+ "vibe": "",
+ "key": "Bb harmonic minor",
+ "theme": {
+  "scene": "rain"
+ },
+ "length": 224.43,
+ "timing": {
+  "offset": 0.7629,
+  "bpms": [
+   {
+    "beat": 0,
+    "bpm": 125.52
+   }
+  ],
+  "meter": [
+   {
+    "beat": 0,
+    "beats": 4
+   }
+  ]
+ },
+ "stems": {
+  "core": [
+   {
+    "file": "audio/core.ogg",
+    "from": [
+     "Bass",
+     "Strings"
+    ]
+   }
+  ],
+  "tier2": [
+   {
+    "file": "audio/tier2.ogg",
+    "from": [
+     "Drums"
+    ]
+   }
+  ],
+  "tier3": [
+   {
+    "file": "audio/tier3.ogg",
+    "from": [
+     "Guitar",
+     "Lead",
+     "Other",
+     "Synth",
+     "Vocal"
+    ]
+   }
+  ],
+  "full": [
+   {
+    "file": "audio/full.ogg",
+    "from": [
+     "Backing vocal"
+    ]
+   }
+  ]
+ },
+ "sections": [
+  {
+   "beat": 0,
+   "name": "intro",
+   "follow": {
+    "expert": "Guitar"
+   }
+  },
+  {
+   "beat": 16,
+   "name": "break",
+   "follow": {
+    "expert": "Guitar"
+   }
+  },
+  {
+   "beat": 32,
+   "name": "verse",
+   "follow": {
+    "expert": "Guitar"
+   }
+  },
+  {
+   "beat": 48,
+   "name": "verse",
+   "follow": {
+    "expert": "Guitar"
+   }
+  },
+  {
+   "beat": 80,
+   "name": "verse",
+   "follow": {
+    "expert": "Guitar"
+   }
+  },
+  {
+   "beat": 96,
+   "name": "verse",
+   "follow": {
+    "expert": "Guitar"
+   }
+  },
+  {
+   "beat": 128,
+   "name": "chorus",
+   "follow": {
+    "expert": "Guitar"
+   }
+  },
+  {
+   "beat": 208,
+   "name": "verse",
+   "follow": {
+    "expert": "Guitar"
+   }
+  },
+  {
+   "beat": 240,
+   "name": "chorus",
+   "follow": {
+    "expert": "Guitar"
+   }
+  },
+  {
+   "beat": 320,
+   "name": "break",
+   "follow": {
+    "expert": "Guitar"
+   }
+  },
+  {
+   "beat": 336,
+   "name": "chorus",
+   "follow": {
+    "expert": "Guitar"
+   }
+  },
+  {
+   "beat": 448,
+   "name": "outro",
+   "follow": {
+    "expert": "Guitar"
+   }
+  }
+ ],
+ "chartsVersion": 5
+}
