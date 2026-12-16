@@ -191,7 +191,8 @@ The highlighted song previews from its own stems, every tier playing: from song.
 chorus or drop, else a third of the way in, looping after 24 s; its scene animates behind the menu. The panel beside the list shows its tempo, key, length, difficulty, the four levels with your best
 scores, and Play. From the FM-1: SELECT or K1-K4 scroll, ALGORITHM picks the level, PLAY plays.
 
-**The new menu, a mock-up behind `?v2`** (David chose "the scene first, the FM-1 as accents", 2026-12-16): the scene
+**The menu** (David chose "the scene first, the FM-1 as accents", 2026-12-16; the default since the same evening,
+the old one at `?v1`): the scene
 fills the screen, the songs turn on a wheel down the left, the song shows as a poster (genre, a big title, LCD-style
 readouts, four coloured level chips), and a guide along the bottom draws the FM-1's panel in your finish, the
 controls that do something here lit and named. The whole menu works from the FM-1 alone (js/nav.js), one meaning

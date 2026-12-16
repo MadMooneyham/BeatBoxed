@@ -76,8 +76,9 @@ const menu = window.bbMenu = new Menu({
   style: () => ({ ...styleNow(), bonus: bonusNow() }), setStyle: (s) => setStyle(s),
 });
 
-// The new menu, as a mock-up behind ?v2 (2026-12-16): the scene first, the FM-1 as the whole menu's hands (nav.js).
-const V2 = new URLSearchParams(location.search).has('v2');
+// The new menu (2026-12-16, the default since that evening): the scene first, the FM-1 as the whole menu's hands
+// (nav.js). ?v1 shows the old one, for comparing.
+const V2 = !new URLSearchParams(location.search).has('v1');
 if (V2) document.body.classList.add('v2');
 const nav = V2 ? new Nav(menu, store, () => {
   if (paused) return 'paused';
