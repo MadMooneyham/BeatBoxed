@@ -14,6 +14,8 @@ import { BLACK_AFTER, BLACK_GROUP } from './song.js';
 import { FM1_COLORS } from './fm1-colors.js';
 import { shade, isLight, hexA, hslToHex } from './color.js';
 import { SCENES, themeOf } from './scenes.js';
+// The combo's multiplier as shown (x1 dim, x2 cyan, x3 gold, x4 magenta: the lanes' colours, rising)
+const MULT_COLORS = ['rgba(255,255,255,0.45)', '#2ee6ff', '#ffd23f', '#ff4fb0'];
 
 // Graphics (Setup): how sharp and how often the canvases are drawn. Everything is canvas 2D, which the browser
 // draws on its GPU; at a high refresh rate and 2x resolution that kept a GPU busy even on the menu (David,
@@ -38,8 +40,8 @@ const ZONE = ['#2ee6ff', '#6bff5e', '#ffd23f', '#ff4fb0'];     // white keys 1-4
 // White-key notes are light and coloured (their group's colour); black-key notes are dark, like the keys: ink
 // with a white rim and white light. Light against dark tells the two rows apart at a glance, whatever the colours.
 const BLACK = '#f2eeff', INK = '#120e1c', KNOB_C = '#ff9a2e', GOLD = '#fff3a0';
-const J_COLOR = { marvelous: '#ffffff', perfect: '#fff3a0', great: '#7ff0ff', good: '#c7a6ff', miss: '#ff5d7a', ok: '#ffd27a', ng: '#8a8299' };
-const J_WORD = { marvelous: 'MARVELOUS', perfect: 'PERFECT', great: 'GREAT', good: 'GOOD', miss: 'MISS', ok: 'OK!', ng: 'NG' };
+const J_COLOR = { marvelous: '#ffffff', perfect: '#fff3a0', great: '#7ff0ff', good: '#c7a6ff', miss: '#ff5d7a', ok: '#ffd27a', ng: '#8a8299', stray: '#ff8a3d' };
+const J_WORD = { marvelous: 'MARVELOUS', perfect: 'PERFECT', great: 'GREAT', good: 'GOOD', miss: 'MISS', ok: 'OK!', ng: 'NG', stray: 'STRAY' };
 const TOP = (j) => j === 'marvelous' || j === 'perfect';
 const LAMP_WORD = { mfc: 'MARVELOUS FULL COMBO', pfc: 'PERFECT FULL COMBO', fc: 'FULL COMBO' };
 const BTN_NAMES = ['FX', 'SEL', 'ENV', 'LFO', 'EDIT', 'GLO', 'HOME', 'SAVE', 'ARP', 'SEQ', 'PLAY', 'REC'];
@@ -682,7 +684,7 @@ export class Renderer {
     for (const fl of game.flashes) {
       if (fl.at <= this.seenFlash) continue;
       this.seenFlash = fl.at;
-      if (fl.j === 'miss' || fl.j === 'ng') continue;
+      if (fl.j === 'miss' || fl.j === 'ng' || fl.j === 'stray') continue;
       this.lastHit = fl.at;                          // (the combo counter punches on each hit)
       const { x, y } = this.flashPos(fl), col = this.flashColor(fl), top = TOP(fl.j);
       const n = Math.round((fl.j === 'marvelous' ? 44 : top ? 34 : fl.j === 'great' ? 22 : 12) * (1 + this.heat * 1.5) * (0.4 + 0.6 * this.fx));   // (more as it heats)
@@ -795,11 +797,16 @@ export class Renderer {
     if (game.score < 1) this.shownScore = 0;
     g.font = '900 30px system-ui'; g.fillStyle = '#fff';
     g.fillText(String(Math.round(this.shownScore)).padStart(7, '0'), 24, 44);
+    const m = game.mult;                           // the combo's multiplier, beside the score: it punches when it goes up
+    if (m !== this.shownMult) { this.multAt = m > (this.shownMult ?? 1) ? performance.now() : -1e9; this.shownMult = m; }
+    { const age = performance.now() - (this.multAt ?? -1e9), s = 1 + 0.5 * Math.exp(-age / 120);
+      g.font = `900 ${Math.round(26 * s)}px system-ui`; g.fillStyle = MULT_COLORS[m - 1];
+      g.fillText(`×${m}`, 172, 44); }
     g.font = '600 12px system-ui'; g.fillStyle = 'rgba(255,255,255,0.65)';
     const c = game.counts;
-    g.fillText(`MARVELOUS ${c.marvelous}   PERFECT ${c.perfect}   GREAT ${c.great}   GOOD ${c.good}   MISS ${c.miss}`, 24, 64);
+    g.fillText(`MARVELOUS ${c.marvelous}   PERFECT ${c.perfect}   GREAT ${c.great}   GOOD ${c.good}   MISS ${c.miss}${game.stray !== 'free' ? `   STRAY ${c.stray}` : ''}`, 24, 64);
     if (game.failMode !== 'off') this.drawLife(game, pulse);
-    g.fillText(`${game.song.def.title} · ${game.song.level.toUpperCase()}${game.bonus ? ` · SCORE +${Math.round(game.bonus * 100)}%` : ''} · Esc to leave`, 24, 82);
+    g.fillText(`${game.song.def.title} · ${game.song.level.toUpperCase()}${game.bonus ? ` · SCORE +${Math.round(game.bonus * 100)}%` : ''} · Esc or HOME to pause`, 24, 82);
     g.shadowBlur = 0; g.shadowColor = 'transparent';
     if (game.practice) {                         // practice: the speed, the part, how the last pass went
       const p = game.practice, N = game.song.bars.length, part = p.a === 0 && p.b === N ? 'whole song' : p.b - p.a === 1 ? `bar ${p.a + 1}` : `bars ${p.a + 1} to ${p.b}`;
@@ -831,7 +838,7 @@ export class Renderer {
       } else g.fillStyle = game.combo >= 50 ? '#ffe27a' : `hsla(${th.corona}, 100%, 82%, 0.92)`;
       g.fillText(game.combo, W / 2, H * 0.42);
       g.font = '800 13px system-ui'; g.fillStyle = 'rgba(255,255,255,0.75)';
-      g.fillText('COMBO', W / 2, H * 0.42 + 20);
+      g.fillText(game.mult > 1 ? `COMBO  ×${game.mult}` : 'COMBO', W / 2, H * 0.42 + 20);
     }
     if (b < 0) {
       g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = '900 40px system-ui';

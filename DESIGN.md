@@ -83,8 +83,8 @@ The style has three settings, the same choices at every level (js/song.js `STYLE
 | Black keys | Off: those notes move to white keys (+0%) · Any black key (+5%) · The right group (+10%) · Exact (+15%) |
 | Knob turns | They play themselves (+0%) · Any knob (+5%) · The named knob (+10%) · The named knob, the right way (+15%) |
 
-Relaxed, Standard and Strict set all three. A perfect song scores 1,000,000, and up to 1,500,000 with the bonus;
-the grade is worked out before it. One score board a level, each entry showing its bonus. The style is fixed when a
+Relaxed, Standard and Strict set all three. The bonus multiplies the score (up to half as much again); the
+accuracy and the grade are worked out without it. One score board a level, each entry showing its accuracy. The style is fixed when a
 song starts. A song whose charts are remade by new rules (`chartsVersion` in song.json) starts with empty boards.
 
 - **Black keys off**: a black note becomes a press on the white key to its left.
@@ -139,6 +139,8 @@ before beat 0 included, and nothing filters the stems.
 - **A miss mutes nothing** (as in DDR; David, 2026-12-11). Every stem, the vocals too, plays in its tier; the
   chart follows whichever instrument leads each section, so there is no one "lead" stem to take away. (Whether
   the followed stem should dip on a miss is David's call, not built.)
+- **Or the music stays whole** (Setup, Challenge: "Misses thin out the music", on unless turned off; David,
+  2026-12-16). Off, no tier ever leaves; the pressure still moves the meter and the picture.
 
 ## The sound
 
@@ -154,6 +156,11 @@ All of it is audio rendered beforehand, so the browser only plays and filters it
   way), K2 a resonant low-pass, K3 a peaking wah, K4 a narrow radio band or a deep resonant low-pass. They spring
   back when the turn ends.
 - **Failing** (when the player has it on) ends the song with a tape stop: the playback rate slides to nothing.
+- **Pausing** (HOME or Esc in a song, 2026-12-16) suspends the audio context: its clock is the chart's clock, so
+  the music and the notes stop together. PLAY (Enter) carries on after a count of 3, 2, 1 with the song still
+  held; HOME (Esc) again leaves. A key let go while paused still counts, so a pause never keeps a hold going.
+- **No audio buffer setting** (removed 2026-12-16): every sound is a recording played back, so nothing crackles
+  under load, and judging takes the output latency off whatever the size; the context always asks for 30 ms.
 - **Checking without ears**: the importer measures each tier's level offline, and `?mute` runs the game with the
   meters moving and nothing reaching the speakers.
 
@@ -184,15 +191,35 @@ The highlighted song previews from its own stems, every tier playing: from song.
 chorus or drop, else a third of the way in, looping after 24 s; its scene animates behind the menu. The panel beside the list shows its tempo, key, length, difficulty, the four levels with your best
 scores, and Play. From the FM-1: SELECT or K1-K4 scroll, ALGORITHM picks the level, PLAY plays.
 
+**The new menu, a mock-up behind `?v2`** (David chose "the scene first, the FM-1 as accents", 2026-12-16): the scene
+fills the screen, the songs turn on a wheel down the left, the song shows as a poster (genre, a big title, LCD-style
+readouts, four coloured level chips), and a guide along the bottom draws the FM-1's panel in your finish, the
+controls that do something here lit and named. The whole menu works from the FM-1 alone (js/nav.js), one meaning
+per control everywhere: SELECT (or K1-K4) moves the highlight, ALGORITHM changes it (the level on the song list),
+PRESETS the playing style, PLAY confirms, HOME goes back, OCT− and OCT+ step through the tabs. Still needing the
+mouse or keyboard: the player's name and "Clear scores" (a browser confirm).
+
 ## Hitting
 
 - Windows, either side of the note: marvelous ±25 ms, perfect ±50 ms, great ±100 ms, good ±150 ms. The
   outer ones are generous on purpose; marvelous is there for players chasing a clean run.
-- **The score** (David, 2026-12-09: "a more standard scoring system"): 1,000,000 shared evenly over everything
-  judged (each tap, each turn, each hold's end). Marvelous earns its whole share, perfect 98%, great 60%, good
-  20%, a miss nothing. The combo multiplies nothing: the score says how well, not how long. A pressed key next to
-  the note (Normal's "near") caps at great.
-- **Grades**: AAA 990,000 and up, AA 950,000, A 900,000, B 800,000, C 700,000, D below that; E is a failed song.
+- **Accuracy** (David, 2026-12-09: "a more standard scoring system"): 1,000,000 shared evenly over everything
+  judged (each tap, each turn, each hold's end), shown as a percentage. Marvelous earns its whole share, perfect
+  98%, great 60%, good 20%, a miss nothing. A pressed key next to the note (Normal's "near") caps at great.
+- **The score** (David, 2026-12-16: "a combo based multiplier"; arcade-style, chosen over a combo bonus inside the
+  million): each judgement earns 100 points times its value above times the combo's multiplier, ×2 from 10 in a
+  row, ×3 from 25, ×4 from 50 (the picture's heat steps), back to ×1 on a miss; then the playing style's bonus. It
+  has no top: long clean runs pay. The ×N sits beside the score, punching when it rises, and under the combo. The
+  densest Expert chart all marvelous at ×4 and +50% comes to about a million, inside the FM-1 screen's 2,097,151.
+  The scores from before had no multiplier and didn't compare, so they were cleared once (David, 2026-12-16).
+- **Stray presses** (Setup, Challenge; David, 2026-12-16: mashing roughly in time kept long combos going): a key
+  press that matches no note within the good window. *Free* (the default, as the game always was: vibing along is
+  fun and nothing on screen judges it), *Break the combo* (the combo and its multiplier start again; accuracy
+  untouched; +10%, Guitar Hero's overstrum) or *Count as misses* (that, and a note's share of the accuracy, the miss
+  pressure and the life gauge; +20%, Friday Night Funkin' with ghost tapping off). Not counted before the first note
+  is near or after the last, nor for a hold pressed again in its grace. Knob turns are never strays. Strays end a
+  full combo; the HUD and the results count them (not on Free); a board entry shows ◆ or ◆◆. Practice is always Free.
+- **Grades** come from the accuracy: AAA 99% and up, AA 95%, A 90%, B 80%, C 70%, D below that; E is a failed song.
   **Lamps**: FC (no miss, no dropped hold), PFC (nothing under perfect), MFC (all marvelous). A full combo ends
   the song with rays and fireworks.
 - **Failing** is off unless the player turns it on (Setup, "Challenge"); no-fail stays the default, since fun
@@ -257,7 +284,7 @@ firmware a player had before is their own job, with that firmware's installer; a
 was considered and dropped, because the FM-1's update protocol can't read the installed firmware back.
 
 **On the FM-1 itself**: PLAY starts a track (the last one, or the first) from the menu or the results, HOME
-leaves a track, MASTER is the game's volume.
+pauses a track (PLAY carries on, HOME again leaves), MASTER is the game's volume.
 
 Charts still keep knob turns a beat clear of key notes (`song.js` warns): the hand needs the time to move.
 

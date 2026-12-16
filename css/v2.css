@@ -1,0 +1,97 @@
+/* The ?v2 menu mock-up (2026-12-16): the song's scene fills the screen, the songs turn on a wheel down the left, the
+   readouts glow like an LCD, and the FM-1's own panel along the bottom shows what each control does here. Everything
+   here is under body.v2, so the menu without ?v2 is unchanged. */
+
+#guide { display: none; }
+body.v2 { --lcd: #9fffe0; --lcd-bg: rgba(6, 18, 15, 0.82); --mono: ui-monospace, 'Cascadia Mono', Consolas, monospace; }
+
+/* the top: the name, and the tabs as an LCD row that OCT− and OCT+ step along */
+body.v2 header { padding: 12px 28px; background: linear-gradient(180deg, rgba(5, 4, 14, 0.7), rgba(5, 4, 14, 0)); }
+body.v2 .tabs { align-items: center; background: var(--lcd-bg); border: 1px solid rgba(159, 255, 224, 0.2); border-radius: 8px; padding: 3px 8px;
+  box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.8); }
+body.v2 .tabs::before, body.v2 .tabs::after { font: 700 9px system-ui; letter-spacing: 0.08em; color: var(--dim); padding: 2px 4px; }
+body.v2 .tabs::before { content: '◀ OCT−'; }
+body.v2 .tabs::after { content: 'OCT+ ▶'; }
+body.v2 .tabs button { font: 700 12px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; border-radius: 5px; padding: 5px 12px; }
+body.v2 .tabs button.on { color: var(--lcd); background: rgba(159, 255, 224, 0.08); box-shadow: none; text-shadow: 0 0 8px rgba(159, 255, 224, 0.7); }
+
+body.v2 main#menu { height: calc(100vh - 60px - 104px); padding: 0 28px 0 0; }
+body.v2 .tab.on { overflow-y: auto; }
+
+/* the wheel */
+body.v2 #tab-play.on { gap: 0; overflow: hidden; }
+body.v2 .browser { flex: 0 0 min(460px, 42%); background: linear-gradient(90deg, rgba(5, 4, 14, 0.82) 40%, rgba(5, 4, 14, 0));
+  border: 0; border-radius: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; padding: 6px 0 0; }
+body.v2 .sortrow { padding: 0 28px 4px; font-size: 12px; }
+body.v2 .listhead { display: none; }
+body.v2 #songlist { padding: 32vh 0; scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent); }
+body.v2 .song { grid-template-columns: minmax(0, 1fr) auto auto; padding: 9px 18px 9px 28px; border: 0; border-left: 3px solid transparent;
+  border-radius: 0 14px 14px 0; transform-origin: left center;
+  transform: translateX(calc(var(--ad, 0) * var(--ad, 0) * 2.6px)) scale(calc(1 - var(--ad, 0) * 0.035));
+  opacity: calc(1 - var(--ad, 0) * 0.12); transition: transform 0.18s ease-out, opacity 0.18s, background 0.18s; }
+body.v2 .song .bpm { display: none; }
+body.v2 .song.sel { font-size: 18px; border-left-color: var(--lcd); box-shadow: none;
+  background: linear-gradient(90deg, rgba(159, 255, 224, 0.2), rgba(159, 255, 224, 0)); }
+body.v2 .song.sel .t { text-shadow: 0 0 18px rgba(159, 255, 224, 0.5); }
+
+/* the song, as a poster over its scene */
+body.v2 .preview { flex: 1 1 auto; justify-content: flex-end; padding: 0 0 12px 5vw; max-width: 900px; margin-left: auto; overflow: hidden;
+  background: radial-gradient(ellipse 80% 70% at 60% 100%, rgba(5, 4, 14, 0.78), rgba(5, 4, 14, 0)); border: 0; border-radius: 0;
+  box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+body.v2 .preview .board, body.v2 .preview .boardh, body.v2 .preview .board-none, body.v2 .preview .hint,
+body.v2 .preview .stylenote, body.v2 .preview .bgpick, body.v2 .preview .part { display: none; }
+body.v2 .pgenre { font: 700 13px var(--mono); letter-spacing: 0.2em; color: var(--lcd); }
+body.v2 .preview h2.ptitle { font: 900 clamp(40px, 5.4vw, 80px)/1.02 system-ui, sans-serif; letter-spacing: -0.01em; margin: 6px 0 8px;
+  text-shadow: 0 4px 40px rgba(0, 0, 0, 0.7); }
+body.v2 .pvibe { color: #d8d4f0; font-size: 16px; max-width: 46em; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8); margin-bottom: 16px; }
+
+/* the readouts: the FM-1's LCD */
+body.v2 .preview .stats { gap: 6px; max-width: 640px; margin-bottom: 14px; grid-template-columns: 0.8fr 1.7fr 0.8fr 1fr; }
+body.v2 .preview .stats b { white-space: nowrap; }
+body.v2 .preview .stats div { background: var(--lcd-bg); border: 1px solid rgba(159, 255, 224, 0.22); border-radius: 6px; padding: 7px 8px;
+  box-shadow: inset 0 0 16px rgba(0, 0, 0, 0.85); }
+body.v2 .preview .stats b { font: 700 21px var(--mono); color: var(--lcd); text-shadow: 0 0 10px rgba(159, 255, 224, 0.55); }
+body.v2 .preview .stats span { font-family: var(--mono); font-size: 10px; }
+
+/* the levels: four coloured chips, ALGORITHM turns between them */
+body.v2 .levels { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; max-width: 640px; margin-bottom: 12px; }
+body.v2 .lvl { --c: var(--z0); min-width: 0; border-radius: 10px; padding: 7px 10px; background: rgba(5, 4, 14, 0.6); border-top: 3px solid var(--c); }
+body.v2 .lvl:nth-child(2) { --c: var(--z1); }
+body.v2 .lvl:nth-child(3) { --c: var(--z2); }
+body.v2 .lvl:nth-child(4) { --c: var(--z3); }
+body.v2 .lvl b { font: 800 13px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--c); }
+body.v2 .lvl span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.v2 .lvl.on { border-color: var(--c); background: rgba(5, 4, 14, 0.85); box-shadow: 0 0 22px color-mix(in srgb, var(--c) 45%, transparent); }
+
+/* the style (PRESETS), and Play */
+body.v2 .stylebar { max-width: 620px; font-size: 13px; }
+body.v2 .stylebar .presets::before { content: 'PRESETS'; font: 700 9px system-ui; letter-spacing: 0.1em; color: var(--dim); margin-right: 6px; align-self: center; }
+body.v2 .playrow { max-width: 620px; margin-top: 12px; }
+body.v2 button.play { margin-top: 0; }
+
+/* the other tabs: the highlight SELECT moves */
+body.v2 #tab-fm1.on, body.v2 #tab-setup.on, body.v2 #tab-stats.on { justify-content: center; align-items: flex-start; padding: 8px 0 40px 28px; }
+body.v2 .navfocus { outline: 2px solid var(--lcd); outline-offset: 4px; border-radius: 8px; box-shadow: 0 0 22px rgba(159, 255, 224, 0.3); }
+
+/* the guide: the FM-1's panel, in your finish */
+body.v2 #guide { display: flex; position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 6; gap: 20px; align-items: flex-end;
+  padding: 10px 24px 9px; border-radius: 16px; background: var(--g-body, #4b4b4e);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 -2px 0 rgba(0, 0, 0, 0.25); }
+body.v2 #guide.hide { display: none; }
+.gc { display: grid; justify-items: center; gap: 4px; opacity: 0.4; transition: opacity 0.2s; }
+.gc.on { opacity: 1; }
+.gc .nm { font: 800 9px system-ui; letter-spacing: 0.1em; color: var(--g-label, #eee); }
+.gc .act { font: 700 12px var(--mono, monospace); color: var(--lcd); background: #08120f; border-radius: 4px; padding: 1px 8px; min-width: 64px; text-align: center;
+  box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.9); }
+.gc.on .act { text-shadow: 0 0 8px rgba(159, 255, 224, 0.7); }
+.gknob { display: block; position: relative; width: 38px; height: 38px; border-radius: 50%; transition: transform 0.12s ease-out, box-shadow 0.12s;
+  background: radial-gradient(circle at 35% 30%, #5a5a5e, var(--g-knob, #141416) 62%); box-shadow: 0 3px 6px rgba(0, 0, 0, 0.6); }
+.gknob::after { content: ''; position: absolute; left: 50%; top: 4px; width: 3px; height: 11px; margin-left: -1.5px; border-radius: 2px; background: #eee; }
+.gbtn { display: grid; place-items: center; min-width: 50px; height: 26px; padding: 0 9px; border-radius: 6px; font: 800 10px system-ui; letter-spacing: 0.06em;
+  font-style: normal; background: var(--g-btn, #2c2c30); color: var(--g-btnLabel, #eee); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45); transition: transform 0.08s, box-shadow 0.15s; }
+.gpair { display: flex; gap: 6px; padding: 4px; border-radius: 9px; background: var(--g-tray, #141416); }
+.gc.on .gbtn { box-shadow: 0 0 12px rgba(159, 255, 224, 0.65), 0 2px 0 rgba(0, 0, 0, 0.45); }
+.gc.hit .gbtn { transform: translateY(2px); box-shadow: 0 0 20px rgba(159, 255, 224, 0.9); }
+.gc.hit .gknob { box-shadow: 0 0 18px rgba(159, 255, 224, 0.85), 0 3px 6px rgba(0, 0, 0, 0.6); }
+.gsep { width: 1px; align-self: stretch; background: rgba(0, 0, 0, 0.25); }

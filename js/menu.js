@@ -76,9 +76,11 @@ export class Menu {
     // the list
     const ol = this.$('songlist');
     ol.innerHTML = '';
-    for (const s of list) {
+    const at = list.findIndex((s) => s.id === this.selId);
+    for (const [i, s] of list.entries()) {
       const r = rate(s, this.level), best = this.records.best(s, this.level), li = document.createElement('li');
       li.className = 'song' + (s.id === this.selId ? ' sel' : '') + (s.origin === 'user' ? ' user' : '');
+      li.style.setProperty('--ad', Math.min(7, Math.abs(i - at)));    // (how far from the highlight: the ?v2 wheel)
       li.innerHTML = `<span class="t">${esc(s.title)}${s.after ? '<i class="classic">classic</i>' : ''}</span>
         <span class="bpm">${esc(bpmText(s))}</span><span class="st">${badge(r.level, LEVELS[this.level]?.name ?? this.level)}</span>
         <span class="bs">${best ? `<b class="gr g-${best.grade}">${best.grade}</b> ${best.score.toLocaleString()}` : ''}</span>`;
@@ -88,7 +90,7 @@ export class Menu {
     }
     this.$('count').textContent = `${list.length} song${list.length === 1 ? '' : 's'}`;
     this.drawPreview();
-    ol.querySelector('.sel')?.scrollIntoView({ block: 'nearest' });
+    ol.querySelector('.sel')?.scrollIntoView({ block: document.body.classList.contains('v2') ? 'center' : 'nearest' });
   }
 
   get sel() { return this.list.find((s) => s.id === this.selId) ?? null; }
@@ -123,8 +125,8 @@ export class Menu {
     const board = this.records.board(s, this.level).slice(0, 5);
     const boardHtml = board.length ? `<ol class="board">${board.map((e) => `<li><span class="nm">${esc(e.name)}</span>
         <b class="gr g-${e.grade}">${e.grade}</b><span class="sc">${e.score.toLocaleString()}</span>
-        <span class="bn">${e.bonus ? `+${Math.round(e.bonus * 100)}%` : ''}</span>
-        <span class="lp">${e.lamp ? LAMP_SHORT[e.lamp] : ''}${e.fail !== 'off' ? ' ♥' : ''}</span></li>`).join('')}</ol>`
+        <span class="bn">${e.acc != null ? `${(e.acc * 100).toFixed(2)}%` : ''}</span>
+        <span class="lp">${e.lamp ? LAMP_SHORT[e.lamp] : ''}${e.fail !== 'off' ? ' ♥' : ''}${e.stray === 'combo' ? ' <i title="Stray presses broke the combo">◆</i>' : e.stray === 'miss' ? ' <i title="Stray presses counted as misses">◆◆</i>' : ''}</span></li>`).join('')}</ol>`
       : '<p class="dim board-none">No scores at this level yet.</p>';
     const st = this.style(), shorts = Object.entries(STYLE).map(([k, g]) => g.options[st[k]].short).join(', ');
     const styles = Object.entries(PRESETS).map(([id, p]) => `<button data-preset="${id}" class="${Object.keys(STYLE).every((k) => p[k] === st[k]) ? 'on' : ''}">${p.name}</button>`).join('');

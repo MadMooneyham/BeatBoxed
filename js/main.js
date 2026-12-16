@@ -1,15 +1,16 @@
 // The page: the menu (songs, the FM-1 and its controller firmware, setup), and playing a song.
 
-import { StemEngine, AUDIO } from './stems.js';
+import { StemEngine } from './stems.js';
 import { Input, FM1Link, KEY_OF } from './input.js';
 import { Updater } from './vendor/fm1ota.js';
 import { productOf, logicalImage } from './vendor/fm1pkg.js';
-import { compile, STYLE, PRESETS, styleOf, bonusOf } from './song.js';
+import { compile, STYLE, PRESETS, styleOf, bonusOf, STRAY, strayOf } from './song.js';
 import { Game } from './game.js';
 import { Renderer, GFX } from './render.js';
 import { FM1_COLORS } from './fm1-colors.js';
 import { loadLibrary } from './library.js';
 import { Menu } from './menu.js';
+import { Nav } from './nav.js';
 import { Records, LAMP_SHORT } from './records.js';
 import { SCENE_NAMES } from './scenes.js';
 import { practicePanel, practiceStems, hardestBars, nextRate, slowed, SPEEDS } from './practice.js';
@@ -40,6 +41,8 @@ const link = new FM1Link(input);                 // lights and screen back to th
 const renderer = window.bbRenderer = new Renderer($('stage'));
 let game = null, raf = 0, lastPlayed = null, playLevel = 'normal', playStart = 0;
 const records = window.bbRecords = new Records(store);
+// Scores became combo-multiplied on 2026-12-16 (game.js); the scores from before don't compare, so they go once (David: "clear the old scores").
+if (store.get('scoring', 1) < 2) { records.clear(); store.set('scoring', 2); }
 
 // ------------------------------------------------------------------ overlays ---
 function overlay(html) {
@@ -50,13 +53,16 @@ function overlay(html) {
 // The playing style (song.js STYLE): what counts as the right key or knob, and what that adds to the score. The
 // menu has the three presets, Setup each setting. With no FM-1 the knobs play themselves, so they add nothing.
 const styleNow = () => styleOf(store.get('style', null));
-const bonusNow = () => bonusOf({ ...styleNow(), ...(input.fm1 || params.has('knobs') ? {} : { knobs: 'auto' }) });
+const strayNow = () => strayOf(store.get('stray', 'free'));
+/** The score's bonus now: the playing style's (its knobs add nothing without an FM-1), and stray presses' (Setup, Challenge). */
+const styleBonus = () => bonusOf({ ...styleNow(), ...(input.fm1 || params.has('knobs') ? {} : { knobs: 'auto' }) });
+const bonusNow = () => Math.round(100 * (styleBonus() + STRAY[strayNow()].bonus)) / 100;
 function setStyle(s) { store.set('style', styleOf({ ...styleNow(), ...s })); drawStyle(); menu.refresh(); }
 function drawStyle() {
   const now = styleNow(), pct = (b) => `+${Math.round(b * 100)}%`;
   $('styles').innerHTML = `<div class="row presets">${Object.entries(PRESETS).map(([id, p]) => `<button data-preset="${id}" class="${Object.keys(STYLE).every((k) => p[k] === now[k]) ? 'on' : ''}">${p.name} <i>${pct(bonusOf(p))}</i></button>`).join('')}</div>`
     + Object.entries(STYLE).map(([k, g]) => `<div class="row"><label>${g.name} <select data-style="${k}">${Object.entries(g.options).map(([id, o]) => `<option value="${id}" ${id === now[k] ? 'selected' : ''}>${o.name} (${pct(o.bonus)})</option>`).join('')}</select></label></div>`).join('')
-    + `<p class="dim">Score ${pct(bonusNow())}${bonusNow() !== bonusOf(now) ? ' (without an FM-1 the knobs play themselves and add nothing)' : ''}. Grades count accuracy only.</p>`;
+    + `<p class="dim">Score ${pct(bonusNow())}${styleBonus() !== bonusOf(now) ? ' (without an FM-1 the knobs play themselves and add nothing)' : ''}${strayNow() !== 'free' ? `, stray presses ${pct(STRAY[strayNow()].bonus)} of it` : ''}. Grades count accuracy only; the score adds the combo's multiplier.</p>`;
   $('styles').querySelectorAll('[data-preset]').forEach((b) => { b.onclick = () => setStyle(PRESETS[b.dataset.preset]); });
   $('styles').querySelectorAll('[data-style]').forEach((el) => { el.onchange = () => setStyle({ [el.dataset.style]: el.value }); });
 }
@@ -70,6 +76,18 @@ const menu = window.bbMenu = new Menu({
   style: () => ({ ...styleNow(), bonus: bonusNow() }), setStyle: (s) => setStyle(s),
 });
 
+// The new menu, as a mock-up behind ?v2 (2026-12-16): the scene first, the FM-1 as the whole menu's hands (nav.js).
+const V2 = new URLSearchParams(location.search).has('v2');
+if (V2) document.body.classList.add('v2');
+const nav = V2 ? new Nav(menu, store, () => {
+  if (paused) return 'paused';
+  if (game && !game.ended) return 'song';
+  if (game?.ended && $('again')) return 'results';
+  if (!$('overlay').hidden) return 'overlay';
+  const t = menu.tabName ?? 'play';
+  return t === 'play' || t === 'stats' ? t : 'tab';
+}) : null;
+
 // ------------------------------------------------------------------ setup ---
 $('speed').value = store.get('speed', 1.4);
 $('speed').oninput = () => store.set('speed', +$('speed').value);
@@ -80,19 +98,8 @@ for (const [, [id, def]] of Object.entries(NOTE_SETTINGS)) {
   if (el.type === 'checkbox') { el.checked = v; el.onchange = () => store.set(id, el.checked); }
   else { el.value = v; el.oninput = el.onchange = () => store.set(id, +el.value); }
 }
-// Sound (Setup): the audio buffer (audio.js BUFFERS), used when the sound first starts; and the dropouts so far,
-// from Chrome's own count (a crackle with no dropout counted is in the sound itself, not the buffer).
-AUDIO.buffer = store.get('audiobuf', 'medium');
-$('audiobuf').value = AUDIO.buffer;
-$('audiobuf').onchange = () => {
-  store.set('audiobuf', $('audiobuf').value);
-  $('audiobuf-status').textContent = engine ? 'Reload the page to use it.' : '';
-};
-setInterval(() => {
-  const st = engine?.ctx.playbackStats, el = $('dropouts');
-  if (!st || !el.offsetParent) return;
-  el.textContent = `Dropouts so far: ${st.underrunEvents} (buffer ${Math.round((engine.ctx.baseLatency || 0) * 1000)} ms)`;
-}, 1000);
+// (Setup's "Audio buffer" left on 2026-12-16: since 2.0 every sound is a recording played back, so nothing crackles under
+// load, and judging takes the output latency off whatever the size. The sound always uses stems.js's medium buffer.)
 // Backgrounds: each song has its own; the menu can pick another for one song, Setup for all of them.
 $('bgall').innerHTML = '<option value="">Each song\'s own</option>' + Object.entries(SCENE_NAMES).sort((a, b) => a[1].localeCompare(b[1])).map(([id, n]) => `<option value="${id}">${n}</option>`).join('');
 $('bgall').value = store.get('bgall', '');
@@ -105,6 +112,13 @@ $('gfx').onchange = () => { GFX.level = $('gfx').value; store.set('gfx', GFX.lev
 // Failure (Setup, "Challenge"): off unless the player turns it on; their name goes on the score boards.
 $('failmode').value = store.get('failmode', 'off');
 $('failmode').onchange = () => store.set('failmode', $('failmode').value);
+// and whether a run of misses takes instruments away (on unless turned off; off, the song always plays whole)
+// stray presses: free (the default: vibing along costs nothing), break the combo, or count as misses (song.js STRAY)
+$('stray').innerHTML = Object.entries(STRAY).map(([id, o]) => `<option value="${id}">${o.name} (+${Math.round(o.bonus * 100)}%)</option>`).join('');
+$('stray').value = strayNow();
+$('stray').onchange = () => { store.set('stray', $('stray').value); drawStyle(); menu.refresh(); };
+$('thinout').checked = store.get('thinout', true);
+$('thinout').onchange = () => store.set('thinout', $('thinout').checked);
 $('playername').value = records.name;
 $('playername').onchange = () => { records.name = $('playername').value.trim(); $('playername').value = records.name; menu.refresh(); };
 function applyNoteSettings(r) {
@@ -163,7 +177,7 @@ connect();
 
 /** The FM-1's buttons that do something here light up: PLAY and HOME on the menu and the results, HOME in a song. */
 function lightButtons() {
-  const inSong = game && !game.ended;
+  const inSong = game && !game.ended && !paused;
   link.button('PLAY', !inSong);
   link.button('HOME', true);
 }   // Chrome asks once; after that it connects by itself
@@ -289,7 +303,7 @@ function begin(def, song, level, e, stems, pr = null) {
   input.wheelOn = true;
   // with no FM-1 connected, the knob turns play themselves (a keyboard has no K1-K4); the playing style decides otherwise
   game = new Game(e, song, stems, { offsetMs: store.get('tapOffset', 0), practice: pr, onEnd: (r) => (pr ? practiceAgain(r) : results(def, r)), knobs: input.fm1 || FORCE_KNOBS ? undefined : 'auto',
-    fail: pr ? 'off' : params.get('fail') ?? store.get('failmode', 'off') });
+    fail: pr ? 'off' : params.get('fail') ?? store.get('failmode', 'off'), thin: store.get('thinout', true), stray: strayNow() });
   playStart = performance.now();
   window.bbGame = game;
   if (pr) game.start(pr.a, { toBar: pr.b, lead: 1, wait: pr.pass > 1 ? 0.35 : 1.5 });
@@ -368,6 +382,7 @@ function autoplay(g, now) {
 function quit() {
   ++playToken;                                   // (a song still loading its instruments does not start after all)
   practice = null;
+  unfreeze();
   if (!game) { overlay(''); return; }
   game.stop(); game = null;
   cancelAnimationFrame(raf);
@@ -395,6 +410,7 @@ function practiceOpen(def, level = menu.level, part = null) {
 let practiceSound = { key: null, stems: null };     // (kept from pass to pass)
 async function practiceStart(p) {
   const e = getEngine(), token = ++playToken, key = [p.def.id, p.rate, p.a, p.b].join('|');
+  unfreeze();
   if (game) { game.stop(); game = null; cancelAnimationFrame(raf); }
   practice = p;
   if (practiceLast.has(`${p.def.id}|${p.level}`)) practiceLast.get(`${p.def.id}|${p.level}`).rate = p.rate;
@@ -436,6 +452,42 @@ function leave() {
   if (p) practiceOpen(p.def, p.level);
 }
 
+// ---- pausing (2026-12-16): HOME (or Esc) in a song stops the sound's clock, so the music and the notes stop together
+// where they are. PLAY carries on after a count of three, HOME again leaves. Not during the fail or full-combo moment.
+let paused = false, countdown = 0;                  // paused: false | 'held' | 'counting'
+function pause() {
+  if (!game || game.ended || game.failed || game.finishing) return;
+  clearTimeout(countdown);
+  if (paused !== 'counting') engine.ctx.suspend();
+  paused = 'held';
+  overlay(`<div class="pausecard"><h3>Paused</h3><p class="dim">PLAY carries on · HOME leaves</p>
+    <div class="row" style="justify-content:center"><button class="primary" id="resume">Carry on</button>
+    ${practice ? '' : '<button id="restart">Start over</button>'}<button id="pleave">${practice ? 'Practice panel' : 'Songs'}</button></div></div>`);
+  $('resume').onclick = resume;
+  if ($('restart')) $('restart').onclick = () => { quit(); play(lastPlayed, playLevel); };
+  $('pleave').onclick = leave;
+  lightButtons();
+}
+/** Carry on: 3, 2, 1 with the song still held, then the clock runs again. */
+function resume() {
+  if (paused !== 'held') return;
+  paused = 'counting';
+  let n = 3;
+  const step = () => {
+    if (n === 0) { overlay(''); paused = false; engine.ctx.resume(); lightButtons(); return; }
+    overlay(`<div class="count">${n--}</div>`);
+    countdown = setTimeout(step, 500);
+  };
+  step();
+}
+/** Leaving or restarting while paused: the clock runs again for the menu's previews. */
+function unfreeze() {
+  if (!paused) return;
+  clearTimeout(countdown);
+  paused = false;
+  engine?.ctx.resume();
+}
+
 function results(def, r) {
   const prev = records.best(def, playLevel), hard = hardestBars(game.song);
   const rank = records.add(def, playLevel, r, (performance.now() - playStart) / 1000);
@@ -446,15 +498,17 @@ function results(def, r) {
   const news = r.failed ? '' : rank === 1 ? `<div class="newrec">NEW RECORD${prev ? ` · +${(r.score - prev.score).toLocaleString()}` : ''}</div>`
     : rank ? `<div class="newrec soft">#${rank} on your board</div>` : '';
   const counts = TIERS.map((k) => `<div class="j-${k}"><span>${k.toUpperCase()}</span><b>${r.counts[k]}</b></div>`).join('')
+    + (r.stray !== 'free' ? `<div class="j-miss"><span>STRAY</span><b>${r.counts.stray}</b></div>` : '')
     + (r.counts.ok + r.counts.ng ? `<div class="j-ok"><span>HOLDS</span><b>${r.counts.ok}/${r.counts.ok + r.counts.ng}</b></div>` : '');
   const boardHtml = board.map((e, i) => `<li class="${i + 1 === rank ? 'me' : ''}"><span>${i + 1}</span><span class="nm">${esc(e.name)}</span>
-    <b class="gr g-${e.grade}">${e.grade}</b><span class="sc">${e.score.toLocaleString()}</span><span class="bn">${e.bonus ? `+${Math.round(e.bonus * 100)}%` : ''}</span></li>`).join('');
+    <b class="gr g-${e.grade}">${e.grade}</b><span class="sc">${e.score.toLocaleString()}</span><span class="bn">${e.acc != null ? `${(e.acc * 100).toFixed(2)}%` : ''}</span></li>`).join('');
   overlay(`<div class="results ${r.failed ? 'failed' : ''}">
-    <h3>${esc(def.title)} <span class="dim">· ${esc(playLevel)}${r.failMode !== 'off' ? ` · ${r.failMode === 'sudden' ? 'sudden death' : 'life gauge'}` : ''}</span></h3>
+    <h3>${esc(def.title)} <span class="dim">· ${esc(playLevel)}${r.failMode !== 'off' ? ` · ${r.failMode === 'sudden' ? 'sudden death' : 'life gauge'}` : ''}${r.stray !== 'free' ? ` · ${STRAY[r.stray].short}` : ''}</span></h3>
     <div class="grade g-${r.grade}">${r.grade}</div>
     ${r.failed ? '<div class="lamp failed">FAILED</div>' : r.lamp ? `<div class="lamp l-${r.lamp}">${LAMP_SHORT[r.lamp]} · ${{ mfc: 'Marvelous full combo', pfc: 'Perfect full combo', fc: 'Full combo' }[r.lamp]}</div>` : '<div class="lamp">CLEAR</div>'}
     <div class="score">${r.score.toLocaleString()}</div>
-    ${r.bonus ? `<p class="dim">${r.base.toLocaleString()} and the playing style's ${Math.round(r.bonus * 100)}%</p>` : ''}${news}
+    <p class="accline">Accuracy <b>${(r.accuracy * 100).toFixed(2)}%</b></p>
+    <p class="dim">${r.points.toLocaleString()} from the notes and the combo's multiplier${r.bonus ? `, and the playing style's ${Math.round(r.bonus * 100)}%` : ''}</p>${news}
     <div class="jgrid">${counts}</div>
     <p class="dim">best combo ${r.maxCombo} · fullest ${Math.round(r.peak * 100)}%</p>
     ${boardHtml ? `<ol class="board">${boardHtml}</ol>` : ''}
@@ -466,15 +520,24 @@ function results(def, r) {
 
 // ------------------------------------------------------------------ the hands ---
 // In the menu: SELECT or K1-K4 scroll, ALGORITHM picks the level, PLAY plays; the arrows and
-// Enter do the same from the keyboard. In a song: keys and knobs play, HOME (or Esc) leaves. MASTER: the volume.
+// Enter do the same from the keyboard. In a song: keys and knobs play, HOME (or Esc) pauses, and again leaves. MASTER: the volume.
 input.on((ev) => {
   if (ev.kind === 'master') { masterVol = ev.value; engine?.setVolume(masterVol); return; }
   const onResults = game?.ended && !!$('again'), inMenu = !game && $('overlay').hidden;
+  if (nav && !game && nav.handle(ev)) return;
+  if (nav && game) nav.flash(ev);
+  if (paused && ev.kind === 'button' && ev.down) {     // (paused: PLAY carries on, HOME leaves)
+    if (ev.name === 'PLAY') resume();
+    else if (ev.name === 'HOME') paused === 'counting' ? pause() : leave();
+    return;
+  }
+  if (paused && ev.kind !== 'release') return;          // (a key let go still counts: a hold isn't kept by the pause)
   if (ev.kind === 'button' && ev.down) {
     if (ev.name === 'PLAY' && onResults) { quit(); play(lastPlayed, playLevel); }
     else if (ev.name === 'PLAY' && inMenu) { menu.tab('play'); menu.playSel(); }
     else if (ev.name === 'PLAY' && $('pgo')) $('pgo').click();
     else if (ev.name === 'HOME' && $('pno')) $('pno').click();
+    else if (ev.name === 'HOME' && game && !game.ended && !game.failed && !game.finishing) pause();
     else if (ev.name === 'HOME' && game) leave();
     else if (ev.name === 'HOME' && inMenu) menu.tab('play');
     return;
@@ -491,6 +554,8 @@ input.on((ev) => {
   else if (ev.kind === 'turn') game.turn(ev.dir, ev.t, ev.knob ?? 0);
 });
 input.onOtherKey = (e) => {
+  if (paused === 'held' && (e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); resume(); return; }
+  if (e.code === 'Escape' && game && !paused && !game.ended && !game.failed && !game.finishing) { pause(); return; }
   if (e.code === 'Escape') { if (game || practice) leave(); else if ($('pno')) $('pno').click(); else overlay(''); return; }
   if (practice && game && (e.code === 'ArrowUp' || e.code === 'ArrowDown')) { e.preventDefault(); practiceSpeed(e.code === 'ArrowUp' ? 1 : -1); return; }
   if (game || !$('overlay').hidden) return;

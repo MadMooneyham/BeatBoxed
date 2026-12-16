@@ -35,6 +35,8 @@ export class StemEngine {
   /** The audio-clock time being heard at performance time `perfMs` (output latency taken off). */
   heardAt(perfMs) {
     const ctx = this.ctx, ts = ctx.getOutputTimestamp?.();
+    // (suspended, the pause: the clock stands still. The output timestamp would run on with performance time.)
+    if (ctx.state !== 'running') return ctx.currentTime - (ctx.outputLatency || ctx.baseLatency || 0);
     if (ts && ts.performanceTime > 0 && ts.contextTime > 0) return ts.contextTime + (perfMs - ts.performanceTime) / 1000;
     return ctx.currentTime - (ctx.outputLatency || ctx.baseLatency || 0) + (perfMs - performance.now()) / 1000;
   }

@@ -19,13 +19,13 @@ export class Records {
   add(def, level, r, secs) {
     const at = Date.now();
     const plays = this.plays();
-    plays.push({ id: def.id, title: def.title, level, score: r.score, bonus: r.bonus, grade: r.grade, lamp: r.lamp, failed: r.failed,
-      fail: r.failMode, combo: r.maxCombo, counts: r.counts, secs: Math.round(secs), at });
+    plays.push({ id: def.id, title: def.title, level, score: r.score, acc: r.accuracy, bonus: r.bonus, grade: r.grade, lamp: r.lamp, failed: r.failed,
+      fail: r.failMode, stray: r.stray, combo: r.maxCombo, counts: r.counts, secs: Math.round(secs), at });
     if (plays.length > PLAYS_KEPT) plays.splice(0, plays.length - PLAYS_KEPT);
     this.store.set('plays', plays);
     if (r.failed) return 0;
     const board = this.board(def, level);
-    const entry = { name: this.name, score: r.score, bonus: r.bonus, grade: r.grade, lamp: r.lamp, combo: r.maxCombo, fail: r.failMode, at };
+    const entry = { name: this.name, score: r.score, acc: r.accuracy, bonus: r.bonus, grade: r.grade, lamp: r.lamp, combo: r.maxCombo, fail: r.failMode, stray: r.stray, at };
     board.push(entry);
     board.sort((a, b) => b.score - a.score || a.at - b.at);
     board.length = Math.min(board.length, BOARD_SIZE);

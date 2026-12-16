@@ -56,7 +56,7 @@ export function practicePanel(box, p, { start, close }) {
     <p class="prange"></p>
     <div class="prow psecs"><button data-a="0" data-b="${N}">Whole song</button>${secs.map((s) => `<button data-a="${s.a}" data-b="${s.b}">${esc(s.name)} ${s.a + 1}</button>`).join('')}</div>
     <label class="pfast"><input type="checkbox" ${p.faster ? 'checked' : ''}> Speed up after a pass at ${GOOD * 100}% or better</label>
-    <p class="dim">Drag over the bars to choose a part: it loops, with a bar to lead in. While playing, ↑ and ↓ change the speed and Esc (HOME on the FM-1) comes back here. Practice isn't scored.</p>
+    <p class="dim">Drag over the bars to choose a part: it loops, with a bar to lead in. While playing, ↑ and ↓ change the speed; Esc (HOME on the FM-1) pauses, and again comes back here. Practice isn't scored.</p>
     <div class="row" style="justify-content:center"><button class="primary" id="pgo">Start</button><button id="pno">Close</button></div></div>`;
   const $ = (q) => box.querySelector(q), cv = $('#pbars'), most = Math.max(1, ...count.map((c) => c.reduce((x, y) => x + y, 0)));
   const draw = () => {

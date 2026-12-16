@@ -169,3 +169,10 @@ ol.recent li { display: grid; grid-template-columns: 1fr 70px 40px 90px 90px; ga
 .practice canvas { display: block; width: 100%; height: 104px; border-radius: 10px; background: rgba(0, 0, 0, 0.35); cursor: ew-resize; touch-action: none; }
 .practice .prange { margin: 8px 0; font-weight: 600; color: var(--mint); } .practice .pfast { display: block; margin: 12px 0 4px; }
 #overlay-card:has(.practice) { max-width: none; width: auto; }
+
+/* the pause (HOME or Esc in a song), and its count back in */
+.pausecard { text-align: center; min-width: 320px; }
+.pausecard h3 { font-size: 30px; letter-spacing: 0.08em; text-transform: uppercase; margin: 4px 0 6px; }
+.count { font: 900 110px/1 system-ui, sans-serif; text-align: center; min-width: 220px; color: var(--mint); text-shadow: 0 0 40px rgba(159, 255, 224, 0.6); }
+.results .accline { margin: 2px 0; font-size: 16px; color: var(--dim); }
+.results .accline b { color: var(--mint); font-size: 20px; }

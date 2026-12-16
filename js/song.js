@@ -20,6 +20,16 @@ export const LEVEL_IDS = Object.keys(LEVELS);
 
 // The playing style: what a press has to match and what a knob turn asks. The player's own choice, the same three
 // settings at every level; the stricter ones add to the score (bonusOf).
+// Stray presses (Setup, Challenge; David, 2026-12-16): a key press that matches no note. Free keeps the game's
+// first way, vibing along costs nothing, and stays the default; the other two answer mashing, as overstrumming does in
+// Guitar Hero and turning off "ghost tapping" does in Friday Night Funkin'. Each adds to the score's bonus.
+export const STRAY = {
+  free: { name: 'Free: they cost nothing', short: 'free presses', bonus: 0 },
+  combo: { name: 'Break the combo: the combo and its multiplier start again', short: 'strays break the combo', bonus: 0.1 },
+  miss: { name: 'Count as misses: the combo, the accuracy and the life gauge', short: 'strays count as misses', bonus: 0.2 },
+};
+export const strayOf = (s) => (STRAY[s] ? s : 'free');
+
 export const STYLE = {
   match: { name: 'White keys', options: {
     zones: { name: 'Zones: any of the four keys in the colour', short: 'key zones', bonus: 0 },
