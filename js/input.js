@@ -58,10 +58,14 @@ export class Input {
     return true;
   }
 
-  /** (Re)attach to the ports: the BeatBoxed FM-1 by its USB name, "BeatBoxed FM-1". */
+  /** (Re)attach to the ports: the BeatBoxed FM-1 by its USB name, "BeatBoxed FM-1"; or an FM-1 under another
+   *  name that answers the hello as the controller (the computer can keep an old name: every firmware on the
+   *  FM-1 has the same USB IDs and no serial number, and Windows remembers the first name it saw). */
   hook() {
     this.devices = []; this.fm1 = null; this.otherFm1 = null;
+    this.probeGen = (this.probeGen ?? 0) + 1;       // (any probe of the ports as they were is over)
     const outs = [...this.midi.outputs.values()];
+    this.others = [];
     for (const inp of this.midi.inputs.values()) {
       if (inp.state === 'disconnected') continue;
       this.devices.push(inp.name);
@@ -70,19 +74,55 @@ export class Input {
         this.fm1 = { input: inp, output: outs.find((o) => o.name === inp.name) ?? null };
       } else {
         inp.onmidimessage = null;
-        if (/fm-1/i.test(inp.name)) this.otherFm1 = inp.name;
+        if (/fm-1/i.test(inp.name)) {
+          this.otherFm1 = inp.name;
+          this.others.push({ input: inp, output: outs.find((o) => o.name === inp.name) ?? null });
+        }
       }
     }
     if (this.fm1) this.hello();
-    else this.proto = 0;
+    else { this.proto = 0; this.probe(); }
     this.onDevices?.(this);
+  }
+
+  /** Ask each FM-1 under another name the hello. Only the controller's answer makes it the controller: CC 118 on
+   *  channel 1 with a protocol (2 or more), within a second, twice running. (Penumbra also sends CC 118, its A/B
+   *  blend, which our hello's 0 moves to A; a lone 118, or a 0, is never taken for an answer.) Listens to
+   *  nothing else from the port meanwhile. */
+  probe() {
+    const gen = this.probeGen;
+    for (const p of this.others ?? []) {
+      if (!p.output) continue;
+      let heard = 0, timer = 0;
+      const ask = () => {
+        try { p.output.send([0xb0, 118, 0]); } catch { return; }
+        clearTimeout(timer);
+        timer = setTimeout(() => { if (p.input.onmidimessage === listen) p.input.onmidimessage = null; }, 1000);
+      };
+      const listen = (m) => {
+        if (gen !== this.probeGen || this.fm1) { p.input.onmidimessage = null; return; }
+        const [st, d1, d2] = m.data;
+        if (st !== 0xb0 || d1 !== 118) return;
+        if (!(d2 >= 2 && d2 < 16) || (heard && d2 !== heard)) { heard = 0; return; }
+        if (!heard) { heard = d2; ask(); return; }
+        clearTimeout(timer);                       // the controller, under its old name
+        p.input.onmidimessage = (e) => this.onMidi(e);
+        this.fm1 = { ...p, renamed: true };
+        this.otherFm1 = this.others.find((o) => o !== p)?.input.name ?? null;
+        this.proto = d2; this.answeredAt = performance.now();
+        this.onDevices?.(this);
+      };
+      p.input.onmidimessage = listen;
+      ask();
+    }
   }
 
   /** Ask the controller what it speaks (CC 118). 1.2 and later answer; 1.0 is silent, so no answer means 1.
    *  Asked on every port change (a port can come back as the same object after a reinstall, so the answer is
-   *  never taken as settled), and again as a newly installed controller restarts (after: ms to wait). */
+   *  never taken as settled), and again as a newly installed controller restarts (after: ms to wait; an FM-1
+   *  under another name is asked again then too). */
   hello(after = 0) {
-    if (after) { setTimeout(() => this.fm1 && this.hello(), after); return; }
+    if (after) { setTimeout(() => { if (this.fm1) this.hello(); else if (this.midi) { this.probeGen++; this.probe(); } }, after); return; }
     const asked = this.askedAt = performance.now();
     try { this.fm1?.output?.send([0xb0, 118, 0]); } catch { /* unplugged */ }
     setTimeout(() => {

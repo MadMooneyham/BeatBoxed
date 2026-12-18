@@ -4,6 +4,11 @@ The BeatBoxed controller firmware turns the FM-1 into the game's controller over
 **BeatBoxed FM-1**: "FM-1" is what the web installers look for, and "BeatBoxed" is what the game looks for. It
 makes no sound. Everything is on **MIDI channel 1**.
 
+A computer can keep showing the first name it saw for the FM-1: every firmware on it has the same USB IDs and no
+serial number. So the game also says hello to any port with "FM-1" in its name. It takes that port as the
+controller only if it gets two right answers in a row, each a protocol of 2 or more within a second. (Penumbra
+sends CC 118 too, for its A/B blend, so a single answer isn't enough.)
+
 ## From the FM-1
 
 | What | MIDI |

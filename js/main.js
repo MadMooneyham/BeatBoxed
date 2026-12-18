@@ -153,6 +153,7 @@ function showStatus() {
     fw.textContent = input.proto === 1
       ? 'Your FM-1 runs BeatBoxed controller 1.0. It plays fine; install the new one (below) for the score, the life gauge and the results on its screen.'
       : 'Your FM-1 is running the BeatBoxed controller firmware. Ready to play.';
+    if (input.fm1.renamed) fw.textContent += ` (Your computer still calls it "${input.fm1.input.name}", the name it first saw: that's fine.)`;
     if (input.proto === 1) { pill.textContent = 'FM-1: controller update available'; pill.classList.remove('ok'); }
   } else if (input.otherFm1) {
     pill.textContent = 'FM-1: other firmware'; pill.classList.remove('ok');
